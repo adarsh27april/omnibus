@@ -9,6 +9,7 @@ import { HealthModule } from "./modules/health/health.module";
 import { SearchModule } from "./modules/search/search.module";
 import { WorksModule } from "./modules/works/works.module";
 import { EntriesModule } from "./modules/entries/entries.module";
+import { ImportsModule } from "./modules/imports/imports.module";
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { EntriesModule } from "./modules/entries/entries.module";
     SearchModule,
     WorksModule,
     EntriesModule,
+    ImportsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: OriginGuard }],
 })
