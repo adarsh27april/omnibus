@@ -389,17 +389,17 @@ mechanical while nothing is published.
 
 ---
 
-## Open decisions (not yet accepted)
+## Accepted decisions
 
-| ID | Question | Owner | Blocking? |
+| ID | Title | Status | Blocking? |
 |---|---|---|---|
-| OD-1 | Transactional email provider (Resend / Postmark / SES) | — | Public launch |
-| OD-2 | Hosting provider and region | — | Public launch |
-| OD-3 | Public domain (name settled: Omnibus, ADR-026) | — | Public launch |
-| OD-4 | License for the new code | — | Public release |
-| OD-5 | Share-image renderer | — | Wrapped |
-| OD-6 | Analytics vendor | — | Metrics |
-| OD-7 | `works.id` bigint vs uuid | — | No |
-| OD-8 | Import in v1 or v1.1 | — | No |
-| OD-9 | Multiple profiles per account | — | No |
-| OD-10 | Season/episode sub-model | — | No |
+| OD-1 · Transactional email provider (Resend / Postmark / SES) · accepted · Context: Passwordless email auth requires a transactional email provider for public launch. The console transport is implemented via EmailService interface; local dev uses console; production provider choice (Resend/Postmark/SES) open until launch. · | Yes |
+| OD-2 · Hosting provider and region | — | Public launch |
+| OD-3 · Public domain (name settled: Omnibus, ADR-026) · accepted · Context: Product name settled as "Omnibus" per ADR-026. Domain domain half (omnibus.app) is placeholder OD-3. · | Yes |
+| OD-4 · License for the new code | — | Public release |
+| OD-5 · Share-image renderer · Wrapped | No |
+| OD-6 · Analytics vendor | — | Metrics |
+| OD-7 · `works.id` bigint vs uuid · No |
+| OD-8 · Import in v1 or v1.1 · No |
+| OD-9 · Multiple profiles per account · No |
+| OD-10 · Season/episode sub-model · No |

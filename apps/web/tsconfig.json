@@ -9,8 +9,13 @@
 
     /* Bundler mode */
     "moduleResolution": "bundler",
+    "paths": {
+      "@omnibus/shared": ["../../packages/shared/src"],
+      "@omnibus/api": ["../../apps/api/src"]
+    },
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
+    "jsx": "react-jsx",
     "moduleDetection": "force",
     "noEmit": true,
 

@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
-import { EntryList, EntryListQuery, Entry } from '@omnibus/shared'
-import { EntriesService } from '@omnibus/api/src/modules/entries/entries.service'
+import type { EntryListQuery, Entry } from '@omnibus/shared'
 import { useAuth } from './auth'
 
 export function App() {
-  const { user, sessionId, loading, login, logout } = useAuth()
+  const { sessionId, loading, logout } = useAuth()
   const [entries, setEntries] = useState<Entry[]>([])
-  const [query, setQuery] = useState<EntryListQuery>({})
+  const [query] = useState<EntryListQuery>({ sort: 'updated_desc', limit: 20 })
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -48,7 +47,7 @@ export function App() {
   }
 
   return (
-    <main class="app">
+    <main className="app">
       <header>
         <h1>Omnibus</h1>
         <nav>
@@ -61,9 +60,15 @@ export function App() {
 
       {error && <p className="error">{error}</p>}
 
-      <section class="entries">
+      <section className="entries">
         <h2>My list</h2>
-        <p className="empty">{entries.length === 0 && 'Nothing here yet. <a href="/search">Search titles</a>'}</p>
+        <p className="empty">
+          {entries.length === 0 && (
+            <>
+              Nothing here yet. <a href="/search">Search titles</a>
+            </>
+          )}
+        </p>
         <ul>
           {entries.map((entry) => (
             <li key={entry.id} className="entry">
@@ -72,7 +77,7 @@ export function App() {
               </div>
               <div className="info">
                 <h3>{entry.work.title}</h3>
-                <p>{entry.work.year || ''} · {entry.work.kinds?.map((k: string) => k[0].toUpperCase() + k.slice(1)).join(' + ') || ''}</p>
+                <p>{entry.work.year || ''} · {entry.work.kind.charAt(0).toUpperCase() + entry.work.kind.slice(1)}</p>
                 <p>{entry.status} — progress: {entry.progress}</p>
                 {entry.rating && <p>rating: {entry.rating}/10</p>}
               </div>
