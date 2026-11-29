@@ -1,0 +1,86 @@
+/* Preview chrome — the sheet the mockups sit on. Not part of the product UI. */
+
+body.sheet {
+  padding: 40px var(--gutter) 120px;
+  background-color: var(--paper);
+  background-image: radial-gradient(circle, rgba(0, 0, 0, .1) 1px, transparent 1.4px);
+  background-size: 14px 14px;
+}
+
+.sheet__head {
+  max-width: 1280px;
+  margin: 0 auto 36px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px 40px;
+  padding-bottom: 14px;
+  border-bottom: var(--rule);
+}
+.sheet__kicker {
+  font: 700 .72rem/1 var(--body);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: block;
+  margin-bottom: 8px;
+}
+.sheet__title {
+  font: 400 2rem/1.05 var(--display);
+  letter-spacing: -.02em;
+}
+.sheet__note {
+  max-width: 46ch;
+  font-size: .88rem;
+  color: var(--muted);
+}
+.sheet__note b { color: var(--ink); }
+
+/* A labelled frame. The frame itself is clipped so the mock behaves like a window. */
+.frame-block { max-width: 1280px; margin: 0 auto 56px; }
+.frame-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font: 700 .72rem/1 var(--body);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.frame-label::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  background: var(--magenta);
+  border: 2px solid var(--ink);
+}
+.frame-label span { color: var(--muted); letter-spacing: .06em; text-transform: none; font-weight: 500; }
+
+.frame {
+  position: relative;
+  overflow: hidden;
+  border: var(--rule);
+  background: var(--panel);
+  box-shadow: 12px 12px 0 rgba(0, 0, 0, .85);
+}
+/* Fluid width so the sheet is readable on a laptop; a real browser window is about this tall. */
+.frame--desktop { height: 780px; }
+.frame--mobile { width: 390px; height: 800px; }
+
+.row-of-frames {
+  max-width: 1280px;
+  margin: 0 auto 56px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 56px;
+}
+.row-of-frames .frame-block { margin: 0; flex: 0 0 auto; }
+.state-card {
+  width: 420px;
+  border: var(--rule);
+  background: var(--panel);
+  padding: 22px;
+  box-shadow: 8px 8px 0 rgba(0, 0, 0, .85);
+}

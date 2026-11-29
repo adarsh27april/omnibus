@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>omnibus — design 01: search and add</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="preview.css">
+  <link rel="stylesheet" href="01-search.css">
+</head>
+<body class="sheet">
+
+  <header class="sheet__head">
+    <div>
+      <span class="sheet__kicker">omnibus · design 01</span>
+      <h1 class="sheet__title">Search, results, and the add action</h1>
+    </div>
+    <p class="sheet__note">
+      The core loop from the plan. Same magazine as the old site: newsprint paper, pure ink,
+      <b>magenta</b> and <b>cyan</b> process inks, hard shadows, no rounded corners.
+      Posters are placeholders.
+    </p>
+  </header>
+
+  <!-- ============================================================ DESKTOP -->
+  <div class="frame-block">
+    <p class="frame-label">Desktop <span>search open over Discover</span></p>
+    <div class="frame frame--desktop">
+
+      <header class="masthead">
+        <a class="logo" href="#"><span class="logo__name">omnibus</span><span class="logo__weekly">weekly</span></a>
+        <nav class="nav">
+          <a href="#">My list</a>
+          <a href="#" class="is-current">Discover</a>
+          <a href="#">Wrapped</a>
+        </nav>
+        <div style="display:flex;align-items:center;gap:10px">
+          <button class="search-trigger" type="button">
+            <span style="display:flex;align-items:center;gap:8px"><span class="lens"></span>Search titles</span>
+            <span class="kbd">⌘K</span>
+          </button>
+          <span class="who">A</span>
+        </div>
+      </header>
+
+      <div class="band">
+        <h2>Discover</h2>
+        <p>1,284 titles · 6 kinds · 3 sources</p>
+      </div>
+      <div class="bg-grid">
+        <div class="tile"><span class="poster" style="--tint:#e4007f">F</span><span class="skeleton"></span><span class="skeleton skeleton--short"></span></div>
+        <div class="tile"><span class="poster" style="--tint:#0086c3">P</span><span class="skeleton"></span><span class="skeleton skeleton--short"></span></div>
+        <div class="tile"><span class="poster poster--ink" style="--tint:#ffe100">B</span><span class="skeleton"></span><span class="skeleton skeleton--short"></span></div>
+        <div class="tile"><span class="poster" style="--tint:#000">P</span><span class="skeleton"></span><span class="skeleton skeleton--short"></span></div>
+        <div class="tile"><span class="poster" style="--tint:#e4007f">B</span><span class="skeleton"></span><span class="skeleton skeleton--short"></span></div>
+        <div class="tile"><span class="poster" style="--tint:#00a0e9">P</span><span class="skeleton"></span><span class="skeleton skeleton--short"></span></div>
+      </div>
+
+      <div class="overlay">
+        <section class="sheet" role="dialog" aria-label="Search">
+
+          <div class="field">
+            <span class="lens"></span>
+            <input type="search" value="frier" aria-label="Search titles">
+            <span class="kbd">esc</span>
+          </div>
+
+          <div class="chips">
+            <button class="chip is-on" type="button">All</button>
+            <button class="chip" type="button">Movie</button>
+            <button class="chip" type="button">Series</button>
+            <button class="chip" type="button">Anime</button>
+            <button class="chip" type="button">Book</button>
+            <button class="chip" type="button">Manga</button>
+            <span class="chips__count">6 results</span>
+          </div>
+
+          <ul class="results">
+            <li class="result">
+              <span class="poster" style="--tint:#e4007f">F</span>
+              <div>
+                <h3 class="result__title">Frieren: Beyond Journey's End</h3>
+                <p class="result__meta"><b>Anime</b> · 2023 · Japan · 28 eps</p>
+              </div>
+              <div class="result__score"><span class="badge badge--anilist">AniList</span><b>9.3</b><small>/10</small></div>
+              <a class="act act--added" href="#"><span class="act__dot"></span>Watching <em>12/28</em></a>
+            </li>
+            <li class="result">
+              <span class="poster" style="--tint:#0086c3">P</span>
+              <div>
+                <h3 class="result__title">Perfect Days</h3>
+                <p class="result__meta"><b>Movie</b> · 2023 · Japan · 124 min</p>
+              </div>
+              <div class="result__score"><span class="badge badge--tmdb">TMDB</span><b>7.9</b><small>/10</small></div>
+              <a class="act" href="#">Add</a>
+            </li>
+            <li class="result">
+              <span class="poster poster--ink" style="--tint:#ffe100">B</span>
+              <div>
+                <h3 class="result__title">The Bear</h3>
+                <p class="result__meta"><b>Series</b> · 2022 · United States · 3 seasons</p>
+              </div>
+              <div class="result__score"><span class="badge badge--tmdb">TMDB</span><b>8.6</b><small>/10</small></div>
+              <a class="act" href="#">Add</a>
+            </li>
+            <li class="result">
+              <span class="poster" style="--tint:#000">P</span>
+              <div>
+                <h3 class="result__title">Pachinko</h3>
+                <p class="result__meta"><b>Series</b> · 2022 · South Korea · 16 eps</p>
+              </div>
+              <div class="result__score"><span class="badge badge--tmdb">TMDB</span><b>8.0</b><small>/10</small></div>
+              <a class="act" href="#">Add</a>
+            </li>
+            <li class="result">
+              <span class="poster" style="--tint:#e4007f">B</span>
+              <div>
+                <h3 class="result__title">Berserk</h3>
+                <p class="result__meta"><b>Manga</b> · 1989 · Japan · 41 vols</p>
+              </div>
+              <div class="result__score"><span class="badge badge--anilist">AniList</span><b>9.4</b><small>/10</small></div>
+              <a class="act" href="#">Add</a>
+            </li>
+            <li class="result">
+              <span class="poster" style="--tint:#00a0e9">P</span>
+              <div>
+                <h3 class="result__title">Piranesi</h3>
+                <p class="result__meta"><b>Book</b> · 2020 · United Kingdom · 245 pp</p>
+              </div>
+              <div class="result__score"><span class="badge badge--ol">Open Lib</span><b>4.2</b><small>/5</small></div>
+              <a class="act" href="#">Add</a>
+            </li>
+          </ul>
+
+          <footer class="sheet__foot">
+            <span class="hint"><span class="kbd">↑</span><span class="kbd">↓</span> move · <span class="kbd">↵</span> add</span>
+            <span>Showing 6 of 6 · kind filter is client-side</span>
+          </footer>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================= MOBILE + TWO STATES -->
+  <div class="row-of-frames">
+
+    <div class="frame-block">
+      <p class="frame-label">Mobile <span>390 · same screen</span></p>
+      <div class="frame frame--mobile">
+        <div class="m-frame">
+          <div class="m-top">
+            <a class="logo" href="#"><span class="logo__name">omnibus</span><span class="logo__weekly">weekly</span></a>
+            <span class="who">A</span>
+          </div>
+          <div class="m-field">
+            <div class="field">
+              <span class="lens"></span>
+              <input type="search" value="frier" aria-label="Search titles">
+              <span class="kbd">esc</span>
+            </div>
+          </div>
+          <div class="m-chips">
+            <button class="chip is-on" type="button">All</button>
+            <button class="chip" type="button">Movie</button>
+            <button class="chip" type="button">Series</button>
+            <button class="chip" type="button">Anime</button>
+          </div>
+          <div class="m-results">
+            <div class="m-result">
+              <span class="poster" style="--tint:#e4007f">F</span>
+              <div>
+                <p class="m-title">Frieren: Beyond Journey's End</p>
+                <p class="m-meta"><b>Anime</b> · 2023</p>
+              </div>
+              <a class="m-act m-act--added" href="#" aria-label="Watching">✓</a>
+            </div>
+            <div class="m-result">
+              <span class="poster" style="--tint:#0086c3">P</span>
+              <div>
+                <p class="m-title">Perfect Days</p>
+                <p class="m-meta"><b>Movie</b> · 2023</p>
+              </div>
+              <a class="m-act" href="#" aria-label="Add">+</a>
+            </div>
+            <div class="m-result">
+              <span class="poster poster--ink" style="--tint:#ffe100">B</span>
+              <div>
+                <p class="m-title">The Bear</p>
+                <p class="m-meta"><b>Series</b> · 2022</p>
+              </div>
+              <a class="m-act" href="#" aria-label="Add">+</a>
+            </div>
+            <div class="m-result">
+              <span class="poster" style="--tint:#000">P</span>
+              <div>
+                <p class="m-title">Pachinko</p>
+                <p class="m-meta"><b>Series</b> · 2022</p>
+              </div>
+              <a class="m-act" href="#" aria-label="Add">+</a>
+            </div>
+            <div class="m-result">
+              <span class="poster" style="--tint:#e4007f">B</span>
+              <div>
+                <p class="m-title">Berserk</p>
+                <p class="m-meta"><b>Manga</b> · 1989</p>
+              </div>
+              <a class="m-act" href="#" aria-label="Add">+</a>
+            </div>
+            <div class="m-result">
+              <span class="poster" style="--tint:#00a0e9">P</span>
+              <div>
+                <p class="m-title">Piranesi</p>
+                <p class="m-meta"><b>Book</b> · 2020</p>
+              </div>
+              <a class="m-act" href="#" aria-label="Add">+</a>
+            </div>
+          </div>
+          <div class="m-foot"><span>6 results</span><span>tap + to add</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame-block">
+      <p class="frame-label">State <span>nothing found</span></p>
+      <div class="state-card">
+        <div class="mini-field"><span class="lens"></span><span>turkish drama 1974</span></div>
+        <div class="empty">
+          <div class="empty__mark">?</div>
+          <h3>Nothing in the catalogue yet</h3>
+          <p>Four sources are searched each time. Try a shorter title, or the original-language name.</p>
+          <div class="empty__suggest">
+            <button class="chip" type="button">Anime only</button>
+            <button class="chip" type="button">Books</button>
+            <button class="chip" type="button">Add it manually</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame-block">
+      <p class="frame-label">State <span>guest taps Add</span></p>
+      <div class="state-card gate">
+        <p class="gate__kicker">Save to your list</p>
+        <h3 class="gate__title">Perfect Days</h3>
+        <p class="gate__body">
+          We'll keep it as <b>Planned</b> and finish the add the moment you sign in.
+          A six-digit code, no password.
+        </p>
+        <label for="email">Email</label>
+        <input id="email" type="email" placeholder="you@example.com">
+        <button class="act" type="button">Send code</button>
+        <p class="gate__alt">Already have a code? <a href="#">Enter it</a></p>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>

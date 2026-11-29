@@ -1,0 +1,181 @@
+-- Omnibus — Postgres 15+ schema (v1)
+-- Authoritative DDL. Portable mapping: docs/product-specs/02-database-schema.md
+-- updated_at is app-managed; no triggers, so the SQLite port stays simple.
+
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+BEGIN;
+
+-- ---------------------------------------------------------------------------
+-- Auth
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE users (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email text NOT NULL,
+  email_verified_at timestamptz,
+  display_name text,
+  avatar_url text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX users_email_lower_uk ON users (lower(email));
+
+CREATE TABLE sessions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token_hash text NOT NULL UNIQUE,
+  expires_at timestamptz NOT NULL,
+  last_used_at timestamptz NOT NULL DEFAULT now(),
+  user_agent text,
+  ip text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX sessions_user_idx ON sessions (user_id);
+CREATE INDEX sessions_expires_idx ON sessions (expires_at);
+
+CREATE TABLE email_codes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email text NOT NULL,
+  code_hash text NOT NULL,
+  purpose text NOT NULL DEFAULT 'signin' CHECK (purpose IN ('signin')),
+  attempts smallint NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+  expires_at timestamptz NOT NULL,
+  consumed_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX email_codes_email_idx ON email_codes (lower(email), created_at DESC);
+CREATE INDEX email_codes_expires_idx ON email_codes (expires_at);
+
+-- ---------------------------------------------------------------------------
+-- Catalog
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE sources (
+  id text PRIMARY KEY,
+  name text NOT NULL,
+  enabled boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE source_kinds (
+  source_id text NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
+  kind text NOT NULL CHECK (kind IN ('movie', 'series', 'anime', 'book', 'manga')),
+  PRIMARY KEY (source_id, kind)
+);
+
+CREATE TABLE works (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  source_id text NOT NULL REFERENCES sources(id),
+  external_id text NOT NULL,
+  kind text NOT NULL CHECK (kind IN ('movie', 'series', 'anime', 'book', 'manga')),
+  title text NOT NULL,
+  original_title text,
+  year integer,
+  poster_url text,
+  backdrop_url text,
+  overview text,
+  original_language text,
+  runtime_min integer,
+  episodes integer,
+  total_pages integer,
+  rating_external numeric(3, 1),
+  popularity numeric,
+  raw jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (source_id, external_id)
+);
+
+CREATE INDEX works_kind_year_idx ON works (kind, year);
+CREATE INDEX works_popularity_idx ON works (popularity DESC);
+CREATE INDEX works_title_trgm_idx ON works USING gin (title gin_trgm_ops);
+
+CREATE TABLE work_genres (
+  work_id bigint NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+  genre text NOT NULL,
+  PRIMARY KEY (work_id, genre)
+);
+
+CREATE INDEX work_genres_genre_idx ON work_genres (genre);
+
+CREATE TABLE work_countries (
+  work_id bigint NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+  country text NOT NULL,
+  PRIMARY KEY (work_id, country)
+);
+
+CREATE INDEX work_countries_country_idx ON work_countries (country);
+
+CREATE TABLE work_platforms (
+  work_id bigint NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+  platform text NOT NULL,
+  PRIMARY KEY (work_id, platform)
+);
+
+CREATE INDEX work_platforms_platform_idx ON work_platforms (platform);
+
+-- ---------------------------------------------------------------------------
+-- Personal layer
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE user_entries (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  work_id bigint NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+  status text NOT NULL CHECK (status IN ('planned', 'watching', 'reading', 'completed', 'on_hold', 'dropped')),
+  progress integer NOT NULL DEFAULT 0 CHECK (progress >= 0),
+  rating smallint CHECK (rating BETWEEN 1 AND 10),
+  notes text,
+  is_favorite boolean NOT NULL DEFAULT false,
+  started_at date,
+  finished_at date,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, work_id)
+);
+
+CREATE INDEX user_entries_user_status_idx ON user_entries (user_id, status);
+CREATE INDEX user_entries_work_idx ON user_entries (work_id);
+CREATE INDEX user_entries_user_updated_idx ON user_entries (user_id, updated_at DESC);
+
+-- ---------------------------------------------------------------------------
+-- Import jobs (phase 2, but the schema is reserved now)
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE imports (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  source text NOT NULL CHECK (source IN ('mal', 'goodreads', 'letterboxd')),
+  status text NOT NULL CHECK (status IN ('pending', 'running', 'completed', 'failed')),
+  total_rows integer NOT NULL DEFAULT 0,
+  matched_rows integer NOT NULL DEFAULT 0,
+  unmatched_rows integer NOT NULL DEFAULT 0,
+  error text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  finished_at timestamptz
+);
+
+CREATE INDEX imports_user_idx ON imports (user_id, created_at DESC);
+
+CREATE TABLE import_rows (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  import_id uuid NOT NULL REFERENCES imports(id) ON DELETE CASCADE,
+  external_id text,
+  title text,
+  year integer,
+  status text,
+  progress integer,
+  rating smallint,
+  matched_work_id bigint REFERENCES works(id) ON DELETE SET NULL,
+  match_confidence numeric(3, 2),
+  error text
+);
+
+CREATE INDEX import_rows_import_idx ON import_rows (import_id);
+CREATE INDEX import_rows_work_idx ON import_rows (matched_work_id);
+
+COMMIT;

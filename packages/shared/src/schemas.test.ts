@@ -1,0 +1,109 @@
+import { describe, expect, it } from "vitest";
+import { emailRequestSchema, emailVerifySchema } from "./auth";
+import { entryCreateSchema, entryUpdateSchema } from "./entry";
+import { workKindSchema } from "./enums";
+import { workCandidateSchema } from "./work";
+
+describe("workKindSchema", () => {
+  it("accepts the five kinds", () => {
+    for (const kind of ["movie", "series", "anime", "book", "manga"]) {
+      expect(workKindSchema.parse(kind)).toBe(kind);
+    }
+  });
+
+  it("rejects anything else", () => {
+    expect(workKindSchema.safeParse("podcast").success).toBe(false);
+  });
+});
+
+describe("emailRequestSchema", () => {
+  it("trims and lowercases the address", () => {
+    const parsed = emailRequestSchema.parse({ email: "  Person@Example.COM " });
+    expect(parsed.email).toBe("person@example.com");
+  });
+
+  it("rejects invalid addresses", () => {
+    expect(emailRequestSchema.safeParse({ email: "not-an-email" }).success).toBe(false);
+  });
+
+  it("rejects unknown fields", () => {
+    expect(emailRequestSchema.safeParse({ email: "a@b.co", admin: true }).success).toBe(false);
+  });
+});
+
+describe("emailVerifySchema", () => {
+  it("accepts a six-digit code", () => {
+    expect(emailVerifySchema.parse({ email: "a@b.co", code: "012345" }).code).toBe("012345");
+  });
+
+  it("rejects a five-digit code", () => {
+    expect(emailVerifySchema.safeParse({ email: "a@b.co", code: "12345" }).success).toBe(false);
+  });
+});
+
+describe("workCandidateSchema", () => {
+  const candidate = {
+    source: "tmdb",
+    externalId: "1396",
+    kind: "series",
+    title: "Breaking Bad",
+    year: 2008,
+  };
+
+  it("fills array defaults", () => {
+    const parsed = workCandidateSchema.parse(candidate);
+    expect(parsed.countries).toEqual([]);
+    expect(parsed.genres).toEqual([]);
+  });
+
+  it("rejects an out-of-range rating", () => {
+    expect(workCandidateSchema.safeParse({ ...candidate, externalRating: 11 }).success).toBe(false);
+  });
+});
+
+describe("entryCreateSchema", () => {
+  const candidate = {
+    source: "tmdb",
+    externalId: "1396",
+    kind: "series",
+    title: "Breaking Bad",
+  };
+
+  it("accepts workId", () => {
+    expect(entryCreateSchema.safeParse({ workId: "42", status: "watching" }).success).toBe(true);
+  });
+
+  it("accepts an inline work", () => {
+    expect(entryCreateSchema.safeParse({ work: candidate, status: "planned" }).success).toBe(true);
+  });
+
+  it("rejects neither", () => {
+    expect(entryCreateSchema.safeParse({ status: "planned" }).success).toBe(false);
+  });
+
+  it("rejects both", () => {
+    expect(
+      entryCreateSchema.safeParse({ workId: "42", work: candidate, status: "planned" }).success,
+    ).toBe(false);
+  });
+
+  it("rejects a rating of 0", () => {
+    expect(entryCreateSchema.safeParse({ workId: "42", status: "planned", rating: 0 }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe("entryUpdateSchema", () => {
+  it("accepts a single field", () => {
+    expect(entryUpdateSchema.safeParse({ progress: 3 }).success).toBe(true);
+  });
+
+  it("rejects an empty patch", () => {
+    expect(entryUpdateSchema.safeParse({}).success).toBe(false);
+  });
+
+  it("rejects an invalid date", () => {
+    expect(entryUpdateSchema.safeParse({ startedAt: "2024-13-01" }).success).toBe(false);
+  });
+});

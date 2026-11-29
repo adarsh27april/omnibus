@@ -1,0 +1,1053 @@
+openapi: 3.0.3
+info:
+  title: Omnibus API
+  version: 0.1.0
+  description: |
+    Contract for the Omnibus API. All paths are relative to the same-origin `/api` base.
+    Authenticated endpoints use the `sid` session cookie set by `/auth/email/verify`.
+    Errors use RFC 9457 Problem Details (`application/problem+json`).
+servers:
+  - url: /api
+    description: Same-origin API
+
+tags:
+  - name: Auth
+  - name: Search
+  - name: Works
+  - name: Entries
+  - name: Wrapped
+  - name: Imports
+  - name: Meta
+  - name: Health
+
+security:
+  - sessionCookie: []
+
+paths:
+  /auth/email/request:
+    post:
+      tags: [Auth]
+      summary: Request a six-digit sign-in code
+      description: |
+        Always returns 202 with a generic message, whether or not the email is registered.
+        Requesting a new code invalidates any active code for that email.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 320
+      responses:
+        '202':
+          description: Code requested
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message]
+                properties:
+                  message:
+                    type: string
+                    example: If that email can sign in, a code is on its way.
+                  retryAfterSeconds:
+                    type: integer
+                    example: 60
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /auth/email/verify:
+    post:
+      tags: [Auth]
+      summary: Verify a sign-in code and create a session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code]
+              properties:
+                email:
+                  type: string
+                  format: email
+                code:
+                  type: string
+                  pattern: '^[0-9]{6}$'
+      responses:
+        '200':
+          description: Signed in
+          headers:
+            Set-Cookie:
+              description: sid=<token>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Invalid, expired or already consumed code
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Destroy the current session
+      responses:
+        '204':
+          description: Signed out
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Return the current user
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /search:
+    get:
+      tags: [Search]
+      summary: Search all enabled sources
+      description: |
+        Runs enabled adapters in parallel. A slow or failed source does not fail the request;
+        `partial` and `sources` describe what happened.
+      security: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: kinds
+          in: query
+          style: form
+          explode: false
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/WorkKind'
+        - name: countries
+          in: query
+          style: form
+          explode: false
+          schema:
+            type: array
+            items:
+              type: string
+              example: KR
+        - name: genres
+          in: query
+          style: form
+          explode: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: yearFrom
+          in: query
+          schema:
+            type: integer
+        - name: yearTo
+          in: query
+          schema:
+            type: integer
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/SourceUnavailable'
+
+  /works/{workId}:
+    get:
+      tags: [Works]
+      summary: Get one work
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/WorkId'
+      responses:
+        '200':
+          description: Work detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Work'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /entries:
+    get:
+      tags: [Entries]
+      summary: List the current user's entries
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/EntryStatus'
+        - name: kind
+          in: query
+          schema:
+            $ref: '#/components/schemas/WorkKind'
+        - name: country
+          in: query
+          schema:
+            type: string
+        - name: genre
+          in: query
+          schema:
+            type: string
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [updated_desc, created_desc, title_asc, rating_desc]
+            default: updated_desc
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of entries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntryList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Entries]
+      summary: Add an entry
+      description: |
+        Provide exactly one of `workId` or `work`. When `work` is provided, the server upserts the
+        work by `(source, externalId)` and then upserts the entry. Safe to retry.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntryCreate'
+      responses:
+        '201':
+          description: Entry created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
+        '200':
+          description: Entry already existed and was returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /entries/{entryId}:
+    parameters:
+      - $ref: '#/components/parameters/EntryId'
+    get:
+      tags: [Entries]
+      summary: Get one entry
+      responses:
+        '200':
+          description: Entry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Entries]
+      summary: Update an entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntryUpdate'
+      responses:
+        '200':
+          description: Updated entry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Entry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Entries]
+      summary: Delete an entry
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /wrapped:
+    get:
+      tags: [Wrapped]
+      summary: Get Wrapped data for a year
+      parameters:
+        - name: year
+          in: query
+          schema:
+            type: integer
+            minimum: 1900
+            maximum: 2100
+      responses:
+        '200':
+          description: Wrapped panels
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Wrapped'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /stats:
+    get:
+      tags: [Wrapped]
+      summary: Get summary statistics
+      responses:
+        '200':
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stats'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /filters:
+    get:
+      tags: [Meta]
+      summary: Get filter values for the UI
+      security: []
+      responses:
+        '200':
+          description: Filter values
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Filters'
+
+  /imports:
+    get:
+      tags: [Imports]
+      summary: List the current user's import jobs
+      responses:
+        '200':
+          description: Import jobs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Import'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Imports]
+      summary: Start an import
+      description: |
+        Accepts an export file or a public username, depending on the source. Returns immediately;
+        poll `/imports/{importId}` for progress.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportCreate'
+      responses:
+        '202':
+          description: Import accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Import'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /imports/{importId}:
+    get:
+      tags: [Imports]
+      summary: Get an import job and its unmatched rows
+      parameters:
+        - name: importId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Import job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /health:
+    get:
+      tags: [Health]
+      summary: Liveness and dependency checks
+      security: []
+      responses:
+        '200':
+          description: Healthy or degraded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '503':
+          description: Unhealthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: sid
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+    Cursor:
+      name: cursor
+      in: query
+      schema:
+        type: string
+      description: Opaque cursor from a previous response.
+    WorkId:
+      name: workId
+      in: path
+      required: true
+      schema:
+        type: string
+        example: '42'
+    EntryId:
+      name: entryId
+      in: path
+      required: true
+      schema:
+        type: string
+        example: '7'
+
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Missing or invalid session
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Resource not found
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: Request conflicts with current state
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    RateLimited:
+      description: Too many requests
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    SourceUnavailable:
+      description: All sources failed
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+          example: https://omnibus.app/problems/rate-limited
+        title:
+          type: string
+          example: Too many requests
+        status:
+          type: integer
+          example: 429
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+          example: rate_limited
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              path:
+                type: string
+              message:
+                type: string
+
+    WorkKind:
+      type: string
+      enum: [movie, series, anime, book, manga]
+
+    EntryStatus:
+      type: string
+      enum: [planned, watching, reading, completed, on_hold, dropped]
+
+    User:
+      type: object
+      required: [id, email, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+          nullable: true
+        avatarUrl:
+          type: string
+          nullable: true
+        emailVerifiedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+
+    AuthResult:
+      type: object
+      required: [user, isNewUser]
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        isNewUser:
+          type: boolean
+
+    WorkCandidate:
+      type: object
+      required: [source, externalId, kind, title]
+      properties:
+        id:
+          type: string
+          nullable: true
+          description: Present when the work is already stored.
+        source:
+          type: string
+          example: tmdb
+        externalId:
+          type: string
+        kind:
+          $ref: '#/components/schemas/WorkKind'
+        title:
+          type: string
+        originalTitle:
+          type: string
+          nullable: true
+        year:
+          type: integer
+          nullable: true
+        posterUrl:
+          type: string
+          nullable: true
+        overview:
+          type: string
+          nullable: true
+        originalLanguage:
+          type: string
+          nullable: true
+        countries:
+          type: array
+          items:
+            type: string
+        genres:
+          type: array
+          items:
+            type: string
+        platforms:
+          type: array
+          items:
+            type: string
+        runtimeMinutes:
+          type: integer
+          nullable: true
+        episodes:
+          type: integer
+          nullable: true
+        totalPages:
+          type: integer
+          nullable: true
+        externalRating:
+          type: number
+          nullable: true
+
+    Work:
+      allOf:
+        - $ref: '#/components/schemas/WorkCandidate'
+        - type: object
+          required: [id]
+          properties:
+            id:
+              type: string
+            backdropUrl:
+              type: string
+              nullable: true
+            popularity:
+              type: number
+              nullable: true
+            updatedAt:
+              type: string
+              format: date-time
+
+    SourceStatus:
+      type: object
+      required: [id, status, count]
+      properties:
+        id:
+          type: string
+          example: tmdb
+        status:
+          type: string
+          enum: [ok, timeout, error, rate_limited, disabled]
+        count:
+          type: integer
+        error:
+          type: string
+          nullable: true
+
+    SearchResponse:
+      type: object
+      required: [query, page, limit, results, partial, sources]
+      properties:
+        query:
+          type: string
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+          nullable: true
+          description: Null when the sources do not report a total.
+        partial:
+          type: boolean
+          description: True when at least one source timed out or failed.
+        tookMs:
+          type: integer
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/SourceStatus'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkCandidate'
+
+    Entry:
+      type: object
+      required: [id, work, status, progress, isFavorite, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        work:
+          $ref: '#/components/schemas/Work'
+        status:
+          $ref: '#/components/schemas/EntryStatus'
+        progress:
+          type: integer
+          minimum: 0
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 10
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        isFavorite:
+          type: boolean
+        startedAt:
+          type: string
+          format: date
+          nullable: true
+        finishedAt:
+          type: string
+          format: date
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    EntryCreate:
+      type: object
+      required: [status]
+      description: Provide exactly one of `workId` or `work`.
+      properties:
+        workId:
+          type: string
+        work:
+          $ref: '#/components/schemas/WorkCandidate'
+        status:
+          $ref: '#/components/schemas/EntryStatus'
+        progress:
+          type: integer
+          minimum: 0
+          default: 0
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 10
+          nullable: true
+        notes:
+          type: string
+          maxLength: 2000
+          nullable: true
+        isFavorite:
+          type: boolean
+          default: false
+        startedAt:
+          type: string
+          format: date
+          nullable: true
+        finishedAt:
+          type: string
+          format: date
+          nullable: true
+
+    EntryUpdate:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/EntryStatus'
+        progress:
+          type: integer
+          minimum: 0
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 10
+          nullable: true
+        notes:
+          type: string
+          maxLength: 2000
+          nullable: true
+        isFavorite:
+          type: boolean
+        startedAt:
+          type: string
+          format: date
+          nullable: true
+        finishedAt:
+          type: string
+          format: date
+          nullable: true
+
+    EntryList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Entry'
+        nextCursor:
+          type: string
+          nullable: true
+
+    Wrapped:
+      type: object
+      required: [year, generatedAt, totals]
+      properties:
+        year:
+          type: integer
+        generatedAt:
+          type: string
+          format: date-time
+        totals:
+          type: object
+          properties:
+            entries:
+              type: integer
+            completed:
+              type: integer
+            minutes:
+              type: integer
+            pages:
+              type: integer
+        byKind:
+          type: array
+          items:
+            type: object
+            properties:
+              kind:
+                $ref: '#/components/schemas/WorkKind'
+              count:
+                type: integer
+        topGenres:
+          type: array
+          items:
+            type: object
+            properties:
+              genre:
+                type: string
+              count:
+                type: integer
+        topCountries:
+          type: array
+          items:
+            type: object
+            properties:
+              country:
+                type: string
+              count:
+                type: integer
+        favorites:
+          type: array
+          items:
+            $ref: '#/components/schemas/Work'
+
+    Stats:
+      type: object
+      properties:
+        totalEntries:
+          type: integer
+        byStatus:
+          type: object
+          additionalProperties:
+            type: integer
+        byKind:
+          type: object
+          additionalProperties:
+            type: integer
+        minutes:
+          type: integer
+        pages:
+          type: integer
+
+    FilterValue:
+      type: object
+      required: [value, label]
+      properties:
+        value:
+          type: string
+        label:
+          type: string
+        count:
+          type: integer
+
+    Filters:
+      type: object
+      properties:
+        kinds:
+          type: array
+          items:
+            $ref: '#/components/schemas/FilterValue'
+        countries:
+          type: array
+          items:
+            $ref: '#/components/schemas/FilterValue'
+        genres:
+          type: array
+          items:
+            $ref: '#/components/schemas/FilterValue'
+        platforms:
+          type: array
+          items:
+            $ref: '#/components/schemas/FilterValue'
+
+    Import:
+      type: object
+      required: [id, source, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        source:
+          type: string
+          enum: [mal, goodreads, letterboxd]
+        status:
+          type: string
+          enum: [pending, running, completed, failed]
+        total:
+          type: integer
+        matched:
+          type: integer
+        unmatched:
+          type: integer
+        error:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    ImportDetail:
+      allOf:
+        - $ref: '#/components/schemas/Import'
+        - type: object
+          properties:
+            rows:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  title:
+                    type: string
+                    nullable: true
+                  year:
+                    type: integer
+                    nullable: true
+                  status:
+                    type: string
+                    nullable: true
+                  progress:
+                    type: integer
+                    nullable: true
+                  rating:
+                    type: integer
+                    nullable: true
+                  matchedWorkId:
+                    type: string
+                    nullable: true
+                  matchConfidence:
+                    type: number
+                    nullable: true
+                  error:
+                    type: string
+                    nullable: true
+
+    ImportCreate:
+      type: object
+      required: [source]
+      properties:
+        source:
+          type: string
+          enum: [mal, goodreads, letterboxd]
+        username:
+          type: string
+          description: Public username, when the source supports it.
+        file:
+          type: string
+          format: binary
+          description: Export file, when the source requires one.
+
+    Health:
+      type: object
+      required: [status, version]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded, down]
+        version:
+          type: string
+        checks:
+          type: object
+          additionalProperties:
+            type: string

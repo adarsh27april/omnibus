@@ -1,0 +1,19 @@
+{
+  "numFound": 3,
+  "start": 0,
+  "docs": [
+    {
+      "key": "/works/OL17356434W",
+      "title": "Piranesi",
+      "first_publish_year": 2020,
+      "cover_i": 10123456,
+      "first_sentence": [
+        "When the Moon rose in the Third Northern Hall I went to the Ninth Vestibule."
+      ],
+      "language": ["eng"],
+      "subject": ["Fantasy", "Fiction", "Labyrinths", "19th century", "Large type books"],
+      "number_of_pages_median": 245,
+      "edition_count": 42
+    }
+  ]
+}

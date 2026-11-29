@@ -1,0 +1,227 @@
+# 08 — UX Flows and States
+
+Companion to `docs/product-plan/05-frontend.md`. Every screen lists its states: empty, loading,
+error, partial, success. If a state is missing here, it is not designed.
+
+## Screen map
+
+```mermaid
+flowchart LR
+  HOME[/ Home /] --> SEARCH[/ Search /]
+  SEARCH --> DETAIL[/ Work detail /]
+  DETAIL --> SIGNIN[/ Sign in /]
+  SIGNIN --> LIST[/ My list /]
+  DETAIL --> LIST
+  LIST --> ENTRY[/ Entry editor /]
+  LIST --> WRAPPED[/ Wrapped /]
+  LIST --> SETTINGS[/ Settings /]
+  SETTINGS --> IMPORT[/ Import /]
+```
+
+## Global shell
+
+- Header: wordmark, search entry, account menu (or "Sign in").
+- Footer: attribution (TMDB, AniList, Open Library), privacy, terms.
+- A single toast region for transient feedback.
+- Guests see search and detail; "Add" is the only gated action.
+
+## Home (guest)
+
+States:
+
+| State | What the user sees |
+|---|---|
+| Default | One-line promise, large search box, three example queries |
+| Loading | Skeleton of the search box only; nothing else blocks |
+| Error | Inline message: "Search is unavailable right now." with a retry |
+
+No personal data is requested before the user acts.
+
+## Search
+
+```mermaid
+stateDiagram-v2
+  [*] --> idle
+  idle --> loading: query submitted
+  loading --> results: ≥1 source ok
+  loading --> partial: some sources failed
+  loading --> empty: all ok, zero results
+  loading --> error: all sources failed
+  results --> loading: filter or page change
+  partial --> results: retry succeeds
+  error --> loading: retry
+  empty --> [*]
+```
+
+| State | UI |
+|---|---|
+| Idle | Recent queries (in memory only), suggested genres |
+| Loading | Result skeletons, filter bar enabled, "Searching…" |
+| Results | Cards with poster, title, year, kind badge, source badge, "Add" button |
+| Partial | Banner: "Some sources didn't respond. Results may be incomplete." with source list |
+| Empty | "No matches for '<query>'. Try a shorter title or remove filters." with filter reset |
+| Error | "We couldn't reach any source." with retry and a link to browse stored works |
+| Rate limited | "Slow down a moment." with countdown from `Retry-After` |
+
+Rules:
+
+- Debounce input 300 ms; cancel in-flight requests with `AbortController`.
+- Filters are URL state so a search is shareable and back/forward works.
+- Source badges are always visible; no silent merging.
+- Attribution is rendered under the results.
+
+## Work detail (guest)
+
+| State | UI |
+|---|---|
+| Loading | Poster skeleton + title shimmer |
+| Success | Poster, title, original title, year, kind, runtime/episodes/pages, genres, countries, platforms, overview, external rating, source link |
+| Not found | "We don't have this title." with a search link |
+| Error | Retry, plus the rest of the page still renders |
+| Already on list (signed in) | Status chip and "Edit entry" instead of "Add" |
+
+Guests clicking "Add" go to sign-in with a return intent.
+
+## Sign-in gate (the critical flow)
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant W as Web
+  participant A as API
+  participant M as Inbox
+
+  U->>W: click Add (guest)
+  W->>W: store pending work in memory + return URL
+  W->>U: sign-in sheet
+  U->>W: email
+  W->>A: POST /auth/email/request
+  A-->>W: 202 generic
+  W->>U: "Enter the 6-digit code"
+  U->>M: open email
+  U->>W: enter code
+  W->>A: POST /auth/email/verify
+  A-->>W: 200 + cookie
+  W->>W: resume pending work
+  W->>A: POST /entries
+  A-->>W: 201 entry
+  W->>U: entry editor with saved status
+```
+
+Rules:
+
+- The pending work lives in memory only; if the user reloads, they return to the work detail and
+  re-add. No `localStorage` draft (deliberate decision).
+- The code screen shows a countdown, a resend button disabled for 60 s, and "Wrong email?".
+- After sign-in, land exactly where the user was going.
+
+| Sign-in state | UI |
+|---|---|
+| Idle | Email field, "Continue with email" |
+| Sending | Button spinner, field disabled |
+| Code sent | Six single-digit inputs, paste support, countdown, resend |
+| Wrong code | Inline error, attempt counter, inputs retained |
+| Expired | "That code expired." + resend enabled |
+| Rate limited | Countdown, no resend |
+| Error | "Something went wrong. Try again." with retry |
+| Success | Sheet closes, original intent resumes |
+
+## My list
+
+| State | UI |
+|---|---|
+| Loading | Table/list skeletons |
+| Empty | "Nothing here yet." with search CTA and import link |
+| Populated | Tabs by status, counts, sort, filters, row actions |
+| Filtered empty | "No titles match these filters." with clear filters |
+| Error | Retry; cached rows remain visible if present |
+
+Tabs: All, Planned, Watching, Reading, Completed, On hold, Dropped. Counts always visible.
+Row: poster thumb, title, year, kind, progress, rating, last updated, quick actions.
+
+## Entry editor
+
+- Status segmented control; changing to `completed` offers "Set progress to the end?".
+- Progress stepper with a numeric input; bounded by episodes/pages when known.
+- Rating 1–10 with a clear "no rating" state.
+- Notes with a 2,000-character counter.
+- Dates optional; `finished_at` auto-suggested when status becomes `completed`.
+- Save is explicit; optimistic update with rollback on failure.
+- Unsaved changes prompt on navigation.
+
+| State | UI |
+|---|---|
+| Saving | Button disabled + spinner, fields still readable |
+| Saved | Toast "Saved", row updated |
+| Conflict | "This entry changed elsewhere." with reload |
+| Validation | Field-level messages, focus moves to first error |
+| Offline | "You're offline. Changes aren't saved." with retry |
+
+## Import
+
+```mermaid
+stateDiagram-v2
+  [*] --> choose
+  choose --> uploading: file or username
+  uploading --> reviewing: parsed summary
+  reviewing --> running: confirm
+  running --> done: completed
+  running --> failed: fatal error
+  done --> reviewing: fix unmatched
+  failed --> choose: retry
+```
+
+| State | UI |
+|---|---|
+| Choose | Source picker with format hints and a privacy note |
+| Uploading | Progress bar, cancel |
+| Reviewing | "Found 1,082 titles · 1,074 matched · 8 need review" |
+| Running | Live counts, safe to leave the page |
+| Done | Summary, link to list, unmatched review |
+| Failed | Reason, retry, no partial writes |
+| Empty file | "That file had no rows we recognised." |
+
+## Wrapped
+
+| State | UI |
+|---|---|
+| Loading | Panel skeletons |
+| Success | Cards: totals, top genres, top countries, favourites, time/pages |
+| Not enough data | "Add a few titles to see your year." |
+| Error | Retry; other panels still render |
+| Share | Image preview, download, copy link (link is public only if opted in) |
+
+## Settings
+
+- Display name, avatar (optional).
+- Sessions/devices list with revoke.
+- Export data (JSON download).
+- Delete account (typed confirmation, clear consequences).
+- Sign out.
+
+## Copy rules
+
+- Sentence case everywhere.
+- Buttons are verbs: "Add to list", "Save", "Resend code".
+- Errors say what happened and what to do next; never blame the user.
+- No exclamation marks; no "Oops".
+- Never say "email not found" (enumeration); say "If that email can sign in, a code is on its way."
+
+## Empty-state inventory
+
+| Surface | Empty message |
+|---|---|
+| My list | "Nothing here yet. Search for something you've watched or read." |
+| Search | "No matches. Try a shorter title or fewer filters." |
+| Wrapped | "Not enough data for this year yet." |
+| Import history | "No imports yet." |
+| Favourites | "No favourites picked." |
+
+## Acceptance checks
+
+1. Every state above exists in the component and is reachable in Storybook or a test.
+2. Guest can search, filter, paginate and open a detail page without signing in.
+3. Guest cannot create an entry; the sign-in gate preserves intent.
+4. Reloading mid-sign-in does not lose data silently; the user is told to re-add.
+5. All async actions have a loading, success and error treatment.
+6. Keyboard-only user can complete search → sign in → add → edit.

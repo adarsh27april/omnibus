@@ -1,0 +1,263 @@
+# AGENTS.md
+
+Orientation for any agent (or human) opening this repository for the first time. Read this file
+before touching anything else.
+
+---
+
+## 1. What this repository is
+
+It started life as a **single-user, static anime site**: a MyAnimeList export is turned into
+`site/data/*.js` by Python scripts and rendered by a vanilla JS hash-router app.
+
+It is being turned into a **multi-user tracker for movies, series, anime, books, manga and
+dramas/cartoons**, with accounts, a real database and a real API.
+
+The repository is a **fork of a friend's project**. The original is not owned by the person doing
+this work. See §9.
+
+---
+
+## 2. Current state — read this before doing anything
+
+**Part 0 (docs) is frozen. M1 (skeleton), M2 (catalog + search) and M3 (auth) are in place.**
+
+- ✅ Done: product plan, architecture diagrams, specs, SQL schema, OpenAPI contract.
+- ✅ Done (M1): pnpm monorepo, shared Zod schemas, NestJS-on-Fastify API, `GET /api/health`,
+  Postgres migration + seed, CI workflow.
+- ✅ Done (M2): `packages/adapters` (TMDB, AniList, Open Library), `GET /api/search` with
+  fan-out, dedupe, filters, ranking, partial results and Redis caching, `GET /api/works/{id}`.
+- ✅ Done (M3): passwordless email auth — request/verify/logout/me, HMAC-hashed codes, cookie
+  sessions, Redis rate limits (fail closed), Origin checks, console email transport.
+- ⛔ Not started: entries, the web app, imports, Wrapped.
+- The existing `site/`, `scripts/`, `cache/`, `donghua/` are the **original project** and still
+  work as they did. Do not delete or rewrite them casually.
+
+### Hard rule
+
+> Work only inside the current milestone unless the user widens the scope. The skeleton existing
+> does not mean the web app, auth, adapters or entries can start on their own.
+
+When in doubt, update the docs first (see §8).
+
+---
+
+## 3. Directory map
+
+| Path | What it is | Status |
+|---|---|---|
+| `site/` | Original vanilla JS app (`index.html`, `js/`, `css/`, `data/`) | Original, keep working |
+| `scripts/` | Original Python pipeline (MAL/AniList fetch + `build_data.py`, `serve.py`) | Original, keep working |
+| `cache/` | Cached AniList/MAL JSON and the MAL export | Original data, do not delete |
+| `donghua/` | Separate fan-wiki side project | Out of scope for the rewrite |
+| `docs/product-plan/` | The thinking layer: 10 chunks, **no code** | Written |
+| `docs/product-architecture/` | Diagram layer: Mermaid, mirrors plan numbering | Written |
+| `docs/product-specs/` | The build contract: schemas, API, specs | Written |
+| `docs/product-specs/db/` | Executable SQL (`schema.sql`, `seed-sources.sql`) | Written |
+| `docs/product-specs/openapi.yaml` | Machine-readable HTTP contract | Written |
+| `apps/api/` | NestJS on Fastify — health, search, works, auth, config, problem+json, DB pool | Exists (M1–M3) |
+| `packages/shared/` | Zod schemas and shared types | Exists (M1) |
+| `packages/adapters/` | TMDB, AniList, Open Library adapters | Exists (M2) |
+| `db/` | Applied migrations and source seed | Exists (M1) |
+| `infra/` | Local Postgres + Redis compose | Exists (M1) |
+| `scripts/migrate.ts`, `scripts/seed.ts` | TypeScript DB operator tasks | Exists (M1) |
+| `.github/workflows/ci.yml` | Typecheck, test, build, migrate | Added; first push pending |
+| `apps/web/`, `apps/worker/` | Planned code | **Does not exist yet** |
+
+Current layout (M1–M3):
+
+```
+apps/api            NestJS + Fastify + TS        exists
+apps/web            Vite + React + TS            planned
+apps/worker         imports, cleanup, images     planned
+packages/shared     Zod schemas + shared types   exists
+packages/adapters   TMDB, AniList, Open Library  planned
+packages/import     MAL / Goodreads / Letterboxd planned
+db/                 migrations + seed            exists
+scripts/            TypeScript DB/ETL CLIs       partially (migrate, seed)
+docs/               plan, architecture, specs    exists
+infra/              deployment + compose         partially (compose)
+```
+
+---
+
+## 4. The documentation pack
+
+Three layers, each with a different job:
+
+| Layer | Answers | Rule |
+|---|---|---|
+| `docs/product-plan/` | **Why** and what | High-level only, **no code blocks** |
+| `docs/product-architecture/` | **Roughly how** | Diagram-first, Mermaid |
+| `docs/product-specs/` | **Exactly what** | Concrete: tables, endpoints, limits, states |
+
+Start at:
+
+1. `docs/product-plan/00-index.md`
+2. `docs/product-architecture/00-index.md`
+3. `docs/product-specs/00-index.md`
+4. `docs/product-specs/11-decision-log.md`
+
+### Source of truth order
+
+When documents disagree, the more specific wins:
+
+1. `docs/product-specs/db/schema.sql` — storage
+2. `docs/product-specs/openapi.yaml` — HTTP contract
+3. `docs/product-specs/04-auth-spec.md` — auth behaviour
+4. `docs/product-specs/05-search-and-sources.md` — search behaviour
+5. `docs/product-architecture/` — diagrams
+6. `docs/product-plan/` — intent
+
+If you change an earlier layer, update the later ones in the same change.
+
+---
+
+## 5. Decisions already made (do not silently reverse)
+
+- **Media model:** one `works` table, coarse `kind` (`movie`, `series`, `anime`, `book`, `manga`)
+  plus attributes (`origin_country`, `original_language`, `genres`, `platform`). No separate
+  "Turkish drama" or "K-drama" types.
+- **Stack:** Vite + React + TypeScript, Node + NestJS (Fastify adapter) + TypeScript, Postgres,
+  Redis, Zod.
+- **Auth:** passwordless email only. Six-digit code, hashed at rest, 10-minute expiry, single use,
+  5 attempts, rate limited. Server-side session in an `HttpOnly`/`Secure`/`SameSite=Lax` cookie.
+  **No passwords, no Google/social login, no phone number.**
+- **Guests:** may search and browse. Adding requires sign-in and writes straight to Postgres.
+  **No `localStorage` guest draft.**
+- **Status vocabulary:** `planned`, `watching`, `reading`, `completed`, `on_hold`, `dropped`.
+- **Portability:** plain SQL, no DB triggers, no Postgres-only types in core tables. SQLite/OPFS
+  local-first is a future mode, not v1.
+- **v1 sources:** TMDB (non-anime video), AniList (anime/manga), Open Library (books).
+- **Repo:** fork with written permission, tag the original `v1-original`, credit the author. No
+  license is inherited.
+
+Full rationale: `docs/product-specs/11-decision-log.md`.
+
+---
+
+## 6. Conventions
+
+### Documents
+
+- `product-plan/` files contain **no code blocks** (not even illustrative ones).
+- `product-architecture/` files are diagram-first; Mermaid for all diagrams.
+- Numbered filenames stay aligned across plan, architecture and specs.
+- Prefer diagrams and tables over prose.
+- The product name is **Omnibus** (ADR-026). `omnibus` lowercase is the code form: npm scope,
+  database, role and container prefixes.
+
+### Code (when it exists)
+
+- TypeScript strict mode; no `any` in exported surfaces.
+- Zod for all external input; unknown fields rejected.
+- `camelCase` in JSON, `snake_case` in SQL; map in the repository layer.
+- Errors are RFC 9457 problem details (`application/problem+json`).
+- IDs serialised as strings in JSON.
+- No secrets in the repo; configuration is environment variables only.
+- Parameterised SQL only.
+- API is NestJS on the Fastify adapter, organised by feature module (auth, users, works, search,
+  entries, imports, wrapped, health). Use `nestjs-zod` for DTOs; do not add a second validation
+  library. Controllers stay thin; services hold behaviour; repositories hold SQL.
+- Keep `openapi.yaml` authoritative. Generated NestJS OpenAPI metadata is diffed against it in CI.
+- The worker is plain Node; it reuses packages and services but not NestJS.
+
+---
+
+## 7. Running things
+
+### New stack (exists, M1)
+
+Prerequisites: Node 20+, pnpm via corepack, Docker.
+
+```bash
+pnpm install
+cp .env.example .env
+pnpm db:up            # Postgres + Redis via infra/docker-compose.yml
+pnpm db:migrate       # apply db/migrations
+pnpm db:seed          # source registry
+pnpm dev              # API on http://localhost:3001/api
+curl http://localhost:3001/api/health
+```
+
+Checks:
+
+```bash
+pnpm build
+pnpm typecheck
+pnpm test
+```
+
+### Original static site (unchanged)
+
+```bash
+python3 scripts/serve.py     # static site + Sync at http://localhost:8000
+python3 scripts/sync.py      # refresh MAL list + AniList + rebuild site/data/
+python3 scripts/build_data.py
+```
+
+`site/index.html` also opens directly; only Sync needs the server.
+
+---
+
+## 8. What to do when asked to change something
+
+1. Identify which layer it belongs to (plan / architecture / spec / code).
+2. If it is a **decision**, record it in `docs/product-specs/11-decision-log.md` first.
+3. If it touches storage, update `docs/product-specs/db/schema.sql` and
+   `docs/product-specs/02-database-schema.md` together.
+4. If it touches HTTP, update `docs/product-specs/openapi.yaml` and
+   `docs/product-specs/03-api-contract.md` together.
+5. If it touches auth, search, import or UX, update the matching spec.
+6. Only then change code, and only inside the current milestone.
+
+**Definition of ready to code** (per feature): endpoint in OpenAPI, tables/indexes in SQL, states
+and failure modes listed, tests described, analytics events listed, no open P0 decision.
+
+---
+
+## 9. Legal and attribution
+
+- The original repo is **not owned by this project** and carries **no inherited license**.
+- The plan is to fork with **written permission**, tag the original state `v1-original`, and credit
+  the author in the README and the UI.
+- Do **not** add a license to the new code without the user deciding one.
+- Keep any permission correspondence with the project records.
+
+---
+
+## 10. Open decisions (non-blocking for local work, blocking for launch)
+
+| Question | Status |
+|---|---|
+| Transactional email provider (Resend / Postmark / SES) and sending domain | Open |
+| Hosting provider and region | Open |
+| Package manager (pnpm proposed) and ORM (Drizzle proposed) | Proposed |
+| Share-image renderer (Satori + resvg proposed) | Proposed |
+| Public domain (name settled: Omnibus) | Open |
+| License for the new code | Open |
+| Import in v1 vs v1.1 | Open |
+| Multiple profiles per account | Open |
+| Season/episode sub-model | Open |
+
+Do not resolve these silently; ask the user or record a proposal in the decision log.
+
+---
+
+## 11. Quick reference
+
+| Need | Go to |
+|---|---|
+| Why we are building this | `docs/product-plan/01-vision-and-principles.md` |
+| Media model | `docs/product-plan/02-data-model.md` |
+| ER diagram | `docs/product-architecture/02-data-model.md` |
+| Tables and indexes | `docs/product-specs/02-database-schema.md` |
+| Executable DDL | `docs/product-specs/db/schema.sql` |
+| Endpoints | `docs/product-specs/openapi.yaml` |
+| Auth flow | `docs/product-specs/04-auth-spec.md` |
+| Search behaviour | `docs/product-specs/05-search-and-sources.md` |
+| Import formats | `docs/product-specs/06-import-and-seed.md` |
+| Screens and states | `docs/product-specs/08-ux-flows-and-states.md` |
+| Tests | `docs/product-specs/09-testing-strategy.md` |
+| Decisions | `docs/product-specs/11-decision-log.md` |
+| Launch | `docs/product-specs/12-release-and-cutover.md` |

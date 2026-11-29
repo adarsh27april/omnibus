@@ -1,0 +1,69 @@
+/* omnibus — brand tokens for design mockups.
+   Copied verbatim from site/css/style.css so the new product stays the same magazine.
+   site/css/style.css remains the source of truth; if a token changes there, change it here. */
+
+:root {
+  --paper: #e9ece4;
+  --panel: #fbfcf8;
+  --ink: #000;
+  --muted: #4d524c;
+  --magenta: #e4007f;
+  --cyan: #00a0e9;      /* decorative fills only */
+  --cyan-ink: #0086c3;  /* marks and text that must meet contrast */
+  --yellow: #ffe100;
+  --rule: 3px solid var(--ink);
+  --gutter: clamp(12px, 1.6vw, 20px);
+  --display: "Dela Gothic One", "Hiragino Kaku Gothic StdN", Impact, sans-serif;
+  --body: "Zen Kaku Gothic New", "Hiragino Sans", system-ui, sans-serif;
+  --halftone: radial-gradient(circle, var(--ink) 1.1px, transparent 1.5px);
+  --inverse-bg: #000;
+  --inverse-ink: #fbfcf8;
+  color-scheme: light;
+}
+
+/* The night edition exists in the real app; mockups stay in the day edition for now. */
+
+* { box-sizing: border-box; }
+html { background: var(--paper); color: var(--ink); }
+body {
+  margin: 0;
+  font: 500 1rem/1.6 var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p { margin: 0; font-weight: 400; }
+a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+a:hover { color: var(--magenta); }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--magenta); outline-offset: 2px; }
+img { display: block; max-width: 100%; }
+
+/* Shared print primitives used by more than one screen. */
+.poster {
+  position: relative;
+  aspect-ratio: 11 / 16;
+  border: 2px solid var(--ink);
+  background: var(--tint, var(--magenta));
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font: 400 1.35rem/1 var(--display);
+  color: #fff;
+  text-shadow: 1.5px 1.5px 0 rgba(0, 0, 0, .3);
+}
+.poster::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--halftone);
+  background-size: 4px 4px;
+  opacity: .28;
+}
+/* Yellow and other light tints need ink lettering instead of reversed white. */
+.poster--ink { color: var(--ink); text-shadow: none; }
+.kbd {
+  font: 700 .7rem/1 var(--body);
+  letter-spacing: .04em;
+  border: 2px solid var(--ink);
+  padding: 3px 6px 4px;
+  background: var(--panel);
+}

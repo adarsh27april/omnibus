@@ -1,0 +1,405 @@
+# 11 — Decision Log (ADRs)
+
+Every non-obvious choice, why it was made, and what would reverse it. Status: `accepted`,
+`proposed`, `superseded`, `rejected`. A P0 decision must be `accepted` before the related code
+starts.
+
+Format: **ID · title · status · context · decision · consequences**.
+
+---
+
+## ADR-001 · Media model: coarse kind plus attributes
+
+**Status:** accepted
+
+**Context:** The product covers movies, series, anime, books, manga, dramas and cartoons. Modelling
+each as its own type explodes the schema and the UI.
+
+**Decision:** One `works` table with `kind ∈ {movie, series, anime, book, manga}` and attributes
+(`origin_country`, `original_language`, `genres`, `platform`). "Turkish drama" is
+`kind=series, country=TR, genre=Drama`; "K-drama" is `country=KR`.
+
+**Consequences:** Filters are uniform; adding a medium is a new `kind` value. Loses some
+medium-specific depth (e.g. seasons/episodes hierarchy), which is deferred.
+
+---
+
+## ADR-002 · Three-table catalog: sources, works, user_entries
+
+**Status:** accepted
+
+**Context:** Titles come from external APIs; users attach personal state.
+
+**Decision:** `sources` (registry), `works` (catalog, unique by `(source_id, external_id)`),
+`user_entries` (personal state, unique by `(user_id, work_id)`). Attribute joins in
+`work_genres`, `work_countries`, `work_platforms`.
+
+**Consequences:** Clean separation of catalog and personal data; idempotent imports and adds.
+Cross-source dedupe is deferred.
+
+---
+
+## ADR-003 · Stack: Vite + React + TS, Node + NestJS + TS, Postgres, Redis, Zod
+
+**Status:** accepted
+
+**Context:** Needed one language across web and API, strong typing, fast iteration, a small
+operational surface.
+
+**Decision:** Vite + React + TypeScript on the web; Node + NestJS (on the Fastify adapter) +
+TypeScript on the API; Postgres for storage; Redis for cache and rate limits; Zod for validation
+shared across the stack. See ADR-025 for the framework choice.
+
+**Consequences:** One toolchain, shared types. No Python services. The existing Python ETL is
+ported to TypeScript scripts.
+
+---
+
+## ADR-004 · Passwordless email with a six-digit code
+
+**Status:** accepted
+
+**Context:** Passwords add reset flows, hashing, breach risk. Social login adds provider setup and
+privacy surface. The user explicitly excluded Google and phone.
+
+**Decision:** Email + six-digit code. Code hashed at rest (HMAC), 10-minute lifetime, single use,
+5 attempts, per-email and per-IP rate limits. Session cookie on success.
+
+**Consequences:** Depends entirely on transactional email deliverability. Lost email access means
+lost account in v1. Magic links and backup email are post-v1.
+
+**Reversal trigger:** If deliverability proves unreliable, add magic link or a second factor.
+
+---
+
+## ADR-005 · Server-side sessions in an HttpOnly cookie
+
+**Status:** accepted
+
+**Context:** Tokens in `localStorage` are exposed to XSS.
+
+**Decision:** 32-byte random token in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie; only its
+HMAC is stored in `sessions`. 30-day sliding expiry, throttled `last_used_at` updates.
+
+**Consequences:** Requires same-origin deployment (or careful CORS + `SameSite=None`). No token
+access from JavaScript.
+
+---
+
+## ADR-006 · No guest draft; sign in at add time
+
+**Status:** accepted
+
+**Context:** An earlier idea stored a guest's pending add in `localStorage` and imported it after
+sign-in.
+
+**Decision:** Remove the draft entirely. Search and detail are public; `POST /entries` requires a
+session. The pending work lives in memory for the sign-in round trip only.
+
+**Consequences:** Simpler, fewer privacy questions, no draft merge bugs. A reload mid-sign-in loses
+the pending add; the UI says so.
+
+---
+
+## ADR-007 · Status vocabulary
+
+**Status:** accepted
+
+**Decision:** `planned`, `watching`, `reading`, `completed`, `on_hold`, `dropped`. `watching` and
+`reading` are both kept so the UI can label by kind without inference.
+
+**Consequences:** UI maps kind → default in-progress label. Importers map their vocabularies onto
+these six.
+
+---
+
+## ADR-008 · Text + CHECK instead of Postgres ENUM
+
+**Status:** accepted
+
+**Context:** Enums must also work in SQLite later.
+
+**Decision:** Store enum-like fields as `text` with `CHECK` constraints.
+
+**Consequences:** Adding a value is a normal migration; SQLite parity is easy. Slightly weaker
+typing at the DB level; Zod enforces it at the edge.
+
+---
+
+## ADR-009 · Join tables for genres, countries, platforms
+
+**Status:** accepted
+
+**Context:** Arrays (`text[]`) are convenient in Postgres but not portable and awkward to index.
+
+**Decision:** One join table per attribute, composite primary key, index on the value column.
+
+**Consequences:** Portable, filterable, indexable. Slightly more write code; queries need joins.
+
+---
+
+## ADR-010 · Plain portable SQL, no triggers
+
+**Status:** accepted
+
+**Context:** A future local-first mode runs the same schema on SQLite.
+
+**Decision:** Portable SQL only; app-managed `updated_at`; no DB triggers; no Postgres-only types in
+core tables; engine-specific search behind a repository.
+
+**Consequences:** Same schema runs in both engines. The app owns timestamps; bugs there are
+app bugs, not silent DB behaviour.
+
+---
+
+## ADR-011 · v1 sources: TMDB, AniList, Open Library
+
+**Status:** accepted
+
+**Context:** Need broad coverage with free or cheap APIs and stable ids.
+
+**Decision:** TMDB for non-anime video, AniList for anime and manga, Open Library for books.
+Google Books and OMDb are later.
+
+**Consequences:** Requires attribution. Cross-source duplicates exist and are shown separately.
+Adapter interface keeps sources swappable.
+
+---
+
+## ADR-012 · Adapter interface with normalised candidates
+
+**Status:** accepted
+
+**Decision:** Every source implements `search` and `get`, returning `WorkCandidate`. Adapters never
+write to the DB and never throw for expected upstream failures.
+
+**Consequences:** The app never learns source-specific shapes. New sources are additive. Each
+adapter needs golden fixtures and its own rate-limit etiquette.
+
+---
+
+## ADR-013 · Fork the friend's repo with written permission
+
+**Status:** accepted
+
+**Context:** The original repo is not owned by the user and has no inherited license.
+
+**Decision:** Fork with written permission, tag the original state `v1-original`, credit the
+original author, and choose a license for the new code explicitly.
+
+**Consequences:** Legal clarity. The credit and permission must be kept with the project. No
+license is assumed from the parent.
+
+---
+
+## ADR-014 · Monorepo layout
+
+**Status:** accepted
+
+**Decision:** `apps/web`, `apps/api`, `apps/worker`, `packages/shared`, `packages/adapters`,
+`packages/import`, `db/`, `scripts/`, `docs/`, `infra/`.
+
+**Consequences:** Shared types and validation in one place. Requires workspace tooling and a
+consistent build pipeline.
+
+---
+
+## ADR-015 · pnpm workspaces (proposed)
+
+**Status:** proposed
+
+**Context:** Need fast, strict workspace installs.
+
+**Decision:** pnpm workspaces, single lockfile.
+
+**Consequences:** Strict node_modules; some tooling needs configuration. Reversible.
+
+---
+
+## ADR-016 · Drizzle ORM with generated SQL migrations (proposed)
+
+**Status:** proposed
+
+**Context:** Need typed queries and plain SQL migrations that stay portable.
+
+**Decision:** Drizzle for the schema and queries; migrations generated as plain SQL and committed.
+
+**Consequences:** Typed queries, readable SQL. Must not lean on Postgres-only features in core
+tables.
+
+---
+
+## ADR-017 · Share images via Satori + resvg (proposed)
+
+**Status:** proposed
+
+**Context:** Wrapped needs a downloadable image.
+
+**Decision:** Render React-like markup to SVG with Satori, rasterise with resvg, cache in object
+storage.
+
+**Consequences:** No headless browser in production. Limited CSS subset; design within it.
+
+---
+
+## ADR-018 · Forward-only migrations, expand/contract
+
+**Status:** accepted
+
+**Decision:** Migrations are ordered, immutable once applied to staging, forward-only, with a
+rollback note. Destructive changes use expand/contract.
+
+**Consequences:** No down-migrations to maintain. Requires discipline for destructive changes.
+
+---
+
+## ADR-019 · Rate limits in Redis, fail closed for auth
+
+**Status:** accepted
+
+**Decision:** Sliding-window limits in Redis. If Redis is unavailable, auth writes return 503
+rather than allowing unlimited attempts.
+
+**Consequences:** Redis is on the auth critical path. Search and reads may degrade instead.
+
+---
+
+## ADR-020 · RFC 9457 problem details for errors
+
+**Status:** accepted
+
+**Decision:** All errors are `application/problem+json` with `type`, `title`, `status`, `code`, and
+optional `errors[]`.
+
+**Consequences:** Consistent client handling. Needs a shared error mapper.
+
+---
+
+## ADR-021 · Two pagination modes
+
+**Status:** accepted
+
+**Decision:** Page-based for `/search` (external sources), cursor-based for `/entries` (stable under
+writes).
+
+**Consequences:** Two client helpers. Cursors are opaque and must not be constructed by clients.
+
+---
+
+## ADR-022 · Wrapped computed from the database, not a third party
+
+**Status:** accepted
+
+**Decision:** Wrapped aggregates the user's own entries for a year: counts, minutes, pages, top
+genres/countries, favourites.
+
+**Consequences:** Privacy-friendly and cheap. Requires correct duration/page metadata; missing
+metadata means approximate totals.
+
+---
+
+## ADR-023 · First-party analytics only
+
+**Status:** accepted
+
+**Decision:** Server-authoritative events, no ad trackers, no cross-site identifiers, no PII in
+events.
+
+**Consequences:** Limited attribution. Consent requirements depend on the final vendor.
+
+---
+
+## ADR-024 · Local-first is deferred, not abandoned
+
+**Status:** accepted
+
+**Context:** A SQLite/OPFS mode is a differentiator but not v1 scope.
+
+**Decision:** Keep the schema portable and put engine-specific behaviour behind repositories now;
+build nothing local-first in v1.
+
+**Consequences:** Small ongoing discipline cost; keeps the future option open.
+
+---
+
+## ADR-025 · Backend framework: NestJS on the Fastify adapter
+
+**Status:** accepted (refines ADR-003; reversible)
+
+**Context:** The API has clear bounded contexts: auth, users, works, search, entries, imports,
+wrapped. ADR-003 named Fastify but not how to structure the code. Even as a solo build, the project
+benefits from enforced structure, dependency injection and one place for cross-cutting concerns
+(session guard, validation, error mapping, logging). NestJS provides these and runs on the Fastify
+adapter, so the runtime properties chosen in ADR-003 are preserved.
+
+**Decision:** Build `apps/api` with NestJS using `@nestjs/platform-fastify`. Use `nestjs-zod` so the
+Zod schemas in `packages/shared` are the DTOs and the OpenAPI metadata source. Organise by feature
+module; keep behaviour in services and SQL in repositories.
+
+**Consequences:**
+
+- More files and boilerplate than plain Fastify. Decorators require `experimentalDecorators`,
+  `emitDecoratorMetadata` and `reflect-metadata`.
+- Guards, pipes, filters and interceptors give single homes for rate limiting, session auth, Zod
+  validation, problem-details errors and request logging.
+- Unit tests use `@nestjs/testing`; e2e tests boot the app and call `app.getHttpServer()`.
+- The contract stays contract-first: `openapi.yaml` remains authoritative, and the generated spec is
+  diffed against it in CI rather than replacing it.
+- The worker stays a plain Node process; it reuses services/repositories without NestJS overhead.
+- Replacing NestJS later means rewriting the HTTP layer, not the services or schema, because the
+  layering keeps framework code at the edges.
+
+**Reversal trigger:** If decorator/DI overhead costs more delivery time than it saves, the modules
+map back to Fastify plugins with the services and repositories unchanged.
+
+---
+
+## ADR-026 · Product name: Omnibus
+
+**Status:** accepted (settles the name half of OD-3)
+
+**Context:** `watchread` was a placeholder so the docs could be written without blocking on branding.
+It had to be settled before any UI work, because the name reaches into package scopes, the database
+name, container names, problem-detail type URIs and the email sender. The name also had to fit the
+newsprint/magazine identity, cover all six kinds rather than one medium, and not already be a product
+in this category.
+
+A survey of about 65 candidates found that the obvious vocabulary is occupied. Every warm,
+shelf-and-binding noun is already a book or film tracker (Shelfmark, Dogear, Flyleaf, Shelf Life,
+Nightstand, Bookplate, Casebound, Deckle, Ephemera, Boxset, Dust Jacket, Matinee, Rerun, Deep Cut),
+and every single-word `.com` checked was registered.
+
+**Decision:** The product is **Omnibus**. Code identifiers use the lowercase form `omnibus`:
+package scope `@omnibus/*`, database and role `omnibus`, containers `omnibus-postgres` and
+`omnibus-redis`. The wordmark is lowercase `omnibus` beside the `WEEKLY` badge. Problem-detail type
+URIs and the email sender use `omnibus.app` as a placeholder until the domain half of OD-3 is settled.
+
+**Consequences:**
+
+- An **omnibus** is the trade term for a collected edition, which is what this product is, and it is a
+  real format on an anime/manga shelf. The word also means a bus, so search is noisy.
+- The trademark position is unresolved. Neither the name nor `omnibus.app` is confirmed clear.
+- No data migration was needed when the name changed: nothing was pushed, and the local database held
+  only seeded reference rows.
+- `@omnibus` must be checked for npm scope availability before anything is published.
+- The candidate survey should be repeated closer to launch; app stores change.
+
+**Reversal trigger:** A trademark conflict, or failing to secure a domain at launch. Renaming stays
+mechanical while nothing is published.
+
+---
+
+## Open decisions (not yet accepted)
+
+| ID | Question | Owner | Blocking? |
+|---|---|---|---|
+| OD-1 | Transactional email provider (Resend / Postmark / SES) | — | Public launch |
+| OD-2 | Hosting provider and region | — | Public launch |
+| OD-3 | Public domain (name settled: Omnibus, ADR-026) | — | Public launch |
+| OD-4 | License for the new code | — | Public release |
+| OD-5 | Share-image renderer | — | Wrapped |
+| OD-6 | Analytics vendor | — | Metrics |
+| OD-7 | `works.id` bigint vs uuid | — | No |
+| OD-8 | Import in v1 or v1.1 | — | No |
+| OD-9 | Multiple profiles per account | — | No |
+| OD-10 | Season/episode sub-model | — | No |

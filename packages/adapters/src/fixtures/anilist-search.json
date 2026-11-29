@@ -1,0 +1,46 @@
+{
+  "data": {
+    "Page": {
+      "pageInfo": { "total": 1240 },
+      "media": [
+        {
+          "id": 154587,
+          "type": "ANIME",
+          "title": {
+            "romaji": "Sousou no Frieren",
+            "english": "Frieren: Beyond Journey's End",
+            "native": "葬送のフリーレン"
+          },
+          "startDate": { "year": 2023 },
+          "coverImage": {
+            "extraLarge": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx154587-qQTzQnEJJ3jE.jpg",
+            "large": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx154587-qQTzQnEJJ3jE.jpg"
+          },
+          "description": "During their decade-long quest to defeat the Demon King.<br><br>(Source: Crunchyroll)",
+          "countryOfOrigin": "JP",
+          "genres": ["Adventure", "Drama", "Fantasy", "Adventure"],
+          "duration": 24,
+          "episodes": 28,
+          "averageScore": 93,
+          "popularity": 400000
+        },
+        {
+          "id": 30013,
+          "type": "MANGA",
+          "title": { "romaji": "Berserk", "english": "Berserk", "native": "ベルセルク" },
+          "startDate": { "year": 1989 },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30013-abcdef.jpg"
+          },
+          "description": null,
+          "countryOfOrigin": "JP",
+          "genres": ["Action", "Adventure", "Drama"],
+          "duration": null,
+          "episodes": null,
+          "averageScore": 94,
+          "popularity": 200000
+        }
+      ]
+    }
+  }
+}
