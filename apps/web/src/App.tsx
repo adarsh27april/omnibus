@@ -1,12 +1,20 @@
 import { useEffect, useState } from 'react'
 import type { EntryListQuery, Entry } from '@omnibus/shared'
 import { useAuth } from './auth'
+import { Search } from './Search.tsx'
 
 export function App() {
   const { sessionId, loading, logout } = useAuth()
   const [entries, setEntries] = useState<Entry[]>([])
   const [query] = useState<EntryListQuery>({ sort: 'updated_desc', limit: 20 })
   const [error, setError] = useState<string | null>(null)
+  const [route, setRoute] = useState(() => window.location.hash)
+
+  useEffect(() => {
+    const onHashChange = () => setRoute(window.location.hash)
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
 
   useEffect(() => {
     if (loading || !sessionId) return
@@ -51,13 +59,15 @@ export function App() {
       <header>
         <h1>Omnibus</h1>
         <nav>
-          <a href="#">My list</a>
-          <a href="#" className="is-current">Discover</a>
-          <a href="#">Wrapped</a>
+          <a href="#/" className={route !== '#/search' ? 'is-current' : ''}>My list</a>
+          <a href="#/search" className={route === '#/search' ? 'is-current' : ''}>Discover</a>
+          <a href="#/wrapped">Wrapped</a>
           <button onClick={logout}>Sign out</button>
         </nav>
       </header>
 
+      {route === '#/search' ? <Search /> : (
+        <>
       {error && <p className="error">{error}</p>}
 
       <section className="entries">
@@ -65,7 +75,7 @@ export function App() {
         <p className="empty">
           {entries.length === 0 && (
             <>
-              Nothing here yet. <a href="/search">Search titles</a>
+              Nothing here yet. <a href="#/search">Search titles</a>
             </>
           )}
         </p>
@@ -86,6 +96,8 @@ export function App() {
           ))}
         </ul>
       </section>
+        </>
+      )}
     </main>
   )
 }
