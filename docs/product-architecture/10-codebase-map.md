@@ -1,0 +1,695 @@
+# 10 — Codebase Map (living architecture reference)
+
+> **This is a living document. It must mirror the code, not the plan.**
+> `AGENTS.md` makes this file authoritative for *how the implementation actually works*. When you
+> change tables, endpoints, adapters, response processing, or FE↔BE flows, update this file in the
+> **same change**. If it disagrees with the code, the **code wins** — fix the map.
+> Known spec↔code drift is recorded in [§9 Known gaps](#9-known-gaps--spec-vs-code) so you can tell
+> intent from reality. Where a diagram describes intended-but-unimplemented behaviour, it is
+> explicitly labelled.
+
+---
+
+## 1. High-level architecture (system context)
+
+```mermaid
+flowchart LR
+  U[Browser / user] -->|HTTP :5173| FE[Web app<br/>Vite + React + TS<br/>apps/web]
+  FE -->|relative /api/*| PX[Vite dev proxy<br/>→ localhost:3001]
+  PX --> API[API server<br/>NestJS on Fastify + TS<br/>apps/api<br/>prefix /api]
+  API --> PG[(Postgres 15+<br/>catalog + users + entries + imports)]
+  API --> RD[(Redis<br/>cache + rate-limit windows)]
+  API --> ADP[Adapter layer<br/>packages/adapters]
+  ADP --> TMDB[TMDB API]
+  ADP --> AL[AniList GraphQL]
+  ADP --> OL[Open Library]
+  API --> MAIL[Console email transport<br/>6-digit sign-in codes]
+  ETL[Operator scripts<br/>scripts/migrate.ts · seed.ts] --> PG
+```
+
+Everything is TypeScript. `packages/shared` holds Zod schemas and types inferred from them;
+both the API and the web app import from it.
+
+---
+
+## 2. Runtime topology (local development)
+
+```mermaid
+flowchart TB
+  subgraph browser[Browser :5173]
+    REACT[React app<br/>main.tsx → AuthProvider → App]
+    ROUTER[Hash router<br/>#/ · #/search · #/wrapped]
+    REACT --- ROUTER
+  end
+  subgraph host[Local host]
+    VITE[Vite dev server :5173<br/>proxy /api → :3001]
+    API[API :3001/api<br/>FastifyAdapter trustProxy]
+    PG[(Postgres :5432<br/>omnibus DB)]
+    RD[(Redis :6379)]
+  end
+  REACT -->|/api/*| VITE --> API
+  API --> PG
+  API --> RD
+  API -.->|console| LOG[API stdout<br/>sign-in codes]
+```
+
+- `pnpm dev` at the repo root starts **only the API**. Start the web app separately with
+  `pnpm --filter web dev` (Vite, port 5173).
+- `pnpm db:up` runs `infra/docker-compose.yml` (Postgres + Redis) with credentials from `.env`.
+- The Vite proxy keeps browser calls same-origin; the API still applies its own `/api` prefix.
+- The browser sends `Origin: http://localhost:5173` on unsafe methods; the global `OriginGuard`
+  checks it against `APP_ORIGIN`.
+
+---
+
+## 3. Database
+
+Authoritative DDL: `docs/product-specs/db/schema.sql`, applied as `db/migrations/0001_init.sql`
+(in a transaction by `scripts/migrate.ts`). All queries are parameterised (`$1, $2, …`) through
+`DbService`; repositories own SQL, services never do. `updated_at` is app-managed — no triggers
+(deliberate, for a future SQLite port).
+
+### 3.1 Entity–relationship diagram (all tables)
+
+```mermaid
+erDiagram
+  USERS {
+    uuid id PK
+    text email UK "unique on lower(email)"
+    timestamptz email_verified_at
+    text display_name
+    text avatar_url
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  SESSIONS {
+    uuid id PK
+    uuid user_id FK
+    text token_hash UK "HMAC-SHA256 of sid"
+    timestamptz expires_at "30d, sliding"
+    timestamptz last_used_at
+    text user_agent
+    text ip
+    timestamptz created_at
+  }
+  EMAIL_CODES {
+    uuid id PK
+    text email "lowercased · no FK to users"
+    text code_hash "HMAC-SHA256 of 6-digit code"
+    text purpose "signin"
+    smallint attempts "max 5"
+    timestamptz expires_at "10 min"
+    timestamptz consumed_at "single use"
+    timestamptz created_at
+  }
+  SOURCES {
+    text id PK "tmdb/anilist/openlibrary/googlebooks"
+    text name
+    boolean enabled
+    timestamptz created_at
+  }
+  SOURCE_KINDS {
+    text source_id PK "also FK → sources"
+    text kind PK "movie/series/anime/book/manga"
+  }
+  WORKS {
+    bigint id PK "identity, string in JSON"
+    text source_id FK
+    text external_id
+    text kind
+    text title
+    text original_title
+    integer year
+    text poster_url
+    text backdrop_url
+    text overview
+    text original_language
+    integer runtime_min
+    integer episodes
+    integer total_pages
+    numeric rating_external "normalised 0-10"
+    numeric popularity
+    jsonb raw
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  WORK_GENRES {
+    bigint work_id PK "also FK → works"
+    text genre PK
+  }
+  WORK_COUNTRIES {
+    bigint work_id PK "also FK → works"
+    text country PK
+  }
+  WORK_PLATFORMS {
+    bigint work_id PK "also FK → works"
+    text platform PK
+  }
+  USER_ENTRIES {
+    bigint id PK
+    uuid user_id FK
+    bigint work_id FK
+    text status "planned/watching/reading/completed/on_hold/dropped"
+    integer progress
+    smallint rating "1-10"
+    text notes "<=2000 chars"
+    boolean is_favorite
+    date started_at
+    date finished_at
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  IMPORTS {
+    uuid id PK
+    uuid user_id FK
+    text source "mal/goodreads/letterboxd"
+    text status "pending/running/completed/failed"
+    integer total_rows
+    integer matched_rows
+    integer unmatched_rows
+    text error
+    timestamptz created_at
+    timestamptz finished_at
+  }
+  IMPORT_ROWS {
+    bigint id PK
+    uuid import_id FK
+    text external_id
+    text title
+    integer year
+    text status
+    integer progress
+    smallint rating
+    bigint matched_work_id FK
+    numeric match_confidence
+    text error
+  }
+  SCHEMA_MIGRATIONS {
+    text name PK "migration filename"
+    text checksum "SHA-256 · immutable"
+    timestamptz applied_at
+  }
+
+  USERS ||--o{ SESSIONS : owns
+  USERS ||--o{ USER_ENTRIES : has
+  USERS ||--o{ IMPORTS : runs
+  SOURCES ||--o{ SOURCE_KINDS : serves
+  SOURCES ||--o{ WORKS : provides
+  WORKS ||--o{ WORK_GENRES : tagged
+  WORKS ||--o{ WORK_COUNTRIES : originates_in
+  WORKS ||--o{ WORK_PLATFORMS : available_on
+  WORKS ||--o{ USER_ENTRIES : referenced_by
+  WORKS ||--o{ IMPORT_ROWS : matched_by
+  IMPORTS ||--o{ IMPORT_ROWS : contains
+```
+
+Notes on the diagram:
+
+- `EMAIL_CODES` is deliberately **not** related to `users` — a code is keyed by email before an
+  account exists. `SCHEMA_MIGRATIONS` is standalone (created by the migration runner).
+- Composite primary keys: `source_kinds(source_id,kind)`, `work_genres(work_id,genre)`,
+  `work_countries(work_id,country)`, `work_platforms(work_id,platform)`.
+- `UNIQUE` constraints: `lower(email)`, `sessions.token_hash`, `works(source_id, external_id)`,
+  `user_entries(user_id, work_id)`. The last two are what make entry creation and work upserts
+  idempotent.
+- `works.source_id` has **no `ON DELETE CASCADE`**; deleting a source row is blocked while works
+  reference it. The three `work_*` facet tables and `user_entries` cascade; `import_rows` uses
+  `SET NULL` for a deleted matched work.
+
+### 3.2 Table inventory by purpose
+
+| Group | Tables | Role |
+|---|---|---|
+| Auth | `users`, `sessions`, `email_codes` | Users, cookie sessions (hashed token), one-time sign-in codes |
+| Catalog | `sources`, `source_kinds`, `works`, `work_genres`, `work_countries`, `work_platforms` | Source registry + normalised works and facets |
+| Personal | `user_entries` | A user's status/progress/rating per work |
+| Imports | `imports`, `import_rows` | Import jobs + per-row audit/match confidence |
+| Ops | `schema_migrations` | Applied migration names, checksums, timestamps |
+
+Seed (`db/seed-sources.sql`, idempotent): `sources` = tmdb, anilist, openlibrary, googlebooks
+(disabled); `source_kinds` maps tmdb→movie/series, anilist→anime/manga, openlibrary→book,
+googlebooks→book.
+
+### 3.3 Indexes
+
+| Table | Indexes |
+|---|---|
+| `users` | unique `lower(email)` |
+| `sessions` | `user_id`; `expires_at` |
+| `email_codes` | `lower(email), created_at DESC`; `expires_at` |
+| `works` | `kind, year`; `popularity DESC`; GIN trigram on `title` (`pg_trgm`) |
+| `work_genres` / `work_countries` / `work_platforms` | one on the facet column |
+| `user_entries` | `user_id, status`; `work_id`; `user_id, updated_at DESC` |
+| `imports` | `user_id, created_at DESC` |
+| `import_rows` | `import_id`; `matched_work_id` |
+
+### 3.4 Feature → table matrix
+
+| Module | Tables read / written |
+|---|---|
+| auth | `email_codes`, `users` (upsert on `lower(email)`), `sessions` (30-day sliding expiry) |
+| works | `works` + facet subqueries; `findStoredIds` joins `sources` (used by search) |
+| search | **no direct writes**; calls `works.findStoredIds` to annotate stored IDs; cache is Redis |
+| entries | `user_entries`; reads `works` + facets; writes `works`/facets in a transaction (`upsertWork`) |
+| imports | `imports` only in code (see gaps — `import_rows` is declared but unused) |
+| health | none; `DbService.status()` runs `select 1` |
+
+### 3.5 Data-access path
+
+```mermaid
+flowchart LR
+  C[Controller] --> S[Service]
+  S --> R[Repository]
+  R --> D[DbService<br/>global module]
+  D --> P[(pg.Pool<br/>max 10, connect 2s)]
+  P --> DB[(Postgres)]
+  D -. transaction .-> TX["BEGIN → work() → COMMIT<br/>ROLLBACK on error"]
+  TX --> DB
+```
+
+- `DbService.query<T>(text, params): Promise<T[]>` — parameterised reads/writes; returns rows only.
+- `DbService.transaction(work)` — one client, `BEGIN`/`COMMIT`/`ROLLBACK`.
+- `status()` → `ok | down | not_configured`; health endpoint maps non-`ok` to `degraded`.
+- All JSON is camelCase, all SQL is snake_case; mapping happens in repositories. IDs are strings
+  in JSON (works/user_entries bigint → `String(row.id)`).
+
+---
+
+## 4. Backend ↔ external APIs
+
+Three adapters in `packages/adapters`, built in `apps/api/src/modules/search/adapters.provider.ts`
+from `ENV` (`TMDB_API_KEY`). `sourcePriority = tmdb → anilist → openlibrary`. No third-party HTTP
+client: every request uses native `fetch` through `packages/adapters/src/http.ts`.
+
+### 4.1 Source registry (as implemented)
+
+| Source | Base URL | Auth | Endpoints | Kinds | Enabled |
+|---|---|---|---|---|---|
+| TMDB | `https://api.themoviedb.org/3` | `api_key` query param from `TMDB_API_KEY` | `GET /search/multi`; `GET /movie/{id}`, `/tv/{id}` | movie, series | only if key set (else `status:"disabled"`) |
+| AniList | `https://graphql.anilist.co` | none | `POST` GraphQL `Page.media` / `Media(id:)` — one POST per kind | anime, manga | always |
+| Open Library | `https://openlibrary.org` | none | `GET /search.json`; `GET /works/{key}.json` | book | always |
+
+Images: TMDB posters at `https://image.tmdb.org/t/p/w500<path>`; Open Library covers at
+`https://covers.openlibrary.org/b/id/{cover_i}-L.jpg`.
+
+### 4.2 Shared HTTP layer
+
+```mermaid
+flowchart TD
+  A[getJson / postJson] --> B[attempt<br/>timeoutMs default 2000]
+  B --> C[AbortSignal.any<br/>caller ⊕ timeout]
+  C --> D[fetch with<br/>accept + user-agent headers]
+  D -->|429| E[UpstreamFailure rate_limited<br/>no Retry-After parsed]
+  D -->|!ok| F[UpstreamFailure error<br/>status + statusText]
+  D -->|throw/abort| G{aborted?}
+  G -->|yes| H[UpstreamFailure timeout]
+  G -->|no| I[network error]
+  A --> J[request retry loop]
+  J -->|GET error, max 1 retry| K[sleep jitter 60-180ms]
+  K --> B
+  J -->|success| L[response.json]
+```
+
+- Global User-Agent: `Omnibus/0.1 (+https://omnibus.app)`.
+- GETs get **one retry** (two attempts) on generic `error` failures only; 429 and timeouts are
+  **not** retried; POSTs are never retried.
+- Per-source timeout is 2 s, nested inside a 3 s global budget (`AbortSignal.any`).
+
+### 4.3 Search fan-out sequence
+
+```mermaid
+sequenceDiagram
+  participant FE as Web app
+  participant API as API /api/search
+  participant SVC as SearchService
+  participant RD as Redis cache
+  participant AD as ADAPTERS
+  participant TM as TMDB
+  participant AL as AniList
+  participant OL as Open Library
+
+  FE->>API: GET /api/search?q=...&kinds=...
+  API->>SVC: SearchQueryDto (Zod)
+  SVC->>RD: getJson(search:v1:sha256)
+  alt cache hit
+    RD-->>SVC: SearchResponse
+    SVC-->>API: cached response (tookMs recomputed)
+  else cache miss
+    SVC->>AD: filter adapters by intersectKinds
+    par fan-out (Promise.all, 3s budget)
+      AD->>TM: GET /search/multi
+      AD->>AL: POST GraphQL (one per kind)
+      AD->>OL: GET /search.json
+    end
+    TM-->>AD: TmdbSearchResponse
+    AL-->>AD: AniListPage
+    OL-->>AD: OpenLibraryResponse
+    AD-->>SVC: AdapterResult[] (candidates/failure/total)
+    Note over SVC: build SourceReport · filters → dedupe → rank → DB id annotation
+    SVC->>RD: setJson(key, response, 300s or 60s if empty)
+    SVC-->>API: SearchResponse
+  end
+  API-->>FE: 200 application/json
+```
+
+### 4.4 Normalisation to `WorkCandidate`
+
+All three mappers return the shared strict `WorkCandidate` schema (`packages/shared/src/work.ts`).
+Shared helpers in `normalise.ts`: `clean` (collapse whitespace), `cleanArray` (dedupe, drop empty),
+`cleanCountries` (lower-case), `toYear`/`yearFromDate` (1800–2200), `rating10` (normalise to 0–10,
+1 dp), `positiveInt`, `safeUrl` (http/https only), `stripHtml` (strip tags, decode entities).
+
+| WorkCandidate field | TMDB | AniList | Open Library |
+|---|---|---|---|
+| `source` | `"tmdb"` | `"anilist"` | `"openlibrary"` |
+| `externalId` | `id` | `id` | `key` (`/works/OL…W`) |
+| `kind` | `media_type` tv/movie | `type` MANGA→manga else anime | `"book"` |
+| `title` | `name`/`title` | romaji→english→native | `title` |
+| `originalTitle` | `original_*` | `title.native` | — |
+| `year` | first 4 of date | `startDate.year` | `first_publish_year` |
+| `posterUrl` | `image_base + poster_path` | `coverImage.extraLarge/large` | `covers…/{cover_i}-L.jpg` |
+| `overview` | `overview` (strip HTML) | `description` (strip HTML) | `first_sentence` |
+| `originalLanguage` | `original_language` | — | `language[0]` |
+| `countries` | `origin_country` (lower) | `countryOfOrigin` | — |
+| `genres` | `genre_ids` via `GENRES` map, ≤8 | `genres` ≤8 | filtered `subject` ≤8 |
+| `platforms` | `[]` (not implemented) | `[]` | `[]` |
+| `runtimeMinutes` | `runtime`/`episode_run_time[0]` | `duration` | — |
+| `episodes` | `number_of_episodes` | `episodes` | — |
+| `totalPages` | — | — | `number_of_pages_median` |
+| `externalRating` | `vote_average` (0–10) | `averageScore/10` | — |
+| `popularity` | `popularity` | `popularity` | `edition_count` |
+
+Invalid items are dropped by mapper null checks. Source totals are summed only when every adapter
+reports a number; otherwise `total` is `null`.
+
+### 4.5 Source failure states
+
+`SourceReport.status` ∈ `ok | timeout | error | rate_limited | disabled`, with `count` and `error`.
+`disabled` (TMDB without a key) does **not** count as a failure and does not set `partial`. Upstream
+429 becomes `rate_limited` but is not retried and emits no HTTP `Retry-After`.
+
+---
+
+## 5. Response processing (the search pipeline)
+
+`SearchService.search()` — constants: `SOURCE_TIMEOUT_MS=2000`, `REQUEST_BUDGET_MS=3000`,
+`CACHE_TTL_SECONDS=300`, `EMPTY_CACHE_TTL_SECONDS=60`.
+
+```mermaid
+flowchart TD
+  A[SearchQueryDto<br/>q, kinds, countries, genres, years, page, limit] --> B[cacheKey<br/>search:v1:sha256]
+  B --> C{Redis hit?}
+  C -->|yes| Z1[return cached<br/>tookMs recomputed]
+  C -->|no| D[adapters filtered by kinds]
+  D -->|none runnable| Z2[empty 200<br/>total null, partial false]
+  D --> E[Promise.all fan-out<br/>3s budget / 2s per source]
+  E --> F[Build SourceReport + merged candidates<br/>count failures vs successes]
+  F --> G{no successes<br/>but failures exist?}
+  G -->|yes| Z3[503 problem+json<br/>source_unavailable]
+  G -->|no| H[applyFilters<br/>countries · genres · year range]
+  H --> I[dedupeCandidates<br/>key source:externalId, keep first]
+  I --> J[rankCandidates]
+  J --> K[annotateStoredIds<br/>DB lookup, errors swallowed]
+  K --> L[Assemble SearchResponse<br/>total, partial, tookMs]
+  L --> M[cache.setJson<br/>300s / 60s if empty]
+  M --> Z4[200 SearchResponse]
+```
+
+### 5.1 Ranking — deterministic comparator chain
+
+Each step applies only when the previous one ties:
+
+1. `bucket(title, query)` ascending — 0 exact (after NFD + strip accents + lowercase), 1 startsWith,
+   2 token contains full query, 3 otherwise.
+2. token-overlap similarity descending (Dice-like, epsilon `0.0001`).
+3. `popularity` descending (`null` → `-1`).
+4. `sourcePriority` ascending (`tmdb`, `anilist`, `openlibrary`, unknown last).
+5. `externalId.localeCompare` ascending (fully stable).
+
+### 5.2 Cache keys and TTLs
+
+| Key | TTL | Notes |
+|---|---|---|
+| `search:v1:<sha256 of normalised query>` | 300 s (60 s if no results) | Only cache key implemented. `v:1` in the fingerprint invalidates on normalisation changes. |
+| `auth:req:*`, `auth:verify:*`, `auth:session:*` | sliding windows | Redis sorted sets; fail-closed if Redis down. |
+| `work:v1:*`, `filters:v1` | — | Documented in the spec but **not implemented**. |
+
+`CacheService` degrades gracefully: any Redis error → cache miss/no-op, never fails a request.
+Rate-limit service does the opposite: Redis down → `503 dependency_down`.
+
+### 5.3 Error rendering
+
+All exceptions flow through `ProblemDetailsFilter` → RFC 9457 `application/problem+json`:
+`{ type: https://omnibus.app/problems/<code>, title, status, detail?, instance, code?, errors? }`.
+Defaults: 400→`invalid_request`/`validation_failed`, 401→`unauthorized`, 403→`forbidden`,
+404→`not_found`, 429→`rate_limited`, ≥500→`internal_error`. `Retry-After` and `x-request-id`
+headers are added when applicable. 5xx details are never leaked to clients.
+
+---
+
+## 6. Frontend ↔ backend interaction
+
+### 6.1 FE request pipeline (server side)
+
+```mermaid
+flowchart LR
+  REQ[HTTP request] --> PREFIX[global prefix /api]
+  PREFIX --> OG[OriginGuard<br/>safe methods bypass ·<br/>unsafe: Origin/Referer must match APP_ORIGIN]
+  OG --> PIPE[ZodValidationPipe<br/>nestjs-zod · strict DTOs]
+  PIPE --> CTRL[Controller]
+  CTRL --> G{SessionGuard?}
+  G -->|auth/me, auth/logout| SG[read sid cookie → resolveSession]
+  G -->|others| SVC[Service]
+  SG --> SVC
+  SVC --> REPO[Repository] --> DB[(Postgres)]
+  SVC --> RD[(Redis)]
+  SVC --> AD[Adapters] --> EXT[External APIs]
+  SVC --> FILTER[ProblemDetailsFilter on error]
+  FILTER --> RES[problem+json]
+```
+
+- Cookie: **`sid`**, `HttpOnly`, `SameSite=Lax`, `secure` only in production, `Max-Age=2592000`
+  (30 days). Only its HMAC-SHA256 hash is stored. JS cannot read it.
+- `OriginGuard` is global; GET/HEAD/OPTIONS always pass; unsafe methods with **no** Origin/Referer
+  are allowed (server-to-server/curl); mismatch → `403 forbidden`.
+- No CORS plugin is registered — same-origin deployment is assumed.
+
+### 6.2 Endpoints the web app actually calls
+
+Every call uses a relative `/api/...` URL (proxied by Vite in dev) and `credentials: 'include'`;
+there is no `Authorization` header or JS token.
+
+| FE call | Method & path | Body / query | Success | Error |
+|---|---|---|---|---|
+| `AuthProvider.init()` | `GET /api/auth/me` | — | sets user from `data.user`, session from `data.sessionId ?? null` | sets `sessionId=null` |
+| `login()` (never invoked by UI) | `POST /api/auth/email/request` | `{ email }` | proceeds to verify | throws "Failed to request code" |
+| `login()` (never invoked) | `POST /api/auth/email/verify` | `{ email, code: '123456' }` (hardcoded) | sets user/session | silently ignored |
+| `logout()` | `POST /api/auth/logout` | — | clears local user/session | none |
+| `fetchEntries()` | `GET /api/entries` | status, kind, country, genre, sort, cursor, limit (query string) | `data.items` → entries | sets error, clears list |
+| `handleDelete()` | `DELETE /api/entries/{id}` | — | refetch list | sets error |
+| `Search.runSearch()` | `GET /api/search` | `q`, `limit=20` | `data.results`, `data` meta | sets error |
+
+### 6.3 Auth sequence (intended flow; see gaps)
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant FE as AuthProvider
+  participant API as API
+  participant RD as Redis
+  participant PG as Postgres
+  participant MAIL as Console email
+
+  B->>FE: mount app
+  FE->>API: GET /api/auth/me (sid cookie)
+  API->>PG: resolveSession(token_hash) → user
+  alt valid
+    API-->>FE: 200 User
+    FE->>FE: setUser / setSessionId
+  else missing/expired
+    API-->>FE: 401 unauthorized / session_expired
+    FE->>FE: setSessionId(null)
+  end
+
+  Note over FE,MAIL: login(email) — not wired to any UI component today
+  FE->>API: POST /api/auth/email/request {email}
+  API->>RD: rate-limit windows (cooldown 1/60s, email 5/h, ip 20/h)
+  API->>PG: invalidate old codes, insert HMAC(code) 10 min
+  API->>MAIL: log 6-digit code to stdout
+  API-->>FE: 202 {message, retryAfterSeconds:60}
+  FE->>API: POST /api/auth/email/verify {email, code}
+  API->>RD: verify limits (email 10/10min, ip 30/10min)
+  API->>PG: find active code → check attempts → constant-time hash compare
+  API->>PG: findOrCreateUser, session limit 10/h, insert session (30d)
+  API-->>FE: 200 {user, isNewUser} + Set-Cookie sid=… (HttpOnly, SameSite=Lax)
+  FE->>FE: setUser / setSessionId
+
+  FE->>API: POST /api/auth/logout (sid cookie)
+  API->>PG: delete session
+  API-->>FE: 204 + clearCookie sid
+```
+
+Codes: 6 digits via `crypto.randomInt`, stored as `HMAC-SHA256(code, CODE_SECRET)`, 10-min expiry,
+5 attempts, single use. Sessions: `randomBytes(32).toString('base64url')`, stored as
+`HMAC-SHA256(token, SESSION_SECRET)`, sliding expiry touched at most hourly. Rate limits fail
+**closed** — Redis down → `503 dependency_down`.
+
+### 6.4 Entries and search from the FE
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant FE as App / Search
+  participant API as API
+  participant PG as Postgres
+
+  Note over FE,PG: My list (only runs when sessionId is set)
+  FE->>API: GET /api/entries?sort=updated_desc&limit=20
+  API->>PG: SELECT user_entries JOIN works (cursor + filters)
+  PG-->>API: rows
+  API-->>FE: 200 {items, nextCursor}
+  FE->>FE: render list (nextCursor ignored — no pagination UI)
+
+  FE->>API: DELETE /api/entries/{id}
+  API->>PG: DELETE WHERE id AND user_id
+  API-->>FE: 204 (idempotent)
+  FE->>API: GET /api/entries (refetch)
+
+  Note over FE,PG: Discover (#/search)
+  FE->>API: GET /api/search?q=...&limit=20
+  API-->>FE: 200 SearchResponse
+  FE->>FE: render results, total, tookMs, partial, source statuses
+```
+
+For the full server-side search processing path, see [§5](#5-response-processing-the-search-pipeline).
+
+### 6.5 FE routing and proxy
+
+```mermaid
+flowchart LR
+  HASH[window.location.hash] --> LIST["#/ (and anything else) → entries view"]
+  HASH --> SEARCH["#/search → Search component"]
+  HASH --> WRAP["#/wrapped → renders entries view<br/>(no wrapped component yet)"]
+  R["React anchors<br/>href=#/…"] --> HASH
+  HASH -. hashchange listener .-> APP[App re-renders]
+  subgraph dev[Dev only]
+    F[fetch /api/*] --> V[Vite proxy<br/>changeOrigin, prefix kept] --> A[API :3001]
+  end
+```
+
+The web app is mounted in `main.tsx` as `<AuthProvider><App /></AuthProvider>`. The proxy forwards
+`/api` unchanged to `http://localhost:3001` (the API supplies the `/api` prefix itself).
+
+### 6.6 Backend endpoint inventory
+
+| Route | Guard | Validation | Status | Notes |
+|---|---|---|---|---|
+| `GET /api/health` | none | — | 200 | `{status, version, checks:{database}}` |
+| `GET /api/search` | none (OriginGuard safe) | `SearchQueryDto` (Zod) | 200 / 400 / 503 | public |
+| `GET /api/works/{id}` | none | numeric id check | 200 / 404 | DB-only; no cache/adapter lookup |
+| `POST /api/auth/email/request` | OriginGuard | `EmailRequestDto` | 202 / 429 / 503 | console email |
+| `POST /api/auth/email/verify` | OriginGuard | `EmailVerifyDto` | 200 / 401 / 429 | sets `sid` cookie |
+| `GET /api/auth/me` | SessionGuard | — | 200 / 401 | returns bare `User` |
+| `POST /api/auth/logout` | SessionGuard | — | 204 | clears cookie + session |
+| `GET /api/entries` | *none in code* | plain TS type, not Zod | 200 | reads filters from `@Body()`; see gaps |
+| `POST /api/entries` | *none in code* | plain TS type | 201 | returns `{entry, created}` |
+| `PATCH /api/entries/{id}` | *none in code* | plain TS type | 200 | returns `null` if not found |
+| `DELETE /api/entries/{id}` | *none in code* | — | 204 | idempotent |
+| `POST /api/imports` | *none in code* | plain TS type | 201 | see gaps |
+| `GET /api/imports`, `/imports/{id}` | *none in code* | — | 200 | see gaps |
+
+---
+
+## 7. Low-level request lifecycle (generic)
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant F as Fastify/Nest + prefix /api
+  participant G as Global guard + Zod pipe
+  participant CTRL as Controller (thin)
+  participant S as Service (behaviour)
+  participant R as Repository (SQL)
+  participant D as Postgres / Redis / adapters
+
+  C->>F: HTTP request
+  F->>G: OriginGuard → ZodValidationPipe
+  G->>CTRL: typed, authorised input
+  CTRL->>S: call service method
+  S->>R: repository call
+  R->>D: parameterised SQL / cache / upstream fetch
+  D-->>R: rows / cache value / candidates
+  R-->>S: domain objects
+  S-->>CTRL: result
+  CTRL-->>C: JSON (or problem+json via filter)
+```
+
+Layer rule: controllers stay thin; services hold behaviour; repositories own SQL; shared Zod
+schemas validate external input; errors are RFC 9457 problem details.
+
+---
+
+## 8. Configuration and dependencies
+
+Injected globally as `ENV` from `apps/api/src/config/env.ts` (Zod-validated at boot):
+
+| Key | Default | Used by |
+|---|---|---|
+| `NODE_ENV` | `development` | production gates; `secure` cookie flag |
+| `PORT` | `3001` | API listen port |
+| `APP_ORIGIN` | `http://localhost:5173` | OriginGuard |
+| `DATABASE_URL` | — (required in production) | `pg.Pool` (max 10, connect 2 s) |
+| `REDIS_URL` | — | cache + rate limits (connect 750 ms, no reconnect) |
+| `TMDB_API_KEY` | — | TMDB adapter; absence → source `disabled` |
+| `EMAIL_PROVIDER` | `console` | auth email transport |
+| `EMAIL_FROM` | — | auth email |
+| `SESSION_SECRET` | — (required in production) | session token HMAC |
+| `CODE_SECRET` | — (required in production) | sign-in code HMAC |
+
+AniList and Open Library need no credentials. `.env.example` documents the local defaults.
+
+---
+
+## 9. Known gaps — spec vs code
+
+This section is part of the "mirror the code" promise: it records where the implementation does
+**not** match the specs, so you don't mistake intent for reality. Keep it current.
+
+| # | Gap | Reality in code |
+|---|---|---|
+| 1 | FE expects `{user, sessionId}` from `/auth/me` and verify | API returns a bare `User` and `{user, isNewUser}` → `sessionId` stays null → the entries `useEffect` never fires |
+| 2 | FE verify uses hardcoded `123456`; `login()` is never called | Real codes are random; there is no sign-in form. Sign-in is effectively unavailable in the UI |
+| 3 | `/api/entries` filters | FE sends them in the query string; controller reads `@Body()` → filters/sort ignored |
+| 4 | Entries & imports auth | Controllers lack `SessionGuard` although the spec requires sessions and the code reads `request.user`/user IDs |
+| 5 | `POST /entries` response | Returns `201 {entry, created}`; spec/OpenAPI says bare `Entry` (200 existing / 201 new) |
+| 6 | `PATCH /entries/{id}` | Returns `200 null` instead of 404 when not found |
+| 7 | `GET /entries/{id}` | Documented + repository exists, but no controller route → 404 |
+| 8 | Validation coverage | Only auth + search use `createZodDto`; entries/imports DTOs are plain TS types → global Zod pipe cannot validate them |
+| 9 | Imports SQL vs schema | Code inserts `username, total, matched, unmatched`; DDL defines `user_id, total_rows, matched_rows, unmatched_rows`. Generated id `imp_…` is cast to `::uuid`. These queries would fail against a migrated DB. `import_rows` is declared but unused |
+| 10 | Import response shape | snake_case (`created_at`) instead of camelCase; `POST` returns 201 (spec 202); `GET /{id}` returns `200 null` instead of 404 |
+| 11 | Search caching | Only `search:v1:…` is implemented; `work:v1` (24 h) and `filters:v1` (1 h) are spec-only |
+| 12 | `GET /works/{id}` | DB-only; no Redis cache, no adapter `get()` enrichment as spec describes |
+| 13 | Upstream 429 | Reported as `source.status="rate_limited"` but not retried and no HTTP `Retry-After` propagated |
+| 14 | AniList GraphQL errors | `AniListPage.errors` declared but ignored → 200-with-errors looks like `ok` with zero candidates |
+| 15 | TMDB platforms / backdrop | `platforms` always `[]`; `backdrop_url` never populated from adapters |
+| 16 | Rate limits | Auth limits + fail-closed 503 implemented; search/write/import limits and `X-RateLimit-*` headers are spec-only |
+| 17 | Architecture doc `03` | Shows a Google Books adapter and adapter-side Redis; code has 3 adapters and the cache lives in `SearchService` |
+| 18 | Vite config warning | Uses `__dirname`; Vite 8 `configLoader:'native'` warns (cosmetic) |
+
+---
+
+## 10. Change checklist
+
+When you change code, update this map in the same change:
+
+- **Schema / migration** → §3.1 ER diagram, §3.2 inventory, §3.3 indexes, §3.4 matrix.
+- **External API / adapter** → §4.1 registry, §4.2 HTTP flow, §4.3 fan-out, §4.4 field mapping.
+- **Search processing / ranking / cache** → §5 pipeline, ranking order, cache keys.
+- **HTTP endpoint / auth / FE flow** → §6.1 pipeline, §6.2 endpoint table, §6.3–6.4 sequences,
+  §6.6 inventory.
+- **Config** → §8 table.
+- **Anything that changes a known gap** (fixes one, or adds one) → update §9.
+
+Related documents: `00-index.md` (overview), `02-data-model.md` (ER intent),
+`03-source-adapters.md`, `04-backend-and-auth.md`, `05-frontend.md`, and the specs in
+`docs/product-specs/`. This file is the only one that is required to track the **actual code**.

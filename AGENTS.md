@@ -97,6 +97,19 @@ Start at:
 2. `docs/product-architecture/00-index.md`
 3. `docs/product-specs/00-index.md`
 4. `docs/product-specs/11-decision-log.md`
+5. `docs/product-architecture/10-codebase-map.md` — living, code-accurate map
+
+### Living codebase map (must mirror the code)
+
+`docs/product-architecture/10-codebase-map.md` is a **living mirror of the implementation**: it
+describes the tables, external API calls, response processing and FE↔BE flows **as they actually
+exist in code**, not as designed. It must stay in sync at all times.
+
+- When code changes storage, HTTP endpoints, adapters, response processing, or FE↔BE interaction,
+  update that file **in the same change**.
+- If it disagrees with the code, the **code wins** — the map is stale and must be corrected.
+- Known gaps between spec and code are recorded in the map's "Known gaps" section; keep that list
+  current too.
 
 ### Source of truth order
 
@@ -209,7 +222,9 @@ python3 scripts/build_data.py
 4. If it touches HTTP, update `docs/product-specs/openapi.yaml` and
    `docs/product-specs/03-api-contract.md` together.
 5. If it touches auth, search, import or UX, update the matching spec.
-6. Only then change code, and only inside the current milestone.
+6. Update `docs/product-architecture/10-codebase-map.md` if the change alters tables, endpoints,
+   adapters, response processing, or FE↔BE flows (it must mirror the code at all times).
+7. Only then change code, and only inside the current milestone.
 
 **Definition of ready to code** (per feature): endpoint in OpenAPI, tables/indexes in SQL, states
 and failure modes listed, tests described, analytics events listed, no open P0 decision.
@@ -248,6 +263,7 @@ Do not resolve these silently; ask the user or record a proposal in the decision
 
 | Need | Go to |
 |---|---|
+| How the code actually works (living map, keep in sync) | `docs/product-architecture/10-codebase-map.md` |
 | Why we are building this | `docs/product-plan/01-vision-and-principles.md` |
 | Media model | `docs/product-plan/02-data-model.md` |
 | ER diagram | `docs/product-architecture/02-data-model.md` |
