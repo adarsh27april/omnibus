@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import type { Work, WorkKind } from "@omnibus/shared";
 import { DbService } from "../db/db.service";
 
-interface WorkRow {
+export interface WorkRow {
   id: string;
   source_id: string;
   external_id: string;
@@ -25,7 +25,7 @@ interface WorkRow {
   platforms: string[] | null;
 }
 
-const WORK_COLUMNS = `
+export const WORK_COLUMNS = `
   w.id,
   w.source_id,
   w.external_id,
@@ -57,7 +57,7 @@ function numeric(value: string | null): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function toWork(row: WorkRow): Work {
+export function toWork(row: WorkRow): Work {
   return {
     id: String(row.id),
     source: row.source_id,

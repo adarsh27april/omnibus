@@ -8,6 +8,7 @@ import { DbModule } from "./modules/db/db.module";
 import { HealthModule } from "./modules/health/health.module";
 import { SearchModule } from "./modules/search/search.module";
 import { WorksModule } from "./modules/works/works.module";
+import { EntriesModule } from "./modules/entries/entries.module";
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { WorksModule } from "./modules/works/works.module";
     HealthModule,
     SearchModule,
     WorksModule,
+    EntriesModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: OriginGuard }],
 })

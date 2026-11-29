@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { entryStatusSchema } from "./enums";
-import { workCandidateSchema } from "./work";
+import { entryStatusSchema, workKindSchema } from "./enums";
+import { workCandidateSchema, workSchema } from "./work";
 
 const dateSchema = z.string().date();
 
@@ -40,3 +40,48 @@ export const entryUpdateSchema = z
   });
 
 export type EntryUpdate = z.infer<typeof entryUpdateSchema>;
+
+export const entrySchema = z
+  .object({
+    id: z.string(),
+    work: workSchema,
+    status: entryStatusSchema,
+    progress: z.number().int().nonnegative(),
+    rating: z.number().int().min(1).max(10).nullable(),
+    notes: z.string().nullable(),
+    isFavorite: z.boolean(),
+    startedAt: dateSchema.nullable(),
+    finishedAt: dateSchema.nullable(),
+    createdAt: z.string(),
+    updatedAt: z.string(),
+  })
+  .strict();
+
+export type Entry = z.infer<typeof entrySchema>;
+
+export const ENTRY_SORTS = ["updated_desc", "created_desc", "title_asc", "rating_desc"] as const;
+export const entrySortSchema = z.enum(ENTRY_SORTS);
+export type EntrySort = z.infer<typeof entrySortSchema>;
+
+export const entryListQuerySchema = z
+  .object({
+    status: entryStatusSchema.optional(),
+    kind: workKindSchema.optional(),
+    country: z.string().trim().min(1).max(8).optional(),
+    genre: z.string().trim().min(1).max(40).optional(),
+    sort: entrySortSchema.default("updated_desc"),
+    cursor: z.string().min(1).optional(),
+    limit: z.coerce.number().int().min(1).max(50).default(20),
+  })
+  .strict();
+
+export type EntryListQuery = z.infer<typeof entryListQuerySchema>;
+
+export const entryListSchema = z
+  .object({
+    items: z.array(entrySchema),
+    nextCursor: z.string().nullable(),
+  })
+  .strict();
+
+export type EntryList = z.infer<typeof entryListSchema>;
