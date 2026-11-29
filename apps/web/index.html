@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Omnibus — multi-media tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #e9ece4;
+      --panel: #fbfcf8;
+      --ink: #000;
+      --muted: #4d524c;
+      --magenta: #e4007f;
+      --cyan: #00a0e9;
+      --cyan-ink: #0086c3;
+      --yellow: #ffe100;
+      --rule: 3px solid var(--ink);
+      --gutter: clamp(12px, 1.6vw, 20px);
+      --display: "Dela Gothic One", "Hiragino Kaku Gothic StdN", Impact, sans-serif;
+      --body: "Zen Kaku Gothic New", "Hiragino Sans", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--paper); color: var(--ink); }
+    body {
+      margin: 0;
+      font: 500 1rem/1.6 var(--body);
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, p { margin: 0; font-weight: 400; }
+    a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+    a:hover { color: var(--magenta); }
+    button, input { font: inherit; color: inherit; }
+    :focus-visible { outline: 3px solid var(--magenta); outline-offset: 2px; }
+    img { display: block; max-width: 100%; }
+    .poster {
+      position: relative;
+      aspect-ratio: 11 / 16;
+      border: 2px solid var(--ink);
+      background: var(--magenta);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      font: 400 1.35rem/1 var(--display);
+      color: #fff;
+      text-shadow: 1.5px 1.5px 0 rgba(0, 0, 0, .3);
+    }
+    .poster::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, var(--ink) 1.1px, transparent 1.5px);
+      background-size: 4px 4px;
+      opacity: .28;
+    }
+    .kbd {
+      font: 700 .7rem/1 var(--body);
+      letter-spacing: .04em;
+      border: 2px solid var(--ink);
+      padding: 3px 6px 4px;
+      background: var(--panel);
+    }
+    .app { max-width: 800px; margin: 0 auto; padding: 2rem; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+    nav a { margin-left: 1rem; text-decoration: none; }
+    .is-current { color: var(--magenta); }
+    .error { color: var(--magenta); margin-bottom: 1rem; }
+    .empty { color: var(--muted); }
+    .entries { }
+    .entry { display: flex; gap: 1rem; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--muted); }
+    .poster { flex: 0 0 120px; }
+    .info { flex: 1; }
+    .info h3 { font-size: 1rem; margin-bottom: .25rem; }
+    .info p { font-size: .875rem; color: var(--muted); margin-bottom: .25rem; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>
