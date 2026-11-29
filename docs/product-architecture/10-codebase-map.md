@@ -686,7 +686,9 @@ When you change code, update this map in the same change:
 - **External API / adapter** → §4.1 registry, §4.2 HTTP flow, §4.3 fan-out, §4.4 field mapping.
 - **Search processing / ranking / cache** → §5 pipeline, ranking order, cache keys.
 - **HTTP endpoint / auth / FE flow** → §6.1 pipeline, §6.2 endpoint table, §6.3–6.4 sequences,
-  §6.6 inventory.
+  §6.6 inventory. Also update `docs/product-specs/openapi.yaml`,
+  `docs/product-specs/03-api-contract.md`, and run `pnpm api:postman` to regenerate the
+  Postman collection (the OpenAPI contract is the single source of truth for HTTP).
 - **Config** → §8 table.
 - **Anything that changes a known gap** (fixes one, or adds one) → update §9.
 

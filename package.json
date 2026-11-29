@@ -15,12 +15,14 @@
     "db:down": "docker compose -f infra/docker-compose.yml down",
     "db:logs": "docker compose -f infra/docker-compose.yml logs -f",
     "db:migrate": "tsx scripts/migrate.ts",
-    "db:seed": "tsx scripts/seed.ts"
+    "db:seed": "tsx scripts/seed.ts",
+    "api:postman": "tsx scripts/generate-postman.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.6",
     "@types/pg": "^8.23.1",
     "dotenv": "^18.0.10",
+    "openapi-to-postmanv2": "^6.4.5",
     "pg": "^8.23.1",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3"

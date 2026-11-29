@@ -99,6 +99,17 @@ Start at:
 4. `docs/product-specs/11-decision-log.md`
 5. `docs/product-architecture/10-codebase-map.md` — living, code-accurate map
 
+### HTTP contract artefacts (one source of truth)
+
+- `docs/product-specs/openapi.yaml` is the **authoritative HTTP contract**. Never edit a derived
+  artefact instead of it.
+- `docs/api/omnibus.postman_collection.json` is a **generated** collection derived from that
+  contract. Regenerate it with `pnpm api:postman` whenever `openapi.yaml` changes. **Never
+  hand-edit it.**
+- Swagger UI / Redoc are only *viewers* of `openapi.yaml`; they are not a second contract to keep
+  in sync. If a viewer is added, it must render the committed `openapi.yaml`, not code-generated
+  metadata.
+
 ### Living codebase map (must mirror the code)
 
 `docs/product-architecture/10-codebase-map.md` is a **living mirror of the implementation**: it
@@ -220,7 +231,8 @@ python3 scripts/build_data.py
 3. If it touches storage, update `docs/product-specs/db/schema.sql` and
    `docs/product-specs/02-database-schema.md` together.
 4. If it touches HTTP, update `docs/product-specs/openapi.yaml` and
-   `docs/product-specs/03-api-contract.md` together.
+   `docs/product-specs/03-api-contract.md` together, then run `pnpm api:postman` to regenerate
+   the Postman collection.
 5. If it touches auth, search, import or UX, update the matching spec.
 6. Update `docs/product-architecture/10-codebase-map.md` if the change alters tables, endpoints,
    adapters, response processing, or FE↔BE flows (it must mirror the code at all times).
@@ -269,7 +281,8 @@ Do not resolve these silently; ask the user or record a proposal in the decision
 | ER diagram | `docs/product-architecture/02-data-model.md` |
 | Tables and indexes | `docs/product-specs/02-database-schema.md` |
 | Executable DDL | `docs/product-specs/db/schema.sql` |
-| Endpoints | `docs/product-specs/openapi.yaml` |
+| Endpoints (authoritative contract) | `docs/product-specs/openapi.yaml` |
+| Run API requests (generated; `pnpm api:postman`) | `docs/api/omnibus.postman_collection.json` |
 | Auth flow | `docs/product-specs/04-auth-spec.md` |
 | Search behaviour | `docs/product-specs/05-search-and-sources.md` |
 | Import formats | `docs/product-specs/06-import-and-seed.md` |
