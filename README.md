@@ -1,48 +1,83 @@
-# archit13 weekly
+# Omnibus
+
+A multi-user tracker for films, series, anime, books and manga. One list, one search, one API.
 
 > **Origin and attribution.** This repository is a public fork of
 > [Architkumar13/myanimelist](https://github.com/Architkumar13/myanimelist), originally by
-> **Archit Kumar** (@Architkumar13), and is reused with written permission to build **Omnibus**, a
-> multi-user tracker for films, series, anime, books and manga. The untouched starting point is
-> tagged [`v1-original`](/releases/tag/v1-original), and the GitHub fork link records the lineage.
+> **Archit Kumar** (@Architkumar13), and is reused with written permission to build **Omnibus**.
+> The untouched original is preserved by the [`v1-original`](/releases/tag/v1-original) tag and the
+> GitHub fork link; the old static site and its Python pipeline are no longer in the working tree.
 > The parent repository has no license file, so no license is inherited; the license for the new
 > code is still undecided (see `docs/product-specs/11-decision-log.md`).
 
-> **Shared copy?** About 2 GB of large, rebuildable files (fan-wiki pictures, caches, the tools' Python
-> environment) are kept outside this folder. [BIG-FILES.md](BIG-FILES.md) says what's missing and how to get it back.
+## Status
 
-A static site built from a MyAnimeList export.
+Milestones M1–M6 are in place: monorepo, search, passwordless auth, entries CRUD, the web app and
+import job records. Import workers (MAL / Goodreads / Letterboxd), Wrapped, stats and filters are
+not built yet. The living status is in `docs/product-architecture/10-codebase-map.md` §9.
 
-- **Wrapped** and **Shelf**
-- **Explore:** Time machine (bookshelf timeline), Colour wall, Year by year
-- **Discover:** Unfinished business (missing sequels), For you (recommendations), Now airing (live TV guide), Next season (upcoming shows ranked for you, with a shortlist), Pick for me
-- **Play:** Higher or lower (you vs you, or you vs the crowd), Guess the anime (including a daily challenge), Tier list
+## Layout
 
-Also: quick search (⌘K or `/`), a night edition, filters saved in the address bar, a detail view with the whole
-franchise and your rank, "Save my Wrapped" as an image, and calendar export for airing shows. Try typing "dattebayo".
+| Path | What it is |
+|---|---|
+| `apps/api` | NestJS on the Fastify adapter — auth, search, works, entries, imports, health |
+| `apps/web` | Vite + React + TypeScript app — sign-in, list, Discover |
+| `packages/shared` | Zod schemas and shared TypeScript types |
+| `packages/adapters` | TMDB, AniList and Open Library adapters |
+| `db` | Applied SQL migrations and the source seed |
+| `infra` | Local Postgres + Redis compose file |
+| `scripts` | TypeScript operator CLIs (migrate, seed, Postman, AniList title backfill) |
+| `docs` | Product plan, architecture and build specs |
+| `design` | Omnibus UI mockups |
+| `apps/worker` | Planned: import workers, cleanup, images |
 
-## Running it
+## Run locally
+
+Prerequisites: Node 20+, pnpm via corepack, Docker.
 
 ```bash
-python3 scripts/serve.py
+pnpm install
+cp .env.example .env
+pnpm db:up            # Postgres + Redis
+pnpm db:migrate
+pnpm db:seed
+
+pnpm dev               # API → http://localhost:3001/api
+pnpm --filter web dev  # web app → http://localhost:5173 (second terminal)
 ```
 
-This opens the site at http://localhost:8000 with the **Sync** button working: it pulls your current list from
-MyAnimeList, looks up anything new on AniList, and reloads the page with a summary of what changed. Your MAL list
-must be public. (MAL doesn't let web pages read lists directly, which is why a small local server does it.)
+Open `http://localhost:5173`, enter any email, and read the six-digit code from the API terminal
+(the local email transport logs `[console email] … code=…`).
 
-You can also open `site/index.html` directly. Everything works except Sync, which then explains how to start the server.
+`TMDB_API_KEY` is optional but needed for films and web series; without it the search source reports
+`tmdb: disabled` and only anime, manga and books are returned. AniList and Open Library need no key.
 
-## Refreshing the data
+```bash
+curl http://localhost:3001/api/health
+```
 
-**Easiest:** press Sync, or run `python3 scripts/sync.py [username]` from the terminal. Both save the list to
-`cache/mal_list.json`, fetch AniList data for new titles and for shows still airing, and rebuild `site/data/`.
+## Checks
 
-**From an export file instead:**
+```bash
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm api:postman        # regenerate the Postman collection from openapi.yaml
+```
 
-1. Export a new list from MyAnimeList and drop the `animelist_*.xml.gz` in this folder. The scripts use whichever is newer, the export or the last sync.
-2. `python3 scripts/fetch_anilist.py` fetches covers, genres and crowd scores (cached in `cache/anilist/`; delete that folder to refetch everything).
-3. `python3 scripts/fetch_anilist_extra.py` fetches relations, character names, recommendations and airing info (cached in `cache/anilist_extra/`).
-4. `python3 scripts/build_data.py` writes `site/data/anime.js` and `site/data/extra.js`.
+## Documentation
 
-Now airing and Next season load live from AniList in the browser. Now airing falls back to the cached data offline; Next season keeps the last copy of each season it loaded.
+Start at `docs/product-plan/00-index.md`, `docs/product-architecture/00-index.md` and
+`docs/product-specs/00-index.md`.
+
+- HTTP contract: `docs/product-specs/openapi.yaml` (authoritative)
+- Generate/run requests: `docs/api/omnibus.postman_collection.json`
+- How the code actually works: `docs/product-architecture/10-codebase-map.md`
+- Decisions: `docs/product-specs/11-decision-log.md`
+- Human action list: `TODO.md`
+
+## Data sources
+
+TMDB (films and series), AniList (anime and manga) and Open Library (books). Each adapter returns the
+same normalised `WorkCandidate`, and failures are reported per source instead of failing the whole
+search.

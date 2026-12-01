@@ -7,14 +7,14 @@ before touching anything else.
 
 ## 1. What this repository is
 
-It started life as a **single-user, static anime site**: a MyAnimeList export is turned into
-`site/data/*.js` by Python scripts and rendered by a vanilla JS hash-router app.
+**Omnibus** is a multi-user tracker for movies, series, anime, books, manga and dramas/cartoons,
+with accounts, Postgres, Redis and a real API.
 
-It is being turned into a **multi-user tracker for movies, series, anime, books, manga and
-dramas/cartoons**, with accounts, a real database and a real API.
+It is a **public fork of a friend's project** with written permission (see §9). The original
+single-user static site and its Python pipeline have been removed from the working tree; they
+remain recoverable from git history and the `v1-original` tag. Keep the history and the tag.
 
-The repository is a **fork of a friend's project**. The original is not owned by the person doing
-this work. See §9.
+The rewrite replaces the application, so the old app is not maintained or run from this repo.
 
 ---
 
@@ -33,8 +33,6 @@ this work. See §9.
 - ✅ Done (M5): Vite + React web app — sign-in, list, status changes, Discover search, add-to-list.
 - ✅ Done (M6): import job records — create/list/get with session ownership (no worker yet).
 - ⛔ Not started: import workers (MAL/Goodreads/Letterboxd parsing), Wrapped, stats, filters.
-- The existing `site/`, `scripts/`, `cache/`, `donghua/` are the **original project** and still
-  work as they did. Do not delete or rewrite them casually.
 
 ### Hard rule
 
@@ -49,10 +47,7 @@ When in doubt, update the docs first (see §8).
 
 | Path | What it is | Status |
 |---|---|---|
-| `site/` | Original vanilla JS app (`index.html`, `js/`, `css/`, `data/`) | Original, keep working |
-| `scripts/` | Original Python pipeline (MAL/AniList fetch + `build_data.py`, `serve.py`) | Original, keep working |
-| `cache/` | Cached AniList/MAL JSON and the MAL export | Original data, do not delete |
-| `donghua/` | Separate fan-wiki side project | Out of scope for the rewrite |
+| `design/` | Omnibus UI mockups (`design/mockups/`) | Written |
 | `docs/product-plan/` | The thinking layer: 10 chunks, **no code** | Written |
 | `docs/product-architecture/` | Diagram layer: Mermaid, mirrors plan numbering | Written |
 | `docs/product-specs/` | The build contract: schemas, API, specs | Written |
@@ -66,7 +61,7 @@ When in doubt, update the docs first (see §8).
 | `scripts/migrate.ts`, `scripts/seed.ts` | TypeScript DB operator tasks | Exists (M1) |
 | `scripts/generate-postman.ts` | Regenerates the Postman collection from OpenAPI | Exists |
 | `scripts/backfill-anilist-titles.ts` | Refreshes stored AniList titles to the English-first preference | Exists |
-| `.github/workflows/ci.yml` | Typecheck, test, build, migrate | Added; first push pending |
+| `.github/workflows/ci.yml` | Typecheck, test, build, migrate | Active |
 | `apps/web/` | Vite + React + TS web app | Exists (M5) |
 | `apps/worker/` | Imports, cleanup, images | **Does not exist yet** |
 
@@ -80,7 +75,8 @@ packages/shared     Zod schemas + shared types   exists
 packages/adapters   TMDB, AniList, Open Library  exists
 packages/import     MAL / Goodreads / Letterboxd planned
 db/                 migrations + seed            exists
-scripts/            TypeScript DB/ETL CLIs       exists (migrate, seed, postman)
+scripts/            TypeScript operator CLIs     exists (migrate, seed, postman, backfill)
+design/             Omnibus UI mockups           exists
 docs/               plan, architecture, specs    exists
 infra/              deployment + compose         partially (compose)
 ```
@@ -221,16 +217,6 @@ pnpm build
 pnpm typecheck
 pnpm test
 ```
-
-### Original static site (unchanged)
-
-```bash
-python3 scripts/serve.py     # static site + Sync at http://localhost:8000
-python3 scripts/sync.py      # refresh MAL list + AniList + rebuild site/data/
-python3 scripts/build_data.py
-```
-
-`site/index.html` also opens directly; only Sync needs the server.
 
 ---
 

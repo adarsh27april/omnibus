@@ -3,21 +3,10 @@
 .idea/
 .vscode/
 
-# Python
-__pycache__/
-*.pyc
-
 # Local Claude Code permissions
 .claude/settings.local.json
 
-# Wiki downloads and image pools; rebuild with each show's scripts/fetch_wiki.py
-donghua/*/cache/
-
-# Fan-wiki gallery pictures (~330 MB) live outside the repo (see BIG-FILES.md). Each article's main picture is
-# tracked anyway (added with git add -f), so the site works without the rest.
-donghua/site/shows/*/img/wiki/
-
-# Node / monorepo (Omnibus rewrite)
+# Node / monorepo
 node_modules/
 dist/
 coverage/
@@ -25,4 +14,3 @@ coverage/
 .env
 .env.local
 .env.*.local
-

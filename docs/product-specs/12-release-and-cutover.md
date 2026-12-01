@@ -56,28 +56,17 @@ source seed is idempotent, and `GET /api/health` returns `ok` with `database: ok
 
 Promotion is artifact-based: the exact build tested on staging is the build deployed.
 
-## Cutover from the static site
+## Cutover from the original site
 
-The existing site is a vanilla JS app reading `site/data/*.js`. It stays live until the new app
-proves itself.
-
-```mermaid
-flowchart LR
-  A[Static site live] --> B[New app on staging]
-  B --> C[Seed owner list into Postgres]
-  C --> D[New app on a preview domain]
-  D --> E[Parallel run: static + new]
-  E --> F[Switch primary domain]
-  F --> G[Keep static as read-only archive]
-```
+The original static site and its Python pipeline have been removed from the working tree; they are
+preserved in git history and the `v1-original` tag, which remains the reference for the owner's
+data. The new app no longer reads `site/data/`, `cache/` or a committed MAL export.
 
 Rules:
 
-- Tag the original repo state before any rewrite (`v1-original`).
-- Seed the owner's list first; it is the reference dataset.
-- Keep the static site reachable as an archive for at least one release.
-- Do not delete `cache/` or the MAL export until the seed is verified.
-- The new app owns the domain only after the seed matches the old list.
+- The original state is tagged (`v1-original`) — done.
+- Seed the owner's list from an uploaded export; it is the reference dataset.
+- There is no parallel-run requirement: the static app is not part of this repository.
 
 ## Launch checklist
 

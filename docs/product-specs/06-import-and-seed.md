@@ -154,7 +154,7 @@ See `openapi.yaml`:
 
 The seed is a one-off operator task, not a user-facing feature:
 
-1. Read the existing MAL export (or `cache/mal_list.json`).
+1. Read an uploaded MAL export.
 2. Map rows using the same importer.
 3. Upsert works and entries for the owner account.
 4. Print a summary: total, matched, unmatched, skipped.
