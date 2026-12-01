@@ -55,6 +55,8 @@ rotate, so fixing DNS is the durable fix.
 
 Pulled from `AGENTS.md` §10 and `docs/product-specs/12-release-and-cutover.md`.
 
+- [ ] Add the required TMDB attribution to the UI ("This product uses the TMDB API but is not
+      endorsed or certified by TMDB." plus the TMDB logo) before any public deployment.
 - [ ] Choose the transactional email provider (Resend / Postmark / SES) and the sending domain.
 - [ ] Choose the hosting provider and region.
 - [ ] Choose the public domain (product name is settled: Omnibus).
