@@ -4,9 +4,37 @@ Human action list. The agent cannot do these for you.
 
 ## Unblock movie & web-series discovery
 
-- [ ] **TMDB API key** — without it the search source reports `tmdb: disabled`, so Discover only
-      returns anime, manga and books. This is the single blocker for adding movies and web series
-      through the UI.
+### First: your DNS is lying about TMDB
+
+Checked from this machine: `api.themoviedb.org` and `www.themoviedb.org` both resolve to
+`49.44.79.236`, which never accepts a connection (20 s timeout). Public resolvers return working
+CloudFront addresses instead, so **TMDB itself is fine — the local resolver is the problem**.
+
+Proof:
+
+```bash
+dig +short @1.1.1.1 api.themoviedb.org   # 13.224.245.x  (reachable)
+dig +short @8.8.8.8 api.themoviedb.org   # 3.175.86.x    (reachable)
+curl --resolve api.themoviedb.org:443:3.175.86.103 https://api.themoviedb.org/3/configuration
+# {"status_code":7,"status_message":"Invalid API key..."}  ← the API is healthy
+```
+
+Fix it by pointing the Mac at a public resolver:
+
+```bash
+sudo networksetup -setdnsservers Wi-Fi 1.1.1.1 8.8.8.8
+sudo dscacheutil -flushcache && sudo killall -HUP mDNSResponder
+```
+
+(Use `networksetup -listallnetworkservices` if your interface is not `Wi-Fi`. A VPN or phone
+hotspot also works.) Undo with `sudo networksetup -setdnsservers Wi-Fi Empty`.
+
+A temporary alternative is pinning the current CloudFront IP in `/etc/hosts`, but those addresses
+rotate, so fixing DNS is the durable fix.
+
+- [ ] **TMDB API key** — once the site loads, without a key the search source reports
+      `tmdb: disabled`, so Discover only returns anime, manga and books. This is the single blocker
+      for adding movies and web series through the UI.
 
   How to get it:
 
