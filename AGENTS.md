@@ -256,8 +256,10 @@ and failure modes listed, tests described, analytics events listed, no open P0 d
 ## 9. Legal and attribution
 
 - The original repo is **not owned by this project** and carries **no inherited license**.
-- The plan is to fork with **written permission**, tag the original state `v1-original`, and credit
-  the author in the README and the UI.
+- The project is a public fork: `adarsh27april/omnibus`, forked from
+  `Architkumar13/myanimelist` with written permission. The original state is tagged
+  `v1-original`, and the README carries the origin/credit section.
+- The UI still needs the author credit and the TMDB attribution before a public launch.
 - Do **not** add a license to the new code without the user deciding one.
 - Keep any permission correspondence with the project records.
 

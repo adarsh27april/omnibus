@@ -66,10 +66,12 @@ This is general practice, not legal advice.
 ## Execution plan hooks
 
 - License confirmed: written permission from the friend (done).
-- Fork the repository and rename it.
-- Tag v1-original.
-- Add the README Origin section and record the written permission.
-- Scaffold the agreed folders when the build starts.
+- Fork the repository and rename it (done — `adarsh27april/omnibus`, forked from
+  `Architkumar13/myanimelist`).
+- Tag v1-original (done, at the original commit `6395dcc`).
+- Add the README Origin section and record the written permission (done in the README; the
+  correspondence stays private).
+- Scaffold the agreed folders when the build starts (done).
 
 ## Definition of done
 
