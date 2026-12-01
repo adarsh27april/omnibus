@@ -32,9 +32,9 @@ hotspot also works.) Undo with `sudo networksetup -setdnsservers Wi-Fi Empty`.
 A temporary alternative is pinning the current CloudFront IP in `/etc/hosts`, but those addresses
 rotate, so fixing DNS is the durable fix.
 
-- [ ] **TMDB API key** — once the site loads, without a key the search source reports
-      `tmdb: disabled`, so Discover only returns anime, manga and books. This is the single blocker
-      for adding movies and web series through the UI.
+- [x] **TMDB API key** — added to `.env`; `GET /api/search` now reports `tmdb: ok` and movies and
+      web series can be added from Discover. (DNS was set to `1.1.1.1` / `8.8.8.8` to make the API
+      reachable; the steps above are kept in case the resolver resets.)
 
   How to get it:
 
