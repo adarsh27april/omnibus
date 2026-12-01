@@ -65,6 +65,7 @@ When in doubt, update the docs first (see §8).
 | `infra/` | Local Postgres + Redis compose | Exists (M1) |
 | `scripts/migrate.ts`, `scripts/seed.ts` | TypeScript DB operator tasks | Exists (M1) |
 | `scripts/generate-postman.ts` | Regenerates the Postman collection from OpenAPI | Exists |
+| `scripts/backfill-anilist-titles.ts` | Refreshes stored AniList titles to the English-first preference | Exists |
 | `.github/workflows/ci.yml` | Typecheck, test, build, migrate | Added; first push pending |
 | `apps/web/` | Vite + React + TS web app | Exists (M5) |
 | `apps/worker/` | Imports, cleanup, images | **Does not exist yet** |

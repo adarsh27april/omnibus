@@ -65,7 +65,7 @@ Rules:
 |---|---|---|---|
 | `externalId` | `id` | `id` | `key` |
 | `kind` | `movie` / `series` | `anime` / `manga` | `book` |
-| `title` | `title` / `name` | `title.romaji` | `title` |
+| `title` | `title` / `name` | `title.english` → `title.romaji` → `title.native` | `title` |
 | `originalTitle` | `original_title` / `original_name` | `title.native` | — |
 | `year` | release/first-air year | `startDate.year` | `first_publish_year` |
 | `posterUrl` | `poster_path` → image base | `coverImage.large` | `cover_i` → covers API |
@@ -83,6 +83,8 @@ Rules:
 Normalisation rules:
 
 - Trim whitespace, collapse internal runs, keep original casing.
+- AniList titles are shown in English when available, then romaji, then native. The native title is
+  always kept in `originalTitle`, and stored works can be refreshed with `pnpm db:backfill-anilist`.
 - Lowercase country codes to ISO 3166-1 alpha-2; uppercase for display.
 - Deduplicate arrays and drop empty strings.
 - Ratings are always 0–10; AniList's 0–100 is divided by 10.

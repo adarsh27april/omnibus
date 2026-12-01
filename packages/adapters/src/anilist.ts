@@ -74,8 +74,17 @@ interface AniListPage {
 }
 
 export function mapAniListMedia(media: AniListMedia): WorkCandidate | null {
+  // English is the display title; romaji and native are fallbacks for entries AniList has not
+  // translated. The native title is always kept separately in `originalTitle`. When the English
+  // and romaji titles differ only by case, romaji keeps the nicer casing ("Jujutsu Kaisen 0"
+  // instead of AniList's "JUJUTSU KAISEN 0").
+  const english = clean(media.title?.english);
+  const romaji = clean(media.title?.romaji);
+  const native = clean(media.title?.native);
   const title =
-    clean(media.title?.romaji) ?? clean(media.title?.english) ?? clean(media.title?.native);
+    english && romaji && english.toLowerCase() === romaji.toLowerCase()
+      ? romaji
+      : (english ?? romaji ?? native);
   if (!title || typeof media.id !== "number") return null;
 
   const kind: WorkKind = media.type === "MANGA" ? "manga" : "anime";

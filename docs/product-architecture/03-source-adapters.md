@@ -87,7 +87,7 @@ flowchart LR
   end
   subgraph AniList
     a1[id]
-    a2[romaji/english]
+    a2[english→romaji→native]
     a3[countryOfOrigin]
   end
   subgraph OpenLibrary

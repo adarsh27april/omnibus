@@ -24,7 +24,7 @@ flowchart LR
   ADP --> AL[AniList GraphQL]
   ADP --> OL[Open Library]
   API --> MAIL[Console email transport<br/>6-digit sign-in codes]
-  ETL[Operator scripts<br/>scripts/migrate.ts · seed.ts] --> PG
+  ETL[Operator scripts<br/>scripts/migrate.ts · seed.ts · backfill-anilist-titles.ts] --> PG
 ```
 
 Everything is TypeScript. `packages/shared` holds Zod schemas and types inferred from them;
@@ -364,7 +364,7 @@ Shared helpers in `normalise.ts`: `clean` (collapse whitespace), `cleanArray` (d
 | `source` | `"tmdb"` | `"anilist"` | `"openlibrary"` |
 | `externalId` | `id` | `id` | `key` (`/works/OL…W`) |
 | `kind` | `media_type` tv/movie | `type` MANGA→manga else anime | `"book"` |
-| `title` | `name`/`title` | romaji→english→native | `title` |
+| `title` | `name`/`title` | english→romaji→native | `title` |
 | `originalTitle` | `original_*` | `title.native` | — |
 | `year` | first 4 of date | `startDate.year` | `first_publish_year` |
 | `posterUrl` | `image_base + poster_path` | `coverImage.extraLarge/large` | `covers…/{cover_i}-L.jpg` |

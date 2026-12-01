@@ -25,6 +25,8 @@ describe("AniList mapping", () => {
       source: "anilist",
       externalId: "154587",
       kind: "anime",
+      title: "Frieren: Beyond Journey's End",
+      originalTitle: "葬送のフリーレン",
       year: 2023,
       runtimeMinutes: 24,
       episodes: 28,
@@ -33,6 +35,27 @@ describe("AniList mapping", () => {
     });
     expect(candidate?.posterUrl).toContain("cover/large");
     expect(candidate?.overview).not.toContain("<br>");
+  });
+
+  it("falls back to romaji, then native, when there is no English title", () => {
+    const base = { id: 1, type: "ANIME", startDate: { year: 2020 } } as const;
+    expect(
+      mapAniListMedia({ ...base, title: { english: null, romaji: "Romaji Name", native: "原生" } })
+        ?.title,
+    ).toBe("Romaji Name");
+    expect(
+      mapAniListMedia({ ...base, title: { english: null, romaji: null, native: "原生" } })?.title,
+    ).toBe("原生");
+  });
+
+  it("keeps romaji casing when the English title is the same name in caps", () => {
+    const candidate = mapAniListMedia({
+      id: 3,
+      type: "ANIME",
+      title: { english: "JUJUTSU KAISEN 0", romaji: "Jujutsu Kaisen 0", native: "呪術廻戦 0" },
+    });
+    expect(candidate?.title).toBe("Jujutsu Kaisen 0");
+    expect(candidate?.originalTitle).toBe("呪術廻戦 0");
   });
 
   it("keeps manga as manga and dedupes genres", () => {
