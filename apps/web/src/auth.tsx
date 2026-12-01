@@ -1,80 +1,83 @@
-import { useContext, createContext, useState, useEffect } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import type { User } from '@omnibus/shared'
 
 type AuthContextValue = {
-  user: { id: string; email: string } | null
-  sessionId: string | null
+  user: User | null
   loading: boolean
-  login: (email: string) => Promise<void>
+  requestCode: (email: string) => Promise<void>
+  verifyCode: (email: string, code: string) => Promise<void>
   logout: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
+async function problemMessage(res: Response): Promise<string> {
+  try {
+    const body = (await res.json()) as { detail?: string; message?: string; title?: string }
+    return body.detail ?? body.message ?? body.title ?? `Request failed (${res.status})`
+  } catch {
+    return `Request failed (${res.status})`
+  }
+}
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  const [user, setUser] = useState<{ id: string; email: string } | null>(null)
-  const [sessionId, setSessionId] = useState<string | null>(null)
+  const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    async function init() {
-      try {
-        const res = await fetch('/api/auth/me', {
-          credentials: 'include',
-        })
-        if (res.ok) {
-          const data = await res.json()
-          setUser(data.user)
-          setSessionId(data.sessionId ?? null)
-        } else {
-          setSessionId(null)
-        }
-      } catch (e) {
-        setSessionId(null)
-      } finally {
-        setLoading(false)
-      }
+  const refresh = useCallback(async () => {
+    try {
+      const res = await fetch('/api/auth/me', { credentials: 'include' })
+      // GET /auth/me returns a bare User, not { user }.
+      setUser(res.ok ? ((await res.json()) as User) : null)
+    } catch {
+      setUser(null)
+    } finally {
+      setLoading(false)
     }
-    init()
   }, [])
 
-  const login = async (email: string) => {
+  useEffect(() => {
+    void refresh()
+  }, [refresh])
+
+  const requestCode = async (email: string) => {
     const res = await fetch('/api/auth/email/request', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       credentials: 'include',
       body: JSON.stringify({ email }),
     })
-    if (!res.ok) throw new Error('Failed to request code')
-    // In a real app, we'd show the code and ask the user to enter it
-    // For now, auto-verify with a dummy code
-    const codeRes = await fetch('/api/auth/email/verify', {
+    if (!res.ok) throw new Error(await problemMessage(res))
+  }
+
+  const verifyCode = async (email: string, code: string) => {
+    const res = await fetch('/api/auth/email/verify', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify({ email, code: '123456' }),
+      body: JSON.stringify({ email, code }),
     })
-    if (codeRes.ok) {
-      const data = await codeRes.json()
-      setUser(data.user)
-      setSessionId(data.sessionId ?? null)
-    }
+    if (!res.ok) throw new Error(await problemMessage(res))
+    // Verify returns { user, isNewUser }; the session itself is the HttpOnly cookie.
+    const data = (await res.json()) as { user: User }
+    setUser(data.user)
   }
 
   const logout = async () => {
-    await fetch('/api/auth/logout', {
-      method: 'POST',
-      credentials: 'include',
-    })
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' })
     setUser(null)
-    setSessionId(null)
   }
 
   return (
-    <AuthContext.Provider value={{ user, sessionId, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, requestCode, verifyCode, logout }}>
       {children}
     </AuthContext.Provider>
   )
 }
 
-export const useAuth = () => useContext(AuthContext)!
+export const useAuth = () => {
+  const value = useContext(AuthContext)
+  if (!value) throw new Error('useAuth must be used inside <AuthProvider>')
+  return value
+}

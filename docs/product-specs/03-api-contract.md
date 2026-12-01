@@ -72,9 +72,10 @@ must not be constructed by clients.
   entry by `(userId, workId)`.
 - `POST /auth/email/request` is safe to retry but rate limited; a new request invalidates the old
   code.
-- `POST /imports` creates a job; retries with the same file create a new job. The import itself is
-  idempotent at the row level.
-- `DELETE` is idempotent: deleting an already-deleted entry returns 204.
+- `POST /imports` creates a job from a JSON body (`{ source, username? }`); repeating creates a new
+  job. Multipart file uploads are specified but not implemented yet (see the codebase map's gaps).
+- `DELETE` is owner-scoped: deleting an unknown or already-deleted entry returns `404 not_found`;
+  repeating the call never changes state.
 
 ## Rate limits
 

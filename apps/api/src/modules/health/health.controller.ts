@@ -12,6 +12,8 @@ export class HealthController {
     const health = await this.healthService.check();
     if (health.status === "down") {
       reply.status(503);
+    } else if (health.status === "degraded") {
+      reply.status(200);
     }
     return health;
   }

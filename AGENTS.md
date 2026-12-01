@@ -20,7 +20,7 @@ this work. See §9.
 
 ## 2. Current state — read this before doing anything
 
-**Part 0 (docs) is frozen. M1 (skeleton), M2 (catalog + search) and M3 (auth) are in place.**
+**Part 0 (docs) is frozen. M1–M6 are in place; M7 (Wrapped/stats/filters) has not started.**
 
 - ✅ Done: product plan, architecture diagrams, specs, SQL schema, OpenAPI contract.
 - ✅ Done (M1): pnpm monorepo, shared Zod schemas, NestJS-on-Fastify API, `GET /api/health`,
@@ -29,7 +29,10 @@ this work. See §9.
   fan-out, dedupe, filters, ranking, partial results and Redis caching, `GET /api/works/{id}`.
 - ✅ Done (M3): passwordless email auth — request/verify/logout/me, HMAC-hashed codes, cookie
   sessions, Redis rate limits (fail closed), Origin checks, console email transport.
-- ⛔ Not started: entries, the web app, imports, Wrapped.
+- ✅ Done (M4): entries CRUD — list/create/get/update/delete, cursor pagination, candidate upsert.
+- ✅ Done (M5): Vite + React web app — sign-in, list, status changes, Discover search, add-to-list.
+- ✅ Done (M6): import job records — create/list/get with session ownership (no worker yet).
+- ⛔ Not started: import workers (MAL/Goodreads/Letterboxd parsing), Wrapped, stats, filters.
 - The existing `site/`, `scripts/`, `cache/`, `donghua/` are the **original project** and still
   work as they did. Do not delete or rewrite them casually.
 
@@ -55,26 +58,28 @@ When in doubt, update the docs first (see §8).
 | `docs/product-specs/` | The build contract: schemas, API, specs | Written |
 | `docs/product-specs/db/` | Executable SQL (`schema.sql`, `seed-sources.sql`) | Written |
 | `docs/product-specs/openapi.yaml` | Machine-readable HTTP contract | Written |
-| `apps/api/` | NestJS on Fastify — health, search, works, auth, config, problem+json, DB pool | Exists (M1–M3) |
+| `apps/api/` | NestJS on Fastify — health, search, works, auth, entries, imports, config, problem+json, DB pool | Exists (M1–M6) |
 | `packages/shared/` | Zod schemas and shared types | Exists (M1) |
 | `packages/adapters/` | TMDB, AniList, Open Library adapters | Exists (M2) |
 | `db/` | Applied migrations and source seed | Exists (M1) |
 | `infra/` | Local Postgres + Redis compose | Exists (M1) |
 | `scripts/migrate.ts`, `scripts/seed.ts` | TypeScript DB operator tasks | Exists (M1) |
+| `scripts/generate-postman.ts` | Regenerates the Postman collection from OpenAPI | Exists |
 | `.github/workflows/ci.yml` | Typecheck, test, build, migrate | Added; first push pending |
-| `apps/web/`, `apps/worker/` | Planned code | **Does not exist yet** |
+| `apps/web/` | Vite + React + TS web app | Exists (M5) |
+| `apps/worker/` | Imports, cleanup, images | **Does not exist yet** |
 
-Current layout (M1–M3):
+Current layout (M1–M6):
 
 ```
 apps/api            NestJS + Fastify + TS        exists
-apps/web            Vite + React + TS            planned
+apps/web            Vite + React + TS            exists
 apps/worker         imports, cleanup, images     planned
 packages/shared     Zod schemas + shared types   exists
-packages/adapters   TMDB, AniList, Open Library  planned
+packages/adapters   TMDB, AniList, Open Library  exists
 packages/import     MAL / Goodreads / Letterboxd planned
 db/                 migrations + seed            exists
-scripts/            TypeScript DB/ETL CLIs       partially (migrate, seed)
+scripts/            TypeScript DB/ETL CLIs       exists (migrate, seed, postman)
 docs/               plan, architecture, specs    exists
 infra/              deployment + compose         partially (compose)
 ```
@@ -200,9 +205,13 @@ cp .env.example .env
 pnpm db:up            # Postgres + Redis via infra/docker-compose.yml
 pnpm db:migrate       # apply db/migrations
 pnpm db:seed          # source registry
-pnpm dev              # API on http://localhost:3001/api
+pnpm dev              # API only → http://localhost:3001/api
+pnpm --filter web dev # web app → http://localhost:5173 (separate terminal)
 curl http://localhost:3001/api/health
 ```
+
+The root `pnpm dev` starts **only the API**. Sign-in uses the console email transport: request a
+code in the UI and read it from the API terminal output (`[console email] … code=…`).
 
 Checks:
 

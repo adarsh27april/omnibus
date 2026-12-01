@@ -1,24 +1,22 @@
 import { z } from "zod";
+import { importSourceSchema } from "./enums";
 
 export const importStatusSchema = z.enum(["pending", "running", "completed", "failed"]);
 
 export type ImportStatus = z.infer<typeof importStatusSchema>;
 
+/** One row inside an import job, mapped from `import_rows` for `GET /imports/{id}`. */
 export const importRowSchema = z
   .object({
-    id: z.string().uuid(),
-    source: z.string().min(1),
-    external_id: z.string().min(1).optional(),
-    title: z.string().nullish(),
-    year: z.number().int().nullish(),
-    status: importStatusSchema,
-    progress: z.number().int().nonnegative().nullish(),
-    rating: z.number().int().min(1).max(10).nullish(),
-    matched_work_id: z.string().nullish(),
-    match_confidence: z.number().nullish(),
-    error: z.string().nullish(),
-    matched_at: z.string().nullish(),
-    created_at: z.string(),
+    id: z.string(),
+    title: z.string().nullable().optional(),
+    year: z.number().int().nullable().optional(),
+    status: z.string().nullable().optional(),
+    progress: z.number().int().nullable().optional(),
+    rating: z.number().int().min(1).max(10).nullable().optional(),
+    matchedWorkId: z.string().nullable().optional(),
+    matchConfidence: z.number().nullable().optional(),
+    error: z.string().nullable().optional(),
   })
   .strict();
 
@@ -27,25 +25,29 @@ export type ImportRow = z.infer<typeof importRowSchema>;
 export const importSchema = z
   .object({
     id: z.string().uuid(),
-    source: z.string().min(1),
-    username: z.string().nullish(),
-    file: z.string().nullish(),
+    source: importSourceSchema,
     status: importStatusSchema,
-    total: z.number().int().nonnegative().default(0),
-    matched: z.number().int().nonnegative().default(0),
-    unmatched: z.number().int().nonnegative().default(0),
-    error: z.string().nullish(),
-    created_at: z.string(),
-    finished_at: z.string().nullish(),
+    total: z.number().int().nonnegative(),
+    matched: z.number().int().nonnegative(),
+    unmatched: z.number().int().nonnegative(),
+    error: z.string().nullable(),
+    createdAt: z.string(),
+    finishedAt: z.string().nullable(),
   })
   .strict();
 
 export type Import = z.infer<typeof importSchema>;
 
+export const importDetailSchema = importSchema
+  .extend({ rows: z.array(importRowSchema) })
+  .strict();
+
+export type ImportDetail = z.infer<typeof importDetailSchema>;
+
 export const importCreateSchema = z
   .object({
-    source: z.string().min(1),
-    username: z.string().min(1),
+    source: importSourceSchema,
+    username: z.string().min(1).optional(),
   })
   .strict();
 

@@ -458,7 +458,7 @@ flowchart LR
   OG --> PIPE[ZodValidationPipe<br/>nestjs-zod · strict DTOs]
   PIPE --> CTRL[Controller]
   CTRL --> G{SessionGuard?}
-  G -->|auth/me, auth/logout| SG[read sid cookie → resolveSession]
+  G -->|auth/me, auth/logout, entries, imports| SG[read sid cookie → resolveSession]
   G -->|others| SVC[Service]
   SG --> SVC
   SVC --> REPO[Repository] --> DB[(Postgres)]
@@ -481,15 +481,17 @@ there is no `Authorization` header or JS token.
 
 | FE call | Method & path | Body / query | Success | Error |
 |---|---|---|---|---|
-| `AuthProvider.init()` | `GET /api/auth/me` | — | sets user from `data.user`, session from `data.sessionId ?? null` | sets `sessionId=null` |
-| `login()` (never invoked by UI) | `POST /api/auth/email/request` | `{ email }` | proceeds to verify | throws "Failed to request code" |
-| `login()` (never invoked) | `POST /api/auth/email/verify` | `{ email, code: '123456' }` (hardcoded) | sets user/session | silently ignored |
-| `logout()` | `POST /api/auth/logout` | — | clears local user/session | none |
-| `fetchEntries()` | `GET /api/entries` | status, kind, country, genre, sort, cursor, limit (query string) | `data.items` → entries | sets error, clears list |
+| `AuthProvider.init()` | `GET /api/auth/me` | — | sets `user` from the bare `User` body | sets `user=null` (expected 401 when signed out) |
+| `SignIn.sendCode()` | `POST /api/auth/email/request` | `{ email }` | advances to the code step | shows the problem detail |
+| `SignIn.submitCode()` | `POST /api/auth/email/verify` | `{ email, code }` | sets `user`; session lives in the `sid` cookie | shows the problem detail |
+| `logout()` | `POST /api/auth/logout` | — | clears local user | none |
+| `fetchEntries()` | `GET /api/entries` | `status`, `sort`, `limit` (query string; empty filters omitted) | `data.items` → entries | sets error, clears list |
+| `handleStatusChange()` | `PATCH /api/entries/{id}` | `{ status }` | refetch list | sets error |
 | `handleDelete()` | `DELETE /api/entries/{id}` | — | refetch list | sets error |
 | `Search.runSearch()` | `GET /api/search` | `q`, `limit=20` | `data.results`, `data` meta | sets error |
+| `Search.addToList()` | `POST /api/entries` | `{ work, status: "planned" }` | button becomes "Added" | shows the problem detail under the result |
 
-### 6.3 Auth sequence (intended flow; see gaps)
+### 6.3 Auth sequence (implemented flow)
 
 ```mermaid
 sequenceDiagram
@@ -505,13 +507,13 @@ sequenceDiagram
   API->>PG: resolveSession(token_hash) → user
   alt valid
     API-->>FE: 200 User
-    FE->>FE: setUser / setSessionId
+    FE->>FE: setUser(user)
   else missing/expired
     API-->>FE: 401 unauthorized / session_expired
-    FE->>FE: setSessionId(null)
+    FE->>FE: setUser(null) → render SignIn
   end
 
-  Note over FE,MAIL: login(email) — not wired to any UI component today
+  Note over FE,MAIL: SignIn component — email step → code step
   FE->>API: POST /api/auth/email/request {email}
   API->>RD: rate-limit windows (cooldown 1/60s, email 5/h, ip 20/h)
   API->>PG: invalidate old codes, insert HMAC(code) 10 min
@@ -522,7 +524,7 @@ sequenceDiagram
   API->>PG: find active code → check attempts → constant-time hash compare
   API->>PG: findOrCreateUser, session limit 10/h, insert session (30d)
   API-->>FE: 200 {user, isNewUser} + Set-Cookie sid=… (HttpOnly, SameSite=Lax)
-  FE->>FE: setUser / setSessionId
+  FE->>FE: setUser(user)
 
   FE->>API: POST /api/auth/logout (sid cookie)
   API->>PG: delete session
@@ -543,22 +545,31 @@ sequenceDiagram
   participant API as API
   participant PG as Postgres
 
-  Note over FE,PG: My list (only runs when sessionId is set)
+  Note over FE,PG: My list (runs whenever a user is signed in and route is not Discover/Wrapped)
   FE->>API: GET /api/entries?sort=updated_desc&limit=20
   API->>PG: SELECT user_entries JOIN works (cursor + filters)
   PG-->>API: rows
   API-->>FE: 200 {items, nextCursor}
-  FE->>FE: render list (nextCursor ignored — no pagination UI)
+  FE->>FE: render list (nextCursor not yet paginated in the UI)
+
+  FE->>API: PATCH /api/entries/{id} {status}
+  API->>PG: UPDATE user_entries … RETURNING id
+  API-->>FE: 200 Entry
+  FE->>API: GET /api/entries (refetch)
 
   FE->>API: DELETE /api/entries/{id}
   API->>PG: DELETE WHERE id AND user_id
-  API-->>FE: 204 (idempotent)
+  API-->>FE: 204
   FE->>API: GET /api/entries (refetch)
 
   Note over FE,PG: Discover (#/search)
   FE->>API: GET /api/search?q=...&limit=20
   API-->>FE: 200 SearchResponse
   FE->>FE: render results, total, tookMs, partial, source statuses
+  FE->>API: POST /api/entries {work, status:"planned"}
+  API->>PG: upsert works (source, external_id) → upsert user_entries
+  API-->>FE: 201 Entry
+  FE->>FE: button becomes "Added"
 ```
 
 For the full server-side search processing path, see [§5](#5-response-processing-the-search-pipeline).
@@ -569,7 +580,7 @@ For the full server-side search processing path, see [§5](#5-response-processin
 flowchart LR
   HASH[window.location.hash] --> LIST["#/ (and anything else) → entries view"]
   HASH --> SEARCH["#/search → Search component"]
-  HASH --> WRAP["#/wrapped → renders entries view<br/>(no wrapped component yet)"]
+  HASH --> WRAP["#/wrapped → Wrapped placeholder<br/>(real wrapped not built)"]
   R["React anchors<br/>href=#/…"] --> HASH
   HASH -. hashchange listener .-> APP[App re-renders]
   subgraph dev[Dev only]
@@ -584,19 +595,21 @@ The web app is mounted in `main.tsx` as `<AuthProvider><App /></AuthProvider>`. 
 
 | Route | Guard | Validation | Status | Notes |
 |---|---|---|---|---|
-| `GET /api/health` | none | — | 200 | `{status, version, checks:{database}}` |
+| `GET /api/health` | none | — | 200 / 503 | `{status, version, checks:{database, redis}}`; down → 503 |
 | `GET /api/search` | none (OriginGuard safe) | `SearchQueryDto` (Zod) | 200 / 400 / 503 | public |
 | `GET /api/works/{id}` | none | numeric id check | 200 / 404 | DB-only; no cache/adapter lookup |
 | `POST /api/auth/email/request` | OriginGuard | `EmailRequestDto` | 202 / 429 / 503 | console email |
 | `POST /api/auth/email/verify` | OriginGuard | `EmailVerifyDto` | 200 / 401 / 429 | sets `sid` cookie |
 | `GET /api/auth/me` | SessionGuard | — | 200 / 401 | returns bare `User` |
 | `POST /api/auth/logout` | SessionGuard | — | 204 | clears cookie + session |
-| `GET /api/entries` | *none in code* | plain TS type, not Zod | 200 | reads filters from `@Body()`; see gaps |
-| `POST /api/entries` | *none in code* | plain TS type | 201 | returns `{entry, created}` |
-| `PATCH /api/entries/{id}` | *none in code* | plain TS type | 200 | returns `null` if not found |
-| `DELETE /api/entries/{id}` | *none in code* | — | 204 | idempotent |
-| `POST /api/imports` | *none in code* | plain TS type | 201 | see gaps |
-| `GET /api/imports`, `/imports/{id}` | *none in code* | — | 200 | see gaps |
+| `GET /api/entries` | SessionGuard | `EntryListQueryDto` (Zod) | 200 / 400 / 401 | query-string filters |
+| `POST /api/entries` | SessionGuard | `EntryCreateDto` (Zod) | 201 new / 200 existing / 400 / 401 | accepts `workId` or `work`; upserts candidate |
+| `GET /api/entries/{id}` | SessionGuard | path id | 200 / 401 / 404 | owner-scoped |
+| `PATCH /api/entries/{id}` | SessionGuard | `EntryUpdateDto` (Zod) | 200 / 400 / 401 / 404 | returns updated `Entry` |
+| `DELETE /api/entries/{id}` | SessionGuard | — | 204 / 401 / 404 | owner-scoped |
+| `POST /api/imports` | SessionGuard | `ImportCreateDto` (Zod) | 202 / 400 / 401 | inserts a pending job only |
+| `GET /api/imports` | SessionGuard | — | 200 / 401 | camelCase array |
+| `GET /api/imports/{id}` | SessionGuard | path uuid | 200 / 401 / 404 | includes `rows` |
 
 ---
 
@@ -657,24 +670,19 @@ This section is part of the "mirror the code" promise: it records where the impl
 
 | # | Gap | Reality in code |
 |---|---|---|
-| 1 | FE expects `{user, sessionId}` from `/auth/me` and verify | API returns a bare `User` and `{user, isNewUser}` → `sessionId` stays null → the entries `useEffect` never fires |
-| 2 | FE verify uses hardcoded `123456`; `login()` is never called | Real codes are random; there is no sign-in form. Sign-in is effectively unavailable in the UI |
-| 3 | `/api/entries` filters | FE sends them in the query string; controller reads `@Body()` → filters/sort ignored |
-| 4 | Entries & imports auth | Controllers lack `SessionGuard` although the spec requires sessions and the code reads `request.user`/user IDs |
-| 5 | `POST /entries` response | Returns `201 {entry, created}`; spec/OpenAPI says bare `Entry` (200 existing / 201 new) |
-| 6 | `PATCH /entries/{id}` | Returns `200 null` instead of 404 when not found |
-| 7 | `GET /entries/{id}` | Documented + repository exists, but no controller route → 404 |
-| 8 | Validation coverage | Only auth + search use `createZodDto`; entries/imports DTOs are plain TS types → global Zod pipe cannot validate them |
-| 9 | Imports SQL vs schema | Code inserts `username, total, matched, unmatched`; DDL defines `user_id, total_rows, matched_rows, unmatched_rows`. Generated id `imp_…` is cast to `::uuid`. These queries would fail against a migrated DB. `import_rows` is declared but unused |
-| 10 | Import response shape | snake_case (`created_at`) instead of camelCase; `POST` returns 201 (spec 202); `GET /{id}` returns `200 null` instead of 404 |
-| 11 | Search caching | Only `search:v1:…` is implemented; `work:v1` (24 h) and `filters:v1` (1 h) are spec-only |
-| 12 | `GET /works/{id}` | DB-only; no Redis cache, no adapter `get()` enrichment as spec describes |
-| 13 | Upstream 429 | Reported as `source.status="rate_limited"` but not retried and no HTTP `Retry-After` propagated |
-| 14 | AniList GraphQL errors | `AniListPage.errors` declared but ignored → 200-with-errors looks like `ok` with zero candidates |
-| 15 | TMDB platforms / backdrop | `platforms` always `[]`; `backdrop_url` never populated from adapters |
-| 16 | Rate limits | Auth limits + fail-closed 503 implemented; search/write/import limits and `X-RateLimit-*` headers are spec-only |
-| 17 | Architecture doc `03` | Shows a Google Books adapter and adapter-side Redis; code has 3 adapters and the cache lives in `SearchService` |
-| 18 | Vite config warning | Uses `__dirname`; Vite 8 `configLoader:'native'` warns (cosmetic) |
+| 1 | Search caching | Only `search:v1:…` is implemented; `work:v1` (24 h) and `filters:v1` (1 h) are spec-only |
+| 2 | `GET /works/{id}` | DB-only; no Redis cache and no adapter `get()` enrichment as the spec describes |
+| 3 | Upstream 429 | Surfaced as `source.status="rate_limited"` but not retried; no HTTP `Retry-After` propagated |
+| 4 | AniList GraphQL errors | `AniListPage.errors` is declared but ignored → a 200-with-errors looks like `ok` with zero candidates |
+| 5 | TMDB platforms / backdrop | `platforms` is always `[]`; `backdrop_url` is never populated from adapters |
+| 6 | Rate limits | Auth limits and fail-closed 503 exist; search/write/import limits and `X-RateLimit-*` headers are spec-only |
+| 7 | Architecture doc `03` | Shows a Google Books adapter and adapter-side Redis; the code has 3 adapters and the cache lives in `SearchService` |
+| 8 | Import processing | `POST /imports` only inserts a `pending` job. There is no worker to parse an export, write `import_rows`, or advance status; rows are always empty |
+| 9 | Multipart imports | OpenAPI documents `multipart/form-data`, but no multipart plugin is registered. Only the JSON body (`{source, username?}`) actually works; `file` uploads are not handled |
+| 10 | Wrapped / stats / filters | Specified in OpenAPI, not implemented as routes. `#/wrapped` renders an honest placeholder |
+| 11 | Pagination UI | `GET /entries` returns `nextCursor`, but the FE never requests the next page |
+| 12 | Entry editing depth | FE can change status, delete, and add as `planned`; progress/rating/notes editing and dedicated filters (kind/country/genre) are not in the UI |
+| 13 | TMDB locally | Without `TMDB_API_KEY`, the TMDB adapter reports `disabled` and video results come only from AniList/Open Library |
 
 ---
 

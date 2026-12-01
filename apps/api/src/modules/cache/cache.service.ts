@@ -51,6 +51,19 @@ export class CacheService implements OnModuleDestroy {
     return this.connecting;
   }
 
+  /** Health probe. Redis is optional: `not_configured` and `down` both degrade, never fail. */
+  async status(): Promise<"ok" | "down" | "not_configured"> {
+    if (!this.client) return "not_configured";
+    const client = await this.handle();
+    if (!client) return "down";
+    try {
+      const pong = await client.ping();
+      return pong === "PONG" ? "ok" : "down";
+    } catch {
+      return "down";
+    }
+  }
+
   async getJson<T>(key: string): Promise<T | null> {
     const client = await this.handle();
     if (!client) return null;

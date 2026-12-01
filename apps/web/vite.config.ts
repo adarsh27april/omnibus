@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite'
-import path from 'path'
+import { fileURLToPath } from 'node:url'
 import reactRefresh from '@vitejs/plugin-react-refresh'
+
+const resolve = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
 export default defineConfig({
   plugins: [reactRefresh()],
@@ -16,8 +18,8 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@omnibus/shared': path.resolve(__dirname, '../../packages/shared/src'),
-      '@omnibus/api': path.resolve(__dirname, '../../apps/api'),
+      '@omnibus/shared': resolve('../../packages/shared/src'),
+      '@omnibus/api': resolve('../../apps/api'),
     },
   },
 })

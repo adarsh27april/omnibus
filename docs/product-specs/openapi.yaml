@@ -407,6 +407,17 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/ImportCreate'
+          application/json:
+            schema:
+              type: object
+              required: [source]
+              properties:
+                source:
+                  type: string
+                  enum: [mal, goodreads, letterboxd]
+                username:
+                  type: string
+                  description: Public username, when the source supports it.
       responses:
         '202':
           description: Import accepted

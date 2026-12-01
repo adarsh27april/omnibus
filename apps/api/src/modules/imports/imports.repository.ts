@@ -1,107 +1,115 @@
 import { Injectable } from "@nestjs/common";
+import type { Import, ImportDetail, ImportRow } from "@omnibus/shared";
 import { DbService } from "../db/db.service";
+
+interface ImportRowRecord {
+  id: string;
+  source: Import["source"];
+  status: Import["status"];
+  total_rows: number;
+  matched_rows: number;
+  unmatched_rows: number;
+  error: string | null;
+  created_at: Date | string;
+  finished_at: Date | string | null;
+}
+
+interface RowRecord {
+  id: string;
+  title: string | null;
+  year: number | null;
+  status: string | null;
+  progress: number | null;
+  rating: number | null;
+  matched_work_id: string | null;
+  match_confidence: string | number | null;
+  error: string | null;
+}
+
+const IMPORT_COLUMNS = `
+  id, source, status, total_rows, matched_rows, unmatched_rows, error, created_at, finished_at
+`;
+
+const isoTimestamp = (value: Date | string): string =>
+  value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+
+function toImport(row: ImportRowRecord): Import {
+  return {
+    id: String(row.id),
+    source: row.source,
+    status: row.status,
+    total: row.total_rows,
+    matched: row.matched_rows,
+    unmatched: row.unmatched_rows,
+    error: row.error,
+    createdAt: isoTimestamp(row.created_at),
+    finishedAt: row.finished_at === null ? null : isoTimestamp(row.finished_at),
+  };
+}
+
+function toRow(row: RowRecord): ImportRow {
+  return {
+    id: String(row.id),
+    title: row.title,
+    year: row.year,
+    status: row.status,
+    progress: row.progress,
+    rating: row.rating,
+    matchedWorkId: row.matched_work_id === null ? null : String(row.matched_work_id),
+    matchConfidence:
+      row.match_confidence === null ? null : Number(row.match_confidence),
+    error: row.error,
+  };
+}
 
 @Injectable()
 export class ImportsRepository {
   constructor(private readonly db: DbService) {}
 
-  async createImport(source: string, username: string, fileContent: string) {
-    const id = `imp_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    const now = new Date().toISOString();
-
-    const result: any = await this.db.query(
-      `INSERT INTO imports (id, source, username, status, total, matched, unmatched, error, created_at)
-       VALUES ($1::uuid, $2, $3, 'pending', 0, 0, 0, NULL, $4::timestamptz)
-       RETURNING *`,
-      [id, source, username, now],
+  async create(userId: string, source: Import["source"]): Promise<Import> {
+    // `username` is accepted by the API for future worker use, but the schema
+    // tracks progress per job only; rows live in `import_rows`.
+    const rows = await this.db.query<ImportRowRecord>(
+      `INSERT INTO imports (user_id, source, status)
+       VALUES ($1, $2, 'pending')
+       RETURNING ${IMPORT_COLUMNS}`,
+      [userId, source],
     );
-
-    const row: any = result.rows[0];
-    return {
-      id: row.id,
-      source: row.source,
-      username: row.username,
-      status: "pending",
-      total: row.total,
-      matched: row.matched,
-      unmatched: row.unmatched,
-      error: row.error,
-      created_at: row.created_at,
-      finished_at: row.finished_at,
-    };
+    const row = rows[0];
+    if (!row) throw new Error("import insert returned no row");
+    return toImport(row);
   }
 
-  async list(userId: string) {
-    const result: any = await this.db.query(
-      `SELECT * FROM imports WHERE user_id = $1::uuid ORDER BY created_at DESC`,
+  async list(userId: string): Promise<Import[]> {
+    const rows = await this.db.query<ImportRowRecord>(
+      `SELECT ${IMPORT_COLUMNS}
+         FROM imports
+        WHERE user_id = $1
+        ORDER BY created_at DESC`,
       [userId],
     );
-
-    return result.rows.map((row: any) => ({
-      id: row.id,
-      source: row.source,
-      username: row.username,
-      status: row.status,
-      total: row.total,
-      matched: row.matched,
-      unmatched: row.unmatched,
-      error: row.error,
-      created_at: row.created_at,
-      finished_at: row.finished_at,
-    }));
+    return rows.map(toImport);
   }
 
-  async getImport(id: string, userId: string) {
-    const result: any = await this.db.query(
-      `SELECT * FROM imports WHERE id = $1::uuid AND user_id = $2`,
-      [id, userId],
+  async get(userId: string, importId: string): Promise<ImportDetail | null> {
+    const imports = await this.db.query<ImportRowRecord>(
+      `SELECT ${IMPORT_COLUMNS}
+         FROM imports
+        WHERE id = $1 AND user_id = $2`,
+      [importId, userId],
+    );
+    const job = imports[0];
+    if (!job) return null;
+
+    const rows = await this.db.query<RowRecord>(
+      `SELECT id, title, year, status, progress, rating,
+              matched_work_id, match_confidence, error
+         FROM import_rows
+        WHERE import_id = $1
+        ORDER BY id`,
+      [importId],
     );
 
-    return result.rows[0] ? {
-      id: result.rows[0].id,
-      source: result.rows[0].source,
-      username: result.rows[0].username,
-      status: result.rows[0].status,
-      total: result.rows[0].total,
-      matched: result.rows[0].matched,
-      unmatched: result.rows[0].unmatched,
-      error: result.rows[0].error,
-      created_at: result.rows[0].created_at,
-      finished_at: result.rows[0].finished_at,
-    } : null;
-  }
-
-  async updateImport(id: string, updates: any) {
-    const result: any = await this.db.query(
-      `UPDATE imports SET
-         status = CASE WHEN $2 IS NOT NULL THEN $2 ELSE status END,
-         total = CASE WHEN $3 IS NOT NULL THEN $3 ELSE total END,
-         matched = CASE WHEN $4 IS NOT NULL THEN $4 ELSE matched END,
-         unmatched = CASE WHEN $5 IS NOT NULL THEN $5 ELSE unmatched END,
-         error = CASE WHEN $6 IS NOT NULL THEN $6 ELSE error END,
-         finished_at = CASE WHEN $7 IS NOT NULL THEN $7 ELSE finished_at END,
-         updated_at = now()
-       WHERE id = $1::uuid RETURNING *`,
-      [id,
-        updates.status,
-        updates.total,
-        updates.matched,
-        updates.unmatched,
-        updates.error,
-        updates.finished_at,
-      ]);
-
-    const row: any = result.rows[0];
-    return {
-      id: row.id,
-      source: row.source,
-      status: row.status,
-      total: row.total,
-      matched: row.matched,
-      unmatched: row.unmatched,
-      error: row.error,
-      created_at: row.created_at,
-      finished_at: row.finished_at,
-    };
+    return { ...toImport(job), rows: rows.map(toRow) };
   }
 }

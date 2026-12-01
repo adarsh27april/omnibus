@@ -2,7 +2,11 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
-    "declaration": false
+    "declaration": false,
+    // Operator scripts run through tsx. ESNext keeps `import.meta` valid
+    // (used by the Postman generator) without changing runtime behaviour.
+    "module": "ESNext",
+    "moduleResolution": "Bundler"
   },
   "include": ["scripts/**/*.ts"]
 }
