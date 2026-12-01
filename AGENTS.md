@@ -278,6 +278,8 @@ and failure modes listed, tests described, analytics events listed, no open P0 d
 
 Do not resolve these silently; ask the user or record a proposal in the decision log.
 
+Your own action list (credentials, launch choices) is maintained in `TODO.md`.
+
 ---
 
 ## 11. Quick reference
