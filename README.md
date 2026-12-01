@@ -1,5 +1,13 @@
 # archit13 weekly
 
+> **Origin and attribution.** This repository is a public fork of
+> [Architkumar13/myanimelist](https://github.com/Architkumar13/myanimelist), originally by
+> **Archit Kumar** (@Architkumar13), and is reused with written permission to build **Omnibus**, a
+> multi-user tracker for films, series, anime, books and manga. The untouched starting point is
+> tagged [`v1-original`](/releases/tag/v1-original), and the GitHub fork link records the lineage.
+> The parent repository has no license file, so no license is inherited; the license for the new
+> code is still undecided (see `docs/product-specs/11-decision-log.md`).
+
 > **Shared copy?** About 2 GB of large, rebuildable files (fan-wiki pictures, caches, the tools' Python
 > environment) are kept outside this folder. [BIG-FILES.md](BIG-FILES.md) says what's missing and how to get it back.
 
