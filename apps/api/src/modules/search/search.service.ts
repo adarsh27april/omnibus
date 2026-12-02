@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
 import { Inject, Injectable, ServiceUnavailableException } from "@nestjs/common";
-import { intersectKinds, type SourceAdapter } from "@omnibus/adapters";
+import { intersectKinds, type SourceAdapter } from "../../adapters";
 import type {
   SearchQuery,
   SearchResponse,
   SourceReport,
   WorkCandidate,
-} from "@omnibus/shared";
+} from "../../shared";
 import { CacheService } from "../cache/cache.service";
 import { WorksRepository } from "../works/works.repository";
 import { ADAPTERS } from "./adapters.provider";

@@ -21,12 +21,12 @@ not built yet. The living status is in `docs/product-architecture/10-codebase-ma
 | Path | What it is |
 |---|---|
 | `apps/api` | NestJS on the Fastify adapter — auth, search, works, entries, imports, health |
+| `apps/api/src/shared` | Zod schemas and the types inferred from them (the API contract) |
+| `apps/api/src/adapters` | TMDB, AniList and Open Library adapters |
+| `apps/api/db` | Applied SQL migrations and the source seed |
+| `apps/api/scripts` | Operator CLIs (migrate, seed, Postman, AniList title backfill) |
 | `apps/web` | Vite + React + TypeScript app — sign-in, list, Discover |
-| `packages/shared` | Zod schemas and shared TypeScript types |
-| `packages/adapters` | TMDB, AniList and Open Library adapters |
-| `db` | Applied SQL migrations and the source seed |
 | `infra` | Local Postgres + Redis compose file |
-| `scripts` | TypeScript operator CLIs (migrate, seed, Postman, AniList title backfill) |
 | `docs` | Product plan, architecture and build specs |
 | `design` | Omnibus UI mockups |
 | `apps/worker` | Planned: import workers, cleanup, images |

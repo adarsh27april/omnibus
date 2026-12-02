@@ -1,10 +1,13 @@
 import "dotenv/config";
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Client } from "pg";
 
-const migrationsDir = resolve(process.cwd(), "db/migrations");
+// Resolve from the script, not the shell's cwd, so `pnpm db:migrate` works
+// from anywhere in the repository.
+const migrationsDir = resolve(dirname(fileURLToPath(import.meta.url)), "../db/migrations");
 
 async function main(): Promise<void> {
   const connectionString = process.env.DATABASE_URL;

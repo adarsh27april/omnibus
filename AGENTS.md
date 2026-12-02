@@ -25,7 +25,7 @@ The rewrite replaces the application, so the old app is not maintained or run fr
 - ✅ Done: product plan, architecture diagrams, specs, SQL schema, OpenAPI contract.
 - ✅ Done (M1): pnpm monorepo, shared Zod schemas, NestJS-on-Fastify API, `GET /api/health`,
   Postgres migration + seed, CI workflow.
-- ✅ Done (M2): `packages/adapters` (TMDB, AniList, Open Library), `GET /api/search` with
+- ✅ Done (M2): `apps/api/src/adapters` (TMDB, AniList, Open Library), `GET /api/search` with
   fan-out, dedupe, filters, ranking, partial results and Redis caching, `GET /api/works/{id}`.
 - ✅ Done (M3): passwordless email auth — request/verify/logout/me, HMAC-hashed codes, cookie
   sessions, Redis rate limits (fail closed), Origin checks, console email transport.
@@ -54,13 +54,13 @@ When in doubt, update the docs first (see §8).
 | `docs/product-specs/db/` | Executable SQL (`schema.sql`, `seed-sources.sql`) | Written |
 | `docs/product-specs/openapi.yaml` | Machine-readable HTTP contract | Written |
 | `apps/api/` | NestJS on Fastify — health, search, works, auth, entries, imports, config, problem+json, DB pool | Exists (M1–M6) |
-| `packages/shared/` | Zod schemas and shared types | Exists (M1) |
-| `packages/adapters/` | TMDB, AniList, Open Library adapters | Exists (M2) |
-| `db/` | Applied migrations and source seed | Exists (M1) |
+| `apps/api/src/shared/` | Zod schemas and the types inferred from them | Exists (M1) |
+| `apps/api/src/adapters/` | TMDB, AniList, Open Library adapters | Exists (M2) |
+| `apps/api/db/` | Applied migrations and source seed | Exists (M1) |
 | `infra/` | Local Postgres + Redis compose | Exists (M1) |
-| `scripts/migrate.ts`, `scripts/seed.ts` | TypeScript DB operator tasks | Exists (M1) |
-| `scripts/generate-postman.ts` | Regenerates the Postman collection from OpenAPI | Exists |
-| `scripts/backfill-anilist-titles.ts` | Refreshes stored AniList titles to the English-first preference | Exists |
+| `apps/api/scripts/migrate.ts`, `seed.ts` | TypeScript DB operator tasks | Exists (M1) |
+| `apps/api/scripts/generate-postman.ts` | Regenerates the Postman collection from OpenAPI | Exists |
+| `apps/api/scripts/backfill-anilist-titles.ts` | Refreshes stored AniList titles to the English-first preference | Exists |
 | `.github/workflows/ci.yml` | Typecheck, test, build, migrate | Active |
 | `apps/web/` | Vite + React + TS web app | Exists (M5) |
 | `apps/worker/` | Imports, cleanup, images | **Does not exist yet** |
@@ -69,13 +69,12 @@ Current layout (M1–M6):
 
 ```
 apps/api            NestJS + Fastify + TS        exists
+  src/shared        Zod schemas + shared types   exists
+  src/adapters      TMDB, AniList, Open Library  exists
+  db/               migrations + seed            exists
+  scripts/          TypeScript operator CLIs     exists (migrate, seed, postman, backfill)
 apps/web            Vite + React + TS            exists
 apps/worker         imports, cleanup, images     planned
-packages/shared     Zod schemas + shared types   exists
-packages/adapters   TMDB, AniList, Open Library  exists
-packages/import     MAL / Goodreads / Letterboxd planned
-db/                 migrations + seed            exists
-scripts/            TypeScript operator CLIs     exists (migrate, seed, postman, backfill)
 design/             Omnibus UI mockups           exists
 docs/               plan, architecture, specs    exists
 infra/              deployment + compose         partially (compose)
@@ -185,8 +184,11 @@ Full rationale: `docs/product-specs/11-decision-log.md`.
 - API is NestJS on the Fastify adapter, organised by feature module (auth, users, works, search,
   entries, imports, wrapped, health). Use `nestjs-zod` for DTOs; do not add a second validation
   library. Controllers stay thin; services hold behaviour; repositories hold SQL.
+- Two applications only: all backend code lives under `apps/api` (including `src/shared`,
+  `src/adapters`, `db/` and `scripts/`); `apps/web` is the frontend and talks HTTP only. Its
+  type-only mirror of the contract shapes is `apps/web/src/contract.ts`.
 - Keep `openapi.yaml` authoritative. Generated NestJS OpenAPI metadata is diffed against it in CI.
-- The worker is plain Node; it reuses packages and services but not NestJS.
+- The worker is plain Node; it reuses the API's schemas and services but not NestJS.
 
 ---
 
@@ -200,7 +202,7 @@ Prerequisites: Node 20+, pnpm via corepack, Docker.
 pnpm install
 cp .env.example .env
 pnpm db:up            # Postgres + Redis via infra/docker-compose.yml
-pnpm db:migrate       # apply db/migrations
+pnpm db:migrate       # apply apps/api/db/migrations
 pnpm db:seed          # source registry
 pnpm dev              # API only → http://localhost:3001/api
 pnpm --filter web dev # web app → http://localhost:5173 (separate terminal)

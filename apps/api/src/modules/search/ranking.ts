@@ -1,5 +1,5 @@
-import { sourcePriority } from "@omnibus/adapters";
-import type { SearchQuery, WorkCandidate } from "@omnibus/shared";
+import { sourcePriority } from "../../adapters";
+import type { SearchQuery, WorkCandidate } from "../../shared";
 
 /**
  * Ranking contract: docs/product-specs/05-search-and-sources.md.

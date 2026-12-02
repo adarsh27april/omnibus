@@ -1,5 +1,5 @@
 import type { Provider } from "@nestjs/common";
-import { buildAdapters, type SourceAdapter } from "@omnibus/adapters";
+import { buildAdapters, type SourceAdapter } from "../../adapters";
 import { ENV, type Env } from "../../config/env";
 
 /** Injected so tests can replace the fan-out with fixtures. */

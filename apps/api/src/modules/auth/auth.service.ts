@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { HttpException, Inject, Injectable, UnauthorizedException } from "@nestjs/common";
-import type { AuthResult, EmailRequest, EmailRequestResult, EmailVerify } from "@omnibus/shared";
+import type { AuthResult, EmailRequest, EmailRequestResult, EmailVerify } from "../../shared";
 import { codeSecret, ENV, sessionSecret, type Env } from "../../config/env";
 import { AuthRepository, type ResolvedSession } from "./auth.repository";
 import { EmailService } from "./email.service";

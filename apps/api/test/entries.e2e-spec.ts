@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Test } from "@nestjs/testing";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
-import type { Entry, EntryCreate, EntryListQuery, EntryUpdate, WorkCandidate } from "@omnibus/shared";
+import type { Entry, EntryCreate, EntryListQuery, EntryUpdate, WorkCandidate } from "../src/shared";
 import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/app.config";
 import { AuthRepository } from "../src/modules/auth/auth.repository";

@@ -7,17 +7,17 @@
     "node": ">=20.11"
   },
   "scripts": {
-    "build": "pnpm --filter @omnibus/shared build && pnpm --filter @omnibus/adapters build && pnpm --filter @omnibus/api build",
-    "dev": "pnpm --filter @omnibus/shared build && pnpm --filter @omnibus/adapters build && pnpm --filter @omnibus/api dev",
-    "typecheck": "pnpm -r typecheck && tsc -p tsconfig.scripts.json --noEmit",
+    "build": "pnpm --filter @omnibus/api build && pnpm --filter web build",
+    "dev": "pnpm --filter @omnibus/api dev",
+    "typecheck": "pnpm -r typecheck && pnpm --filter @omnibus/api typecheck:scripts",
     "test": "pnpm -r test",
     "db:up": "docker compose -f infra/docker-compose.yml up -d",
     "db:down": "docker compose -f infra/docker-compose.yml down",
     "db:logs": "docker compose -f infra/docker-compose.yml logs -f",
-    "db:migrate": "tsx scripts/migrate.ts",
-    "db:seed": "tsx scripts/seed.ts",
-    "db:backfill-anilist": "tsx scripts/backfill-anilist-titles.ts",
-    "api:postman": "tsx scripts/generate-postman.ts"
+    "db:migrate": "tsx apps/api/scripts/migrate.ts",
+    "db:seed": "tsx apps/api/scripts/seed.ts",
+    "db:backfill-anilist": "tsx apps/api/scripts/backfill-anilist-titles.ts",
+    "api:postman": "tsx apps/api/scripts/generate-postman.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.6",

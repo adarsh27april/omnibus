@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { SourceAdapter } from "@omnibus/adapters";
-import type { SearchQuery, WorkCandidate } from "@omnibus/shared";
+import type { SourceAdapter } from "../../adapters";
+import type { SearchQuery, WorkCandidate } from "../../shared";
 import type { CacheService } from "../cache/cache.service";
 import type { WorksRepository } from "../works/works.repository";
 import { SearchService } from "./search.service";

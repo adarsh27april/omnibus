@@ -1,4 +1,4 @@
-import type { WorkKind } from "@omnibus/shared";
+import type { WorkKind } from "../shared";
 
 /**
  * Normalisation rules from docs/product-specs/05-search-and-sources.md:

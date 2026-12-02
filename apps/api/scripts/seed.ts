@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Client } from "pg";
 
 async function main(): Promise<void> {
@@ -9,7 +10,10 @@ async function main(): Promise<void> {
     throw new Error("DATABASE_URL is not set. Copy .env.example to .env or export it.");
   }
 
-  const sql = await readFile(resolve(process.cwd(), "db/seed-sources.sql"), "utf8");
+  const sql = await readFile(
+    resolve(dirname(fileURLToPath(import.meta.url)), "../db/seed-sources.sql"),
+    "utf8",
+  );
   const client = new Client({ connectionString });
   await client.connect();
 

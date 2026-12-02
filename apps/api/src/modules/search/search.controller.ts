@@ -1,6 +1,6 @@
 import { Controller, Get, Query } from "@nestjs/common";
 import { createZodDto } from "nestjs-zod";
-import { searchQuerySchema, type SearchResponse } from "@omnibus/shared";
+import { searchQuerySchema, type SearchResponse } from "../../shared";
 import { SearchService } from "./search.service";
 
 export class SearchQueryDto extends createZodDto(searchQuerySchema) {}

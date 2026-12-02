@@ -23,7 +23,7 @@ import {
   type Entry,
   type EntryList,
   type User,
-} from "@omnibus/shared";
+} from "../../shared";
 import type { ReplyLike } from "../../common/http.types";
 import { SessionGuard } from "../auth/session.guard";
 import { EntriesService } from "./entries.service";

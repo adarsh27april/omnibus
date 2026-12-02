@@ -73,7 +73,7 @@ describe("AniList mapping", () => {
 describe("AniList search", () => {
   it("asks only for the requested kinds and reports the upstream total", async () => {
     const fetchMock = vi.fn(
-      async () =>
+      async (_input: string | URL | Request, _init?: RequestInit) =>
         new Response(JSON.stringify(fixture), {
           status: 200,
           headers: { "content-type": "application/json" },
@@ -96,7 +96,7 @@ describe("AniList search", () => {
 
   it("queries anime and manga separately when both kinds are requested", async () => {
     const fetchMock = vi.fn(
-      async () =>
+      async (_input: string | URL | Request, _init?: RequestInit) =>
         new Response(JSON.stringify(fixture), {
           status: 200,
           headers: { "content-type": "application/json" },

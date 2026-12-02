@@ -1,5 +1,5 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from "@nestjs/common";
-import type { Problem, ProblemFieldError } from "@omnibus/shared";
+import type { Problem, ProblemFieldError } from "../../shared";
 import type { ReplyLike, RequestLike } from "../http.types";
 
 interface HttpErrorBody {

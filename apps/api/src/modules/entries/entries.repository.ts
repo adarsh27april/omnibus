@@ -7,7 +7,7 @@ import type {
   EntryListQuery,
   EntryUpdate,
   WorkCandidate,
-} from "@omnibus/shared";
+} from "../../shared";
 import { DbService } from "../db/db.service";
 import { toWork, WORK_COLUMNS, type WorkRow } from "../works/works.repository";
 import { decodeCursor, encodeCursor, InvalidCursorError } from "./cursor";

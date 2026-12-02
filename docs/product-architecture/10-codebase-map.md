@@ -19,16 +19,17 @@ flowchart LR
   PX --> API[API server<br/>NestJS on Fastify + TS<br/>apps/api<br/>prefix /api]
   API --> PG[(Postgres 15+<br/>catalog + users + entries + imports)]
   API --> RD[(Redis<br/>cache + rate-limit windows)]
-  API --> ADP[Adapter layer<br/>packages/adapters]
+  API --> ADP[Adapter layer<br/>apps/api/src/adapters]
   ADP --> TMDB[TMDB API]
   ADP --> AL[AniList GraphQL]
   ADP --> OL[Open Library]
   API --> MAIL[Console email transport<br/>6-digit sign-in codes]
-  ETL[Operator scripts<br/>scripts/migrate.ts · seed.ts · backfill-anilist-titles.ts] --> PG
+  ETL[Operator scripts<br/>apps/api/scripts/migrate.ts · seed.ts · backfill-anilist-titles.ts] --> PG
 ```
 
-Everything is TypeScript. `packages/shared` holds Zod schemas and types inferred from them;
-both the API and the web app import from it.
+Everything is TypeScript. `apps/api/src/shared` holds the Zod schemas and the types inferred from
+them; the API validates with them. The web app keeps a type-only copy of the same shapes in
+`apps/web/src/contract.ts`, so it has no runtime dependency on the API package.
 
 ---
 
@@ -64,10 +65,10 @@ flowchart TB
 
 ## 3. Database
 
-Authoritative DDL: `docs/product-specs/db/schema.sql`, applied as `db/migrations/0001_init.sql`
-(in a transaction by `scripts/migrate.ts`). All queries are parameterised (`$1, $2, …`) through
-`DbService`; repositories own SQL, services never do. `updated_at` is app-managed — no triggers
-(deliberate, for a future SQLite port).
+Authoritative DDL: `docs/product-specs/db/schema.sql`, applied as
+`apps/api/db/migrations/0001_init.sql` (in a transaction by `apps/api/scripts/migrate.ts`). All
+queries are parameterised (`$1, $2, …`) through `DbService`; repositories own SQL, services never
+do. `updated_at` is app-managed — no triggers (deliberate, for a future SQLite port).
 
 ### 3.1 Entity–relationship diagram (all tables)
 
@@ -226,7 +227,7 @@ Notes on the diagram:
 | Imports | `imports`, `import_rows` | Import jobs + per-row audit/match confidence |
 | Ops | `schema_migrations` | Applied migration names, checksums, timestamps |
 
-Seed (`db/seed-sources.sql`, idempotent): `sources` = tmdb, anilist, openlibrary, googlebooks
+Seed (`apps/api/db/seed-sources.sql`, idempotent): `sources` = tmdb, anilist, openlibrary, googlebooks
 (disabled); `source_kinds` maps tmdb→movie/series, anilist→anime/manga, openlibrary→book,
 googlebooks→book.
 
@@ -277,9 +278,10 @@ flowchart LR
 
 ## 4. Backend ↔ external APIs
 
-Three adapters in `packages/adapters`, built in `apps/api/src/modules/search/adapters.provider.ts`
-from `ENV` (`TMDB_API_KEY`). `sourcePriority = tmdb → anilist → openlibrary`. No third-party HTTP
-client: every request uses native `fetch` through `packages/adapters/src/http.ts`.
+Three adapters in `apps/api/src/adapters`, built in
+`apps/api/src/modules/search/adapters.provider.ts` from `ENV` (`TMDB_API_KEY`).
+`sourcePriority = tmdb → anilist → openlibrary`. No third-party HTTP client: every request uses
+native `fetch` through `apps/api/src/adapters/http.ts`.
 
 ### 4.1 Source registry (as implemented)
 
@@ -354,7 +356,7 @@ sequenceDiagram
 
 ### 4.4 Normalisation to `WorkCandidate`
 
-All three mappers return the shared strict `WorkCandidate` schema (`packages/shared/src/work.ts`).
+All three mappers return the shared strict `WorkCandidate` schema (`apps/api/src/shared/work.ts`).
 Shared helpers in `normalise.ts`: `clean` (collapse whitespace), `cleanArray` (dedupe, drop empty),
 `cleanCountries` (lower-case), `toYear`/`yearFromDate` (1800–2200), `rating10` (normalise to 0–10,
 1 dp), `positiveInt`, `safeUrl` (http/https only), `stripHtml` (strip tags, decode entities).

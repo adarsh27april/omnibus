@@ -92,7 +92,7 @@ Headers on 429: `Retry-After`, `X-RateLimit-Limit`, `X-RateLimit-Remaining`,
 
 ## Validation
 
-All input is validated with Zod schemas in `packages/shared`. Rules that matter:
+All input is validated with Zod schemas in `apps/api/src/shared`. Rules that matter:
 
 - `email`: valid format, max 320 chars, lowercased before storage.
 - `code`: exactly six digits.

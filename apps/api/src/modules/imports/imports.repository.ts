@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import type { Import, ImportDetail, ImportRow } from "@omnibus/shared";
+import type { Import, ImportDetail, ImportRow } from "../../shared";
 import { DbService } from "../db/db.service";
 
 interface ImportRowRecord {

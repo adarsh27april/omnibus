@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { User } from "@omnibus/shared";
+import type { User } from "../src/shared";
 import type { ActiveCode, AuthRepository, ResolvedSession } from "../src/modules/auth/auth.repository";
 import type { RateLimitResult } from "../src/modules/auth/rate-limit.service";
 

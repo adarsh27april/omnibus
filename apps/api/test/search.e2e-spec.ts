@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Test } from "@nestjs/testing";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
-import type { SourceAdapter } from "@omnibus/adapters";
-import type { Work } from "@omnibus/shared";
+import type { SourceAdapter } from "../src/adapters";
+import type { Work } from "../src/shared";
 import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/app.config";
 import { ADAPTERS } from "../src/modules/search/adapters.provider";

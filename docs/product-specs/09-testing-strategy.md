@@ -63,8 +63,8 @@ Email is stubbed in E2E via a test inbox endpoint or a captured outbox; never se
 
 ## Fixtures and data
 
-- Golden adapter fixtures live in `packages/adapters/fixtures/`.
-- Import fixtures are trimmed real exports (no personal data) in `packages/import/fixtures/`.
+- Golden adapter fixtures live in `apps/api/src/adapters/fixtures/`.
+- Import fixtures are trimmed real exports (no personal data) in `apps/worker/fixtures/`.
 - Seed data for local dev: 20 works across all five kinds, 3 users, mixed statuses.
 - Never use production data in tests. Anonymise any staging copy.
 

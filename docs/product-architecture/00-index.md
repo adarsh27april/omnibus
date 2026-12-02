@@ -48,13 +48,11 @@ flowchart TB
     SVC[Services<br/>auth · search · entries · works]
     REPO[Repositories]
     AD[Adapters]
+    SCH[Zod schemas + types<br/>src/shared]
     H --> MW --> SVC
     SVC --> REPO
     SVC --> AD
-  end
-
-  subgraph shared[packages/shared]
-    SCH[Zod schemas + shared types]
+    SCH -. DTOs .- SVC
   end
 
   subgraph data[Data]
@@ -65,8 +63,7 @@ flowchart TB
   Q -->|HTTP| H
   REPO --> DB
   AD --> CACHE
-  SCH -. shared .- web
-  SCH -. shared .- api
+  SCH -. type-only mirror in src/contract.ts .- web
 ```
 
 ## Low-level architecture — request lifecycle

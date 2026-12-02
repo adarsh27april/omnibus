@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import type { User } from "@omnibus/shared";
+import type { User } from "../../shared";
 import { DbService } from "../db/db.service";
 
 export interface ActiveCode {

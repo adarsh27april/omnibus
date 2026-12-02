@@ -46,14 +46,18 @@ This is general practice, not legal advice.
 ## Agreed folder layout
 
 - apps/web: Vite + React frontend.
-- apps/api: Node + NestJS backend.
-- packages/shared: zod schemas, constants and TypeScript types.
-- db: migrations and seeds.
-- scripts: Node ETL, import and maintenance jobs.
+- apps/api: Node + NestJS backend. It also owns everything the backend needs:
+  - apps/api/src/shared: Zod schemas, constants and the types inferred from them.
+  - apps/api/src/adapters: TMDB, AniList and Open Library adapters.
+  - apps/api/db: migrations and seeds.
+  - apps/api/scripts: operator CLIs (migrate, seed, Postman generation, backfills).
 - docs: product-plan and product-architecture.
 - infra: docker-compose for local Postgres and Redis.
 - root files: package.json with workspaces, README, .env.example, and a LICENSE for the new code if
   one is chosen.
+
+The web app has no shared package: it keeps a type-only copy of the API shapes in
+`apps/web/src/contract.ts` and talks to the API over HTTP only.
 
 ## Attribution checklist
 

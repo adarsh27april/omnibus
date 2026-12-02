@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
-import type { Entry, EntryListQuery, EntryCreate, EntryUpdate } from "@omnibus/shared";
+import type { Entry, EntryListQuery, EntryCreate, EntryUpdate } from "../../shared";
 import { EntriesRepository } from "./entries.repository";
 
 @Injectable()

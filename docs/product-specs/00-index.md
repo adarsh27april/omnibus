@@ -15,7 +15,7 @@ If the plan answers *why* and the architecture answers *roughly how*, these spec
 | 01 | System and deployment | Runtime topology, environments, config, CI/CD, backups |
 | 02 | Database schema | Tables, columns, constraints, indexes, portability |
 | — | `db/schema.sql` | Executable Postgres DDL (authoritative) |
-| — | `db/seed-sources.sql` | Source registry seed data |
+| — | `apps/api/db/seed-sources.sql` | Source registry seed data |
 | 03 | API contract | Conventions, errors, pagination, idempotency |
 | — | `openapi.yaml` | Machine-readable OpenAPI 3.0 contract |
 | 04 | Auth spec | Passwordless email flow, codes, sessions, abuse limits |
@@ -86,14 +86,15 @@ Part 0 (docs) frozen; Part 1 (M1 skeleton) verified locally on 2026-11-25.
 |---|---|---|
 | Docs pack | frozen | plan, architecture, specs, SQL, OpenAPI |
 | Monorepo | done | pnpm workspaces, strict TS, `pnpm build` |
-| Shared schemas | done | `packages/shared`, 17 unit tests |
+| Shared schemas | done | `apps/api/src/shared`, 17 unit tests |
 | API skeleton | done | NestJS on Fastify, `GET /api/health` |
 | Error model | done | problem+json filter, 404 e2e test |
 | Database | done | 13 tables, idempotent migrate + seed |
-| CI | added | `.github/workflows/ci.yml`; first run on push |
-| Web app, adapters, auth, entries | not started | next milestones |
+| CI | active | `.github/workflows/ci.yml` |
+| Web app, adapters, auth, entries | done (M2–M5) | search, passwordless auth, entries CRUD, Vite UI |
+| Imports | partial (M6) | job records only; no worker yet |
 
-Verified locally: `pnpm build`, `pnpm typecheck`, `pnpm test` (19 tests), `pnpm db:migrate` twice,
+Verified locally: `pnpm build`, `pnpm typecheck`, `pnpm test` (74 tests), `pnpm db:migrate` twice,
 `pnpm db:seed`, and `GET /api/health` returning
 `{"status":"ok","version":"0.1.0","checks":{"database":"ok"}}`.
 
@@ -102,7 +103,8 @@ Verified locally: `pnpm build`, `pnpm typecheck`, `pnpm test` (19 tests), `pnpm 
 A feature may start only when all of these are true:
 
 - Its endpoint exists in `openapi.yaml` and validates.
-- Its tables and indexes exist in `docs/product-specs/db/schema.sql` and in a `db/migrations` file.
+- Its tables and indexes exist in `docs/product-specs/db/schema.sql` and in a
+  `apps/api/db/migrations` file.
 - Its states and failure modes are listed in the relevant spec.
 - Its acceptance tests are written in `docs/product-specs/09-testing-strategy.md` terms.
 - Its analytics events, if any, are in `docs/product-specs/10-analytics-events.md`.

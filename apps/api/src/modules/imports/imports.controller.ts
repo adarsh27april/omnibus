@@ -17,7 +17,7 @@ import {
   type Import,
   type ImportDetail,
   type User,
-} from "@omnibus/shared";
+} from "../../shared";
 import { SessionGuard } from "../auth/session.guard";
 import { ImportsService } from "./imports.service";
 

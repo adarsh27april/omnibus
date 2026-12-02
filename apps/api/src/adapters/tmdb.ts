@@ -1,4 +1,4 @@
-import type { WorkCandidate, WorkKind } from "@omnibus/shared";
+import type { WorkCandidate, WorkKind } from "../shared";
 import { failureFrom, getJson } from "./http";
 import {
   clean,

@@ -42,7 +42,7 @@ function displayTitle(media: Media): string | null {
   const english = clean(media.title?.english);
   const romaji = clean(media.title?.romaji);
   const native = clean(media.title?.native);
-  // Mirrors mapAniListMedia in packages/adapters/src/anilist.ts.
+  // Mirrors mapAniListMedia in apps/api/src/adapters/anilist.ts.
   if (english && romaji && english.toLowerCase() === romaji.toLowerCase()) return romaji;
   return english ?? romaji ?? native;
 }

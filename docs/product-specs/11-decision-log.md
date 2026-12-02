@@ -199,6 +199,9 @@ license is assumed from the parent.
 **Decision:** `apps/web`, `apps/api`, `apps/worker`, `packages/shared`, `packages/adapters`,
 `packages/import`, `db/`, `scripts/`, `docs/`, `infra/`.
 
+**Superseded in part by ADR-027:** the `packages/*`, `db/` and `scripts/` entries no longer exist as
+separate top-level folders; their code now lives under `apps/api`.
+
 **Consequences:** Shared types and validation in one place. Requires workspace tooling and a
 consistent build pipeline.
 
@@ -333,7 +336,7 @@ benefits from enforced structure, dependency injection and one place for cross-c
 adapter, so the runtime properties chosen in ADR-003 are preserved.
 
 **Decision:** Build `apps/api` with NestJS using `@nestjs/platform-fastify`. Use `nestjs-zod` so the
-Zod schemas in `packages/shared` are the DTOs and the OpenAPI metadata source. Organise by feature
+Zod schemas in `apps/api/src/shared` are the DTOs and the OpenAPI metadata source. Organise by feature
 module; keep behaviour in services and SQL in repositories.
 
 **Consequences:**
@@ -386,6 +389,39 @@ URIs and the email sender use `omnibus.app` as a placeholder until the domain ha
 
 **Reversal trigger:** A trademark conflict, or failing to secure a domain at launch. Renaming stays
 mechanical while nothing is published.
+
+---
+
+## ADR-027 · Two apps, no shared workspace packages
+
+**Status:** accepted (supersedes the `packages/*`, `db/` and `scripts/` parts of ADR-014;
+reversible)
+
+**Context:** The rewrite started with `packages/shared` (Zod schemas) and `packages/adapters`
+(TMDB / AniList / Open Library) so that both apps could import them. In practice only the API uses
+the adapters and the schemas; the web app needs nothing but the JSON shapes. The extra packages
+bought no runtime benefit and cost pre-build steps (`predev`, `prebuild`, `pretest`), workspace
+links and two more tsconfigs.
+
+**Decision:** Keep exactly two applications — `apps/api` (backend) and `apps/web` (frontend) — and
+put everything the backend needs inside `apps/api`:
+
+- `apps/api/src/shared` — Zod schemas and the types inferred from them;
+- `apps/api/src/adapters` — source adapters;
+- `apps/api/db` — migrations and seed;
+- `apps/api/scripts` — operator CLIs.
+
+The web app keeps a type-only mirror of the HTTP shapes in `apps/web/src/contract.ts` and never
+imports API code. `openapi.yaml` stays the authoritative contract; the API's Zod schemas are its
+runtime implementation.
+
+**Consequences:**
+
+- No pre-build steps: `nest build` and `vite build` are independent.
+- The contract shapes exist twice (Zod in the API, plain types in the web app). They must change
+  together; the web copy is small and type-only.
+- No new `packages/*` unless a real second consumer appears. The planned worker is `apps/worker`
+  and reuses the API's schemas rather than a shared package.
 
 ---
 

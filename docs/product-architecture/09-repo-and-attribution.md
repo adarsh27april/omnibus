@@ -9,7 +9,7 @@ friend's repo, has explicit written permission from the owner, and credits the o
 flowchart LR
   F[Friend's repo<br/>origin] -->|fork| M[My fork<br/>omnibus]
   M -->|tag v1-original| T[Starting point]
-  M -->|rewrite| N[apps/web · apps/api<br/>packages · db · scripts]
+  M -->|rewrite| N[apps/web · apps/api<br/>docs · design · infra]
   M -. forked-from link .-> F
 ```
 
@@ -28,7 +28,7 @@ sequenceDiagram
   GH-->>Me: fork (visibility follows parent)
   Me->>GH: rename fork
   Me->>GH: tag v1-original
-  Me->>Me: rewrite in apps/ and packages/
+  Me->>Me: rewrite in apps/
   Me->>GH: push rewrite
 ```
 
@@ -37,16 +37,15 @@ sequenceDiagram
 ```mermaid
 flowchart TB
   ROOT[omnibus/] --> APPS[apps/]
-  ROOT --> PKG[packages/shared/]
-  ROOT --> DB[db/]
-  ROOT --> SCR[scripts/]
   ROOT --> DOCS[docs/]
   ROOT --> INFRA[infra/]
   ROOT --> ROOTF["package.json · README · .env.example · optional LICENSE"]
   APPS --> WEB["web/ — Vite + React"]
   APPS --> API["api/ — Node + NestJS"]
-  DB --> MIG[migrations/]
-  DB --> SEED[seeds/]
+  API --> SH["src/shared — Zod schemas + types"]
+  API --> AD["src/adapters — TMDB · AniList · Open Library"]
+  API --> DB["db/ — migrations + seed"]
+  API --> SCR["scripts/ — operator CLIs"]
   DOCS --> PP[product-plan/]
   DOCS --> PA[product-architecture/]
 ```

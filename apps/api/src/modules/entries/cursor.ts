@@ -1,4 +1,4 @@
-import type { EntrySort } from "@omnibus/shared";
+import type { EntrySort } from "../../shared";
 
 export class InvalidCursorError extends Error {
   constructor() {

@@ -9,13 +9,15 @@
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
 const converter = require("openapi-to-postmanv2");
 
-const root = process.cwd();
-const specPath = resolve(root, "docs/product-specs/openapi.yaml");
-const outPath = resolve(root, "docs/api/omnibus.postman_collection.json");
+// Resolve from the script so the generator works regardless of the shell's cwd.
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const specPath = resolve(repoRoot, "docs/product-specs/openapi.yaml");
+const outPath = resolve(repoRoot, "docs/api/omnibus.postman_collection.json");
 
 const spec = readFileSync(specPath, "utf8");
 

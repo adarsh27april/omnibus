@@ -1,5 +1,5 @@
 import { Controller, Get, NotFoundException, Param } from "@nestjs/common";
-import type { Work } from "@omnibus/shared";
+import type { Work } from "../../shared";
 import { WorksService } from "./works.service";
 
 @Controller("works")

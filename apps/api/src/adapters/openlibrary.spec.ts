@@ -39,7 +39,7 @@ describe("Open Library mapping", () => {
 describe("Open Library search", () => {
   it("sends query, page and limit and reports numFound", async () => {
     const fetchMock = vi.fn(
-      async () =>
+      async (_input: string | URL | Request, _init?: RequestInit) =>
         new Response(JSON.stringify(fixture), {
           status: 200,
           headers: { "content-type": "application/json" },

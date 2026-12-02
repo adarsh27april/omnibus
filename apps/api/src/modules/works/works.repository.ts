@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import type { Work, WorkKind } from "@omnibus/shared";
+import type { Work, WorkKind } from "../../shared";
 import { DbService } from "../db/db.service";
 
 export interface WorkRow {

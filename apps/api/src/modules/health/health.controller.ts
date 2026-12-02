@@ -1,5 +1,5 @@
 import { Controller, Get, Res } from "@nestjs/common";
-import type { Health } from "@omnibus/shared";
+import type { Health } from "../../shared";
 import type { ReplyLike } from "../../common/http.types";
 import { HealthService } from "./health.service";
 

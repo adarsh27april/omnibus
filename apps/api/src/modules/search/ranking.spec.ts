@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { WorkCandidate } from "@omnibus/shared";
+import type { WorkCandidate } from "../../shared";
 import { applyFilters, dedupeCandidates, rankCandidates } from "./ranking";
 
 function candidate(overrides: Partial<WorkCandidate> & Pick<WorkCandidate, "title">): WorkCandidate {

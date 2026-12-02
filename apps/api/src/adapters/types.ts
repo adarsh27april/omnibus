@@ -1,4 +1,4 @@
-import type { WorkCandidate, WorkKind } from "@omnibus/shared";
+import type { WorkCandidate, WorkKind } from "../shared";
 
 /**
  * Contract shared by every source. Mirrors docs/product-specs/05-search-and-sources.md.

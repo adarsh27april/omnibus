@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { EntryStatus, SearchResponse, WorkCandidate } from '@omnibus/shared'
+import type { EntryStatus, SearchResponse, WorkCandidate } from './contract'
 
 type AddState = 'adding' | 'added' | string
 

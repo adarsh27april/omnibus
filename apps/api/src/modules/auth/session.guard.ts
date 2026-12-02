@@ -1,5 +1,5 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from "@nestjs/common";
-import type { User } from "@omnibus/shared";
+import type { User } from "../../shared";
 import type { RequestLike } from "../../common/http.types";
 import { AuthService } from "./auth.service";
 

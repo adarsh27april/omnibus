@@ -16,7 +16,7 @@ import {
   type AuthResult,
   type EmailRequestResult,
   type User,
-} from "@omnibus/shared";
+} from "../../shared";
 import type { ReplyLike, RequestLike } from "../../common/http.types";
 import { ENV, type Env } from "../../config/env";
 import { AuthService } from "./auth.service";

@@ -112,10 +112,10 @@ config loader.
 Rules:
 
 - Controllers do HTTP only; services hold behaviour; repositories hold SQL.
-- Zod schemas from `packages/shared` are the DTOs. Do not add a second validation library.
+- Zod schemas from `apps/api/src/shared` are the DTOs. Do not add a second validation library.
 - The route surface must match `openapi.yaml`. Use `@nestjs/swagger` + `nestjs-zod` to emit a spec
   and diff it in CI; the committed `openapi.yaml` stays authoritative.
-- The worker stays a plain Node process and shares packages/services; it does not need NestJS.
+- The worker stays a plain Node process and shares the API's schemas/services; it does not need NestJS.
 - `main.ts` enables the Fastify adapter, cookie handling, secure headers and request ids, and does
   not enable CORS (the deployment is same-origin).
 - Decorators require `experimentalDecorators` and `emitDecoratorMetadata`; import `reflect-metadata`

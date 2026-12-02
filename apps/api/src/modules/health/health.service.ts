@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import type { Health } from "@omnibus/shared";
+import type { Health } from "../../shared";
 import { CacheService } from "../cache/cache.service";
 import { DbService } from "../db/db.service";
 

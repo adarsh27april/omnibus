@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import type { Import, ImportCreate, ImportDetail } from "@omnibus/shared";
+import type { Import, ImportCreate, ImportDetail } from "../../shared";
 import { ImportsRepository } from "./imports.repository";
 
 @Injectable()

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { User } from '@omnibus/shared'
+import type { User } from './contract'
 
 type AuthContextValue = {
   user: User | null

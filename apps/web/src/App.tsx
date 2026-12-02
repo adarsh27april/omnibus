@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ENTRY_STATUSES } from '@omnibus/shared'
-import type { Entry, EntryStatus } from '@omnibus/shared'
+import { ENTRY_STATUSES, type Entry, type EntryStatus } from './contract'
 import { useAuth } from './auth'
 import { Search } from './Search.tsx'
 import { SignIn } from './SignIn.tsx'
