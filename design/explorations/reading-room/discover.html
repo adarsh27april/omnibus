@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discover — Omnibus / Reading Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="list.html" aria-label="Omnibus home">
+      <span class="mark">Omnibus</span>
+      <span class="sub">A private catalogue</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="list.html">My list</a>
+      <a href="discover.html" aria-current="page">Discover</a>
+      <a href="#">Wrapped</a>
+    </nav>
+    <div class="header-actions">
+      <a class="icon-btn" href="discover.html">Search</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme">Dark</button>
+      <span class="avatar" aria-hidden="true">A</span>
+      <button class="icon-btn" type="button">Sign out</button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div class="discover-head">
+    <p class="eyebrow">Discover</p>
+    <h1>Find something worth keeping.</h1>
+    <p class="lede">Search films, series, anime, manga and books. Nothing is merged silently: every result keeps its source.</p>
+    <form class="searchbar" role="search" onsubmit="return false">
+      <label class="sr-only" for="q">Search titles</label>
+      <input id="q" type="search" value="demon slayer" placeholder="Search movies, anime, books…">
+      <button type="submit">Search</button>
+    </form>
+    <div class="search-meta">
+      <p class="result-count"><strong>7 results</strong> in 1.4 s · <span style="color:var(--gold)">partial</span></p>
+      <p class="source-line" aria-label="Source status">
+        <span><i class="pip"></i> TMDB ok</span>
+        <span><i class="pip"></i> AniList ok</span>
+        <span><i class="pip warn"></i> Open Library timed out</span>
+      </p>
+    </div>
+  </div>
+
+  <div class="notice" role="status">
+    <p><strong>Some sources didn’t respond.</strong> Open Library timed out after 2 s, so book results may be incomplete.</p>
+    <button type="button">Retry source</button>
+  </div>
+
+  <div class="chips" aria-label="Filter results">
+    <button class="chip" type="button" aria-pressed="true">All kinds <span aria-hidden="true">7</span></button>
+    <button class="chip" type="button" aria-pressed="false">Anime 6</button>
+    <button class="chip" type="button" aria-pressed="false">Manga 1</button>
+    <button class="chip" type="button" aria-pressed="false">Books 0</button>
+    <span class="select-wrap" style="margin-left:auto">
+      <label class="sr-only" for="source-filter">Filter by source</label>
+      <select id="source-filter"><option>All sources</option><option>TMDB</option><option>AniList</option><option>Open Library</option></select>
+    </span>
+  </div>
+
+  <section class="results" aria-label="Search results">
+    <article class="result">
+      <div class="result-cover"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx101922-WBsBl0ClmgYL.jpg" alt=""></div>
+      <div>
+        <h3>Demon Slayer: Kimetsu no Yaiba</h3>
+        <p class="result-meta">2019 <span class="dot-sep">Anime</span> <span class="dot-sep">Japan</span> <span class="dot-sep">26 episodes</span> <span class="source">AniList</span></p>
+        <p class="overview">Tanjiro Kamado’s family is slaughtered by demons and his sister Nezuko is turned into one. He joins the Demon Slayer Corps to find a cure, and to avenge what he lost.</p>
+      </div>
+      <div class="result-side">
+        <p class="ext"><strong>8.2</strong><span>AniList score</span></p>
+        <button class="add" type="button" data-state="added">✓ Added</button>
+        <p class="add-note">Planned</p>
+      </div>
+    </article>
+
+    <article class="result">
+      <div class="result-cover"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx129874-g6ZKXB94Hui1.jpg" alt=""></div>
+      <div>
+        <h3>Demon Slayer: Mugen Train Arc</h3>
+        <p class="result-meta">2021 <span class="dot-sep">Anime</span> <span class="dot-sep">Japan</span> <span class="dot-sep">7 episodes</span> <span class="source">AniList</span></p>
+        <p class="overview">Tanjiro and the Hashira board the Mugen Train to investigate a string of disappearances, where a demon has put every passenger into a deep sleep.</p>
+      </div>
+      <div class="result-side">
+        <p class="ext"><strong>8.2</strong><span>AniList score</span></p>
+        <button class="add" type="button">+ Add</button>
+        <p class="add-note">Adds as Planned</p>
+      </div>
+    </article>
+
+    <article class="result">
+      <div class="result-cover"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx112151-1qlQwPB1RrJe.png" alt=""></div>
+      <div>
+        <h3>Demon Slayer: The Movie — Mugen Train</h3>
+        <p class="result-meta">2020 <span class="dot-sep">Anime film</span> <span class="dot-sep">Japan</span> <span class="dot-sep">117 min</span> <span class="source">AniList</span></p>
+        <p class="overview">Flame Hashira Kyojuro Rengoku leads Tanjiro, Zenitsu and Inosuke aboard the Mugen Train, where forty passengers have vanished without a trace.</p>
+      </div>
+      <div class="result-side">
+        <p class="ext"><strong>8.4</strong><span>AniList score</span></p>
+        <button class="add" type="button" data-state="adding" disabled>Adding…</button>
+        <p class="add-note">Adds as Planned</p>
+      </div>
+    </article>
+
+    <article class="result">
+      <div class="result-cover"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx142329-kET1PIXJv2eW.jpg" alt=""></div>
+      <div>
+        <h3>Demon Slayer: Entertainment District Arc</h3>
+        <p class="result-meta">2021 <span class="dot-sep">Anime</span> <span class="dot-sep">Japan</span> <span class="dot-sep">11 episodes</span> <span class="source">AniList</span></p>
+        <p class="overview">Tanjiro, Zenitsu and Inosuke join Tengen Uzui in the Entertainment District to hunt a demon hiding among the district’s courtesans.</p>
+      </div>
+      <div class="result-side">
+        <p class="ext"><strong>8.5</strong><span>AniList score</span></p>
+        <button class="add" type="button">+ Add</button>
+        <p class="add-note">Adds as Planned</p>
+      </div>
+    </article>
+
+    <article class="result">
+      <div class="result-cover"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx145139-rRimpHGWLhym.png" alt=""></div>
+      <div>
+        <h3>Demon Slayer: Swordsmith Village Arc</h3>
+        <p class="result-meta">2023 <span class="dot-sep">Anime</span> <span class="dot-sep">Japan</span> <span class="dot-sep">11 episodes</span> <span class="source">AniList</span></p>
+        <p class="overview">The Swordsmith Village holds the key to Nezuko’s recovery, but two Upper Rank demons arrive before the new swords are finished.</p>
+      </div>
+      <div class="result-side">
+        <p class="ext"><strong>8.0</strong><span>AniList score</span></p>
+        <button class="add" type="button">+ Add</button>
+        <p class="add-note">Adds as Planned</p>
+      </div>
+    </article>
+
+    <article class="result">
+      <div class="result-cover"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx166240-PBV7zukIHW7V.png" alt=""></div>
+      <div>
+        <h3>Demon Slayer: Hashira Training Arc</h3>
+        <p class="result-meta">2024 <span class="dot-sep">Anime</span> <span class="dot-sep">Japan</span> <span class="dot-sep">8 episodes</span> <span class="source">AniList</span></p>
+        <p class="overview">The Hashira gather to train the Corps for the coming battle against Muzan Kibutsuji, while Tanjiro works to reach the level of the pillars.</p>
+      </div>
+      <div class="result-side">
+        <p class="ext"><strong>7.9</strong><span>AniList score</span></p>
+        <button class="add" type="button">+ Add</button>
+        <p class="add-note">Adds as Planned</p>
+      </div>
+    </article>
+
+    <article class="result">
+      <div class="result-cover"><img src="https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx136382-MbpgvJ8eBy4d.jpg" alt=""></div>
+      <div>
+        <h3>Demon Slayer: Kimetsu Academy</h3>
+        <p class="result-meta">2021 <span class="dot-sep">Manga</span> <span class="dot-sep">Japan</span> <span class="source">AniList</span></p>
+        <p class="overview">A comedic spin-off that puts the Demon Slayer cast in high school, where Zenitsu is late, Inosuke fails maths and Rengoku’s pizza is forbidden.</p>
+      </div>
+      <div class="result-side">
+        <p class="ext"><strong>7.3</strong><span>AniList score</span></p>
+        <button class="add" type="button">+ Add</button>
+        <p class="add-note">Adds as Planned</p>
+      </div>
+    </article>
+  </section>
+
+  <section class="states" aria-labelledby="states-label">
+    <h2 id="states-label">State samples</h2>
+    <p>The partial-source case above is the one the current API produces most often. These are the rest.</p>
+    <div class="state-grid">
+      <div class="state">
+        <p class="state-tag">Loading</p>
+        <div class="skeleton-row" aria-label="Loading search results">
+          <span class="sk sk-cover"></span>
+          <span class="sk-lines"><span class="sk sk-line"></span><span class="sk sk-line short"></span><span class="sk sk-line"></span></span>
+        </div>
+        <p style="margin-top:12px">Searching TMDB, AniList and Open Library…</p>
+      </div>
+      <div class="state">
+        <p class="state-tag">No matches</p>
+        <h3>No matches for “demon slayr”.</h3>
+        <p>Try a shorter title or remove a filter.</p>
+        <button class="btn" type="button">Clear filters</button>
+      </div>
+      <div class="state">
+        <p class="state-tag">All sources failed</p>
+        <h3>We couldn’t reach any source.</h3>
+        <p>Check your connection, then try again.</p>
+        <button class="btn primary" type="button">Retry search</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Data from TMDB, AniList and Open Library. Posters remain the property of their owners.</p>
+    <nav aria-label="Footer">
+      <a href="#">TMDB</a><a href="#">AniList</a><a href="#">Open Library</a><a href="#">Privacy</a><a href="#">Terms</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var dark = root.getAttribute('data-theme') === 'dark';
+        if (dark) { root.removeAttribute('data-theme'); } else { root.setAttribute('data-theme', 'dark'); }
+        btn.setAttribute('aria-pressed', String(!dark));
+        btn.textContent = dark ? 'Dark' : 'Light';
+        btn.setAttribute('aria-label', dark ? 'Switch to dark theme' : 'Switch to light theme');
+      });
+    });
+  })();
+</script>
+</body>
+</html>

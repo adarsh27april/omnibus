@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Discover — Omnibus / Shelf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="shell">
+  <aside class="sidebar" aria-label="Library">
+    <a class="brand" href="list.html" aria-label="Omnibus home"><span class="logo" aria-hidden="true">o</span><span class="name">omnibus</span></a>
+
+    <div class="side-group side-group--primary">
+      <h2>Browse</h2>
+      <a class="side-link" href="list.html">My list</a>
+      <a class="side-link" href="discover.html" aria-current="page">Discover</a>
+      <a class="side-link" href="#">Wrapped</a>
+    </div>
+
+    <div class="side-group side-group--status">
+      <h2>Status</h2>
+      <a class="side-link" href="#"><span class="dot dot--planned"></span>Planned<span class="count">3</span></a>
+      <a class="side-link" href="#"><span class="dot dot--watching"></span>Watching<span class="count">2</span></a>
+      <a class="side-link" href="#"><span class="dot dot--reading"></span>Reading<span class="count">2</span></a>
+      <a class="side-link" href="#"><span class="dot dot--completed"></span>Completed<span class="count">4</span></a>
+      <a class="side-link" href="#"><span class="dot dot--on_hold"></span>On hold<span class="count">1</span></a>
+      <a class="side-link" href="#"><span class="dot dot--dropped"></span>Dropped<span class="count">1</span></a>
+    </div>
+
+    <div class="side-group side-group--tools">
+      <h2>Tools</h2>
+      <a class="side-link" href="#">Import a list</a>
+    </div>
+
+    <div class="side-foot">
+      <button class="theme-btn" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme">Night edition</button>
+      <div class="side-user">
+        <span class="avatar" aria-hidden="true">AD</span>
+        <span class="email">browser-audit@example.com</span>
+        <button type="button">Sign out</button>
+      </div>
+    </div>
+  </aside>
+
+  <main id="main" class="main">
+    <div class="topline">
+      <p class="date">Friday, 4 December</p>
+      <form class="quick-search" role="search" onsubmit="return false">
+        <label class="sr-only" for="quick-q">Search titles</label>
+        <input id="quick-q" type="search" value="demon slayer">
+        <span class="slash" aria-hidden="true">/</span>
+      </form>
+      <span class="top-avatar" aria-hidden="true">AD</span>
+    </div>
+
+    <section class="discover-hero" aria-labelledby="discover-title">
+      <p class="eyebrow">Discover</p>
+      <h1 id="discover-title">What’s next?</h1>
+      <p class="sub">Search every medium at once. Keep the source visible, add in one tap, decide later.</p>
+      <form class="searchbar" role="search" onsubmit="return false">
+        <label class="sr-only" for="q">Search titles</label>
+        <input id="q" type="search" value="demon slayer" placeholder="Search films, series, anime, manga, books…">
+        <button type="submit">Search</button>
+      </form>
+      <div class="chips" role="group" aria-label="Filter by kind">
+        <button class="chip" type="button" aria-pressed="true">All <span class="n">7</span></button>
+        <button class="chip" type="button" aria-pressed="false">Film <span class="n">0</span></button>
+        <button class="chip" type="button" aria-pressed="false">Series <span class="n">0</span></button>
+        <button class="chip" type="button" aria-pressed="false">Anime <span class="n">6</span></button>
+        <button class="chip" type="button" aria-pressed="false">Book <span class="n">0</span></button>
+        <button class="chip" type="button" aria-pressed="false">Manga <span class="n">1</span></button>
+      </div>
+    </section>
+
+    <div class="meta-row">
+      <p><strong>7 results</strong> in 1.4 s · partial results</p>
+      <p class="source-status" aria-label="Source status"><span><i class="pip"></i>TMDB ok</span><span><i class="pip"></i>AniList ok</span><span><i class="pip warn"></i>Open Library timed out</span></p>
+    </div>
+
+    <div class="notice" role="status">
+      <span><strong>Open Library</strong> timed out after 2 s. Book results may be incomplete.</span>
+      <button type="button">Retry source</button>
+    </div>
+
+    <section class="result-grid" aria-label="Search results">
+      <article class="res">
+        <div class="res-cover"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx101922-WBsBl0ClmgYL.jpg" alt=""></div>
+        <div class="res-body">
+          <h3>Demon Slayer: Kimetsu no Yaiba</h3>
+          <p class="r-meta">2019 <span class="sep"></span>Anime <span class="sep"></span>Japan <span class="sep"></span>26 episodes <span class="sep"></span>AniList</p>
+          <p class="overview">Tanjiro Kamado’s family is slaughtered by demons and his sister Nezuko is turned into one. He joins the Demon Slayer Corps to find a cure.</p>
+          <div class="res-foot"><p class="score">8.2<small>AniList score</small></p><button class="add" type="button" data-state="added">✓ Added</button></div>
+        </div>
+      </article>
+
+      <article class="res">
+        <div class="res-cover"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx129874-g6ZKXB94Hui1.jpg" alt=""></div>
+        <div class="res-body">
+          <h3>Demon Slayer: Mugen Train Arc</h3>
+          <p class="r-meta">2021 <span class="sep"></span>Anime <span class="sep"></span>Japan <span class="sep"></span>7 episodes <span class="sep"></span>AniList</p>
+          <p class="overview">Tanjiro and the Hashira board the Mugen Train to investigate a string of disappearances, where a demon has put every passenger to sleep.</p>
+          <div class="res-foot"><p class="score">8.2<small>AniList score</small></p><button class="add" type="button">+ Add</button></div>
+        </div>
+      </article>
+
+      <article class="res">
+        <div class="res-cover"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx112151-1qlQwPB1RrJe.png" alt=""></div>
+        <div class="res-body">
+          <h3>Demon Slayer: The Movie — Mugen Train</h3>
+          <p class="r-meta">2020 <span class="sep"></span>Anime film <span class="sep"></span>Japan <span class="sep"></span>117 min <span class="sep"></span>AniList</p>
+          <p class="overview">Flame Hashira Kyojuro Rengoku leads Tanjiro, Zenitsu and Inosuke aboard the Mugen Train, where forty passengers have vanished.</p>
+          <div class="res-foot"><p class="score">8.4<small>AniList score</small></p><button class="add" type="button" data-state="adding" disabled>Adding…</button></div>
+        </div>
+      </article>
+
+      <article class="res">
+        <div class="res-cover"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx142329-kET1PIXJv2eW.jpg" alt=""></div>
+        <div class="res-body">
+          <h3>Demon Slayer: Entertainment District Arc</h3>
+          <p class="r-meta">2021 <span class="sep"></span>Anime <span class="sep"></span>Japan <span class="sep"></span>11 episodes <span class="sep"></span>AniList</p>
+          <p class="overview">Tanjiro, Zenitsu and Inosuke join Tengen Uzui in the Entertainment District to hunt a demon hiding among the courtesans.</p>
+          <div class="res-foot"><p class="score">8.5<small>AniList score</small></p><button class="add" type="button">+ Add</button></div>
+        </div>
+      </article>
+
+      <article class="res">
+        <div class="res-cover"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx145139-rRimpHGWLhym.png" alt=""></div>
+        <div class="res-body">
+          <h3>Demon Slayer: Swordsmith Village Arc</h3>
+          <p class="r-meta">2023 <span class="sep"></span>Anime <span class="sep"></span>Japan <span class="sep"></span>11 episodes <span class="sep"></span>AniList</p>
+          <p class="overview">The Swordsmith Village holds the key to Nezuko’s recovery, but two Upper Rank demons arrive before the new swords are finished.</p>
+          <div class="res-foot"><p class="score">8.0<small>AniList score</small></p><button class="add" type="button">+ Add</button></div>
+        </div>
+      </article>
+
+      <article class="res">
+        <div class="res-cover"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx166240-PBV7zukIHW7V.png" alt=""></div>
+        <div class="res-body">
+          <h3>Demon Slayer: Hashira Training Arc</h3>
+          <p class="r-meta">2024 <span class="sep"></span>Anime <span class="sep"></span>Japan <span class="sep"></span>8 episodes <span class="sep"></span>AniList</p>
+          <p class="overview">The Hashira gather to train the Corps for the coming battle against Muzan Kibutsuji, while Tanjiro works to reach the level of the pillars.</p>
+          <div class="res-foot"><p class="score">7.9<small>AniList score</small></p><button class="add" type="button">+ Add</button></div>
+        </div>
+      </article>
+
+      <article class="res">
+        <div class="res-cover"><img src="https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx136382-MbpgvJ8eBy4d.jpg" alt=""></div>
+        <div class="res-body">
+          <h3>Demon Slayer: Kimetsu Academy</h3>
+          <p class="r-meta">2021 <span class="sep"></span>Manga <span class="sep"></span>Japan <span class="sep"></span>AniList</p>
+          <p class="overview">A comedic spin-off that puts the Demon Slayer cast in high school, where Zenitsu is late, Inosuke fails maths and Rengoku’s pizza is forbidden.</p>
+          <div class="res-foot"><p class="score">7.3<small>AniList score</small></p><button class="add" type="button">+ Add</button></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="states" aria-labelledby="states-label">
+      <div class="states-head"><h2 id="states-label">State samples</h2><p>Partial is above. The rest keep the same calm.</p></div>
+      <div class="state-grid">
+        <div class="state">
+          <p class="state-tag">Loading</p>
+          <div class="sk-row"><span class="sk sk-cover"></span><span class="sk-lines"><span class="sk sk-line"></span><span class="sk sk-line short"></span><span class="sk sk-line"></span></span></div>
+        </div>
+        <div class="state">
+          <p class="state-tag">No matches</p>
+          <h3>No matches for “demon slayr”.</h3>
+          <p>Try a shorter title or remove a filter.</p>
+          <button class="btn" type="button">Clear filters</button>
+        </div>
+        <div class="state">
+          <p class="state-tag">All sources failed</p>
+          <h3>We couldn’t reach any source.</h3>
+          <p>Check your connection, then try again.</p>
+          <button class="btn btn-primary" type="button">Retry search</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<nav class="mobile-nav" aria-label="Mobile primary">
+  <a href="list.html"><span class="glyph" aria-hidden="true">▤</span>My list</a>
+  <a href="discover.html" aria-current="page"><span class="glyph" aria-hidden="true">⌕</span>Discover</a>
+  <a href="#"><span class="glyph" aria-hidden="true">✦</span>Wrapped</a>
+  <a href="#"><span class="glyph" aria-hidden="true">○</span>Account</a>
+</nav>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var dark = root.getAttribute('data-theme') === 'dark';
+        if (dark) { root.removeAttribute('data-theme'); } else { root.setAttribute('data-theme', 'dark'); }
+        btn.setAttribute('aria-pressed', String(!dark));
+        btn.textContent = dark ? 'Night edition' : 'Day edition';
+        btn.setAttribute('aria-label', dark ? 'Switch to dark theme' : 'Switch to light theme');
+      });
+    });
+  })();
+</script>
+</body>
+</html>

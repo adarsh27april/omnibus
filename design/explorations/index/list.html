@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My list — Omnibus / Index</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="list.html">OMNIBUS</a>
+    <nav class="nav" aria-label="Primary">
+      <a href="list.html" aria-current="page">My list</a>
+      <a href="discover.html">Discover</a>
+      <a href="#">Wrapped</a>
+    </nav>
+    <form class="global-search" role="search" onsubmit="return false">
+      <label class="sr-only" for="global-q">Search everything</label>
+      <input id="global-q" type="search" placeholder="Search titles, people, lists">
+      <span class="kbd" aria-hidden="true">/</span>
+    </form>
+    <div class="account">
+      <button class="theme-btn" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme">Dark</button>
+      <span class="avatar" aria-hidden="true">AD</span>
+      <span class="who">browser-audit@example.com</span>
+      <button class="signout" type="button">Sign out</button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div class="page-head">
+    <div>
+      <p class="crumbs mono">Library / All titles</p>
+      <h1>My list</h1>
+      <p class="sub">13 titles · 5 media · 4 completed · sorted by recently updated</p>
+    </div>
+    <div class="head-actions">
+      <span class="continue-inline">Continue <strong>Breaking Bad</strong><span class="mini-bar"><span style="width:61%"></span></span>38/62</span>
+      <button class="btn" type="button">Import</button>
+      <button class="btn btn-primary" type="button">+ Add title</button>
+    </div>
+  </div>
+
+  <div class="tabs" role="group" aria-label="Filter by status">
+    <button class="tab" type="button" aria-pressed="true">All <span class="n">13</span></button>
+    <button class="tab" type="button" aria-pressed="false">Planned <span class="n">3</span></button>
+    <button class="tab" type="button" aria-pressed="false">Watching <span class="n">2</span></button>
+    <button class="tab" type="button" aria-pressed="false">Reading <span class="n">2</span></button>
+    <button class="tab" type="button" aria-pressed="false">Completed <span class="n">4</span></button>
+    <button class="tab" type="button" aria-pressed="false">On hold <span class="n">1</span></button>
+    <button class="tab" type="button" aria-pressed="false">Dropped <span class="n">1</span></button>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn" type="button" style="height:30px;font-size:11px">Filters <span class="mono" style="color:var(--faint)">0</span></button>
+    <span class="select-wrap"><label class="sr-only" for="kind">Kind</label><select id="kind"><option>All kinds</option><option>Film</option><option>Series</option><option>Anime</option><option>Book</option><option>Manga</option></select></span>
+    <span class="select-wrap"><label class="sr-only" for="source">Source</label><select id="source"><option>All sources</option><option>TMDB</option><option>AniList</option><option>Open Library</option></select></span>
+    <span class="spacer"></span>
+    <span class="count-note">13 rows / page 1</span>
+    <span class="select-wrap"><label class="sr-only" for="sort">Sort</label><select id="sort"><option>Recently updated</option><option>Title A–Z</option><option>Year, newest</option><option>My rating</option></select></span>
+    <div class="view-toggle" role="group" aria-label="View">
+      <button type="button" aria-pressed="true">Table</button>
+      <button type="button" aria-pressed="false">Grid</button>
+    </div>
+  </div>
+
+  <div class="lib" role="table" aria-label="My list">
+    <div class="lib-head" role="row">
+      <span role="columnheader">Title</span>
+      <span role="columnheader" class="h-kind">Kind</span>
+      <span role="columnheader" class="h-source">Source</span>
+      <span role="columnheader">Progress</span>
+      <span role="columnheader">Rating</span>
+      <span role="columnheader">Status</span>
+      <span role="columnheader" class="h-updated">Updated</span>
+      <span role="columnheader"><span class="sr-only">Actions</span></span>
+    </div>
+
+    <div class="row" role="row">
+      <div class="cell-title" role="cell">
+        <span class="thumb"><img src="https://image.tmdb.org/t/p/w500/anFx9aTOOYqgS3v7x3R84Kz67ly.jpg" alt=""></span>
+        <span class="title-block"><h3>Breaking Bad</h3><p>2008 <span class="dot">Series</span> <span class="dot">US</span></p></span>
+      </div>
+      <span class="kind cell-kind" role="cell">Series</span>
+      <span class="cell-source" role="cell"><span class="source">TMDB</span></span>
+      <div class="progress-cell cell-progress" role="cell"><span class="progress-top"><b>38 / 62</b><span>61%</span></span><span class="track"><span style="width:61%"></span></span></div>
+      <span class="rating-cell cell-rating" role="cell">9.0<small>/10</small></span>
+      <div class="cell-status" role="cell"><label class="st st--watching"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Breaking Bad</span><select><option>Planned</option><option selected>Watching</option><option>Reading</option><option>Completed</option><option>On hold</option><option>Dropped</option></select></label></div>
+      <span class="updated cell-updated" role="cell">2h ago</span>
+      <div class="row-action cell-action" role="cell"><button type="button" aria-label="Remove Breaking Bad">×</button></div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="cell-title" role="cell">
+        <span class="thumb"><img src="https://image.tmdb.org/t/p/w500/6izwz7rsy95ARzTR3poZ8H6c5pp.jpg" alt=""></span>
+        <span class="title-block"><h3>Dune: Part Two</h3><p>2024 <span class="dot">Film</span> <span class="dot">US</span></p></span>
+      </div>
+      <span class="kind cell-kind" role="cell">Film</span>
+      <span class="cell-source" role="cell"><span class="source">TMDB</span></span>
+      <div class="progress-cell cell-progress" role="cell"><span class="progress-top"><b>Watched</b><span>—</span></span><span class="track"><span style="width:100%"></span></span></div>
+      <span class="rating-cell cell-rating" role="cell">9.0<small>/10</small></span>
+      <div class="cell-status" role="cell"><label class="st st--completed"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Dune: Part Two</span><select><option>Planned</option><option>Watching</option><option>Reading</option><option selected>Completed</option><option>On hold</option><option>Dropped</option></select></label></div>
+      <span class="updated cell-updated" role="cell">1d ago</span>
+      <div class="row-action cell-action" role="cell"><button type="button" aria-label="Remove Dune: Part Two">×</button></div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="cell-title" role="cell">
+        <span class="thumb"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx131573-rpl82vDEDRm6.jpg" alt=""></span>
+        <span class="title-block"><h3>Jujutsu Kaisen 0</h3><p>2021 <span class="dot">Anime</span> <span class="dot">Japan</span></p></span>
+      </div>
+      <span class="kind cell-kind" role="cell">Anime</span>
+      <span class="cell-source" role="cell"><span class="source">AniList</span></span>
+      <div class="progress-cell cell-progress" role="cell"><span class="progress-top"><b>Watched</b><span>—</span></span><span class="track"><span style="width:100%"></span></span></div>
+      <span class="rating-cell cell-rating" role="cell">8.0<small>/10</small></span>
+      <div class="cell-status" role="cell"><label class="st st--completed"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Jujutsu Kaisen 0</span><select><option>Planned</option><option>Watching</option><option>Reading</option><option selected>Completed</option><option>On hold</option><option>Dropped</option></select></label></div>
+      <span class="updated cell-updated" role="cell">1d ago</span>
+      <div class="row-action cell-action" role="cell"><button type="button" aria-label="Remove Jujutsu Kaisen 0">×</button></div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="cell-title" role="cell">
+        <span class="thumb"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx101922-WBsBl0ClmgYL.jpg" alt=""></span>
+        <span class="title-block"><h3>Demon Slayer: Kimetsu no Yaiba</h3><p>2019 <span class="dot">Anime</span> <span class="dot">Japan</span></p></span>
+      </div>
+      <span class="kind cell-kind" role="cell">Anime</span>
+      <span class="cell-source" role="cell"><span class="source">AniList</span></span>
+      <div class="progress-cell cell-progress" role="cell"><span class="progress-top"><b>12 / 26</b><span>46%</span></span><span class="track"><span style="width:46%"></span></span></div>
+      <span class="rating-cell cell-rating" role="cell">8.0<small>/10</small></span>
+      <div class="cell-status" role="cell"><label class="st st--watching"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Demon Slayer: Kimetsu no Yaiba</span><select><option>Planned</option><option selected>Watching</option><option>Reading</option><option>Completed</option><option>On hold</option><option>Dropped</option></select></label></div>
+      <span class="updated cell-updated" role="cell">3h ago</span>
+      <div class="row-action cell-action" role="cell"><button type="button" aria-label="Remove Demon Slayer: Kimetsu no Yaiba">×</button></div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="cell-title" role="cell">
+        <span class="thumb is-book"><img src="https://covers.openlibrary.org/b/isbn/9780547928227-L.jpg" alt=""></span>
+        <span class="title-block"><h3>The Hobbit</h3><p>1937 <span class="dot">Book</span> <span class="dot">UK</span></p></span>
+      </div>
+      <span class="kind cell-kind" role="cell">Book</span>
+      <span class="cell-source" role="cell"><span class="source">Open Library</span></span>
+      <div class="progress-cell cell-progress" role="cell"><span class="progress-top"><b>120 / 310</b><span>39%</span></span><span class="track"><span style="width:39%"></span></span></div>
+      <span class="rating-cell cell-rating" role="cell">—<small></small></span>
+      <div class="cell-status" role="cell"><label class="st st--reading"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for The Hobbit</span><select><option>Planned</option><option>Watching</option><option selected>Reading</option><option>Completed</option><option>On hold</option><option>Dropped</option></select></label></div>
+      <span class="updated cell-updated" role="cell">5h ago</span>
+      <div class="row-action cell-action" role="cell"><button type="button" aria-label="Remove The Hobbit">×</button></div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="cell-title" role="cell">
+        <span class="thumb"><img src="https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx101517-H3TdM3g5ZUe9.jpg" alt=""></span>
+        <span class="title-block"><h3>Jujutsu Kaisen</h3><p>2018 <span class="dot">Manga</span> <span class="dot">Japan</span></p></span>
+      </div>
+      <span class="kind cell-kind" role="cell">Manga</span>
+      <span class="cell-source" role="cell"><span class="source">AniList</span></span>
+      <div class="progress-cell cell-progress" role="cell"><span class="progress-top"><b>45 / 271</b><span>17%</span></span><span class="track"><span style="width:17%"></span></span></div>
+      <span class="rating-cell cell-rating" role="cell">—<small></small></span>
+      <div class="cell-status" role="cell"><label class="st st--reading"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Jujutsu Kaisen</span><select><option>Planned</option><option>Watching</option><option selected>Reading</option><option>Completed</option><option>On hold</option><option>Dropped</option></select></label></div>
+      <span class="updated cell-updated" role="cell">6h ago</span>
+      <div class="row-action cell-action" role="cell"><button type="button" aria-label="Remove Jujutsu Kaisen">×</button></div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="cell-title" role="cell">
+        <span class="thumb"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx129874-g6ZKXB94Hui1.jpg" alt=""></span>
+        <span class="title-block"><h3>Demon Slayer: Mugen Train Arc</h3><p>2021 <span class="dot">Anime</span> <span class="dot">Japan</span></p></span>
+      </div>
+      <span class="kind cell-kind" role="cell">Anime</span>
+      <span class="cell-source" role="cell"><span class="source">AniList</span></span>
+      <div class="progress-cell cell-progress" role="cell"><span class="progress-top"><b>0 / 7</b><span>—</span></span><span class="track"><span style="width:0"></span></span></div>
+      <span class="rating-cell cell-rating" role="cell">—<small></small></span>
+      <div class="cell-status" role="cell"><label class="st st--planned"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Demon Slayer: Mugen Train Arc</span><select><option selected>Planned</option><option>Watching</option><option>Reading</option><option>Completed</option><option>On hold</option><option>Dropped</option></select></label></div>
+      <span class="updated cell-updated" role="cell">2d ago</span>
+      <div class="row-action cell-action" role="cell"><button type="button" aria-label="Remove Demon Slayer: Mugen Train Arc">×</button></div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="cell-title" role="cell">
+        <span class="thumb"><img src="https://image.tmdb.org/t/p/w500/yHA9Fc37VmpUA5UncTxxo3rTGVA.jpg" alt=""></span>
+        <span class="title-block"><h3>The Hobbit: An Unexpected Journey</h3><p>2012 <span class="dot">Film</span> <span class="dot">NZ</span></p></span>
+      </div>
+      <span class="kind cell-kind" role="cell">Film</span>
+      <span class="cell-source" role="cell"><span class="source">TMDB</span></span>
+      <div class="progress-cell cell-progress" role="cell"><span class="progress-top"><b>Paused</b><span>—</span></span><span class="track"><span style="width:0"></span></span></div>
+      <span class="rating-cell cell-rating" role="cell">—<small></small></span>
+      <div class="cell-status" role="cell"><label class="st st--on_hold"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for The Hobbit: An Unexpected Journey</span><select><option>Planned</option><option>Watching</option><option>Reading</option><option>Completed</option><option selected>On hold</option><option>Dropped</option></select></label></div>
+      <span class="updated cell-updated" role="cell">5d ago</span>
+      <div class="row-action cell-action" role="cell"><button type="button" aria-label="Remove The Hobbit: An Unexpected Journey">×</button></div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="cell-title" role="cell">
+        <span class="thumb"><img src="https://image.tmdb.org/t/p/w500/9BAjt8nSSms62uOVYn1t3C3dVto.jpg" alt=""></span>
+        <span class="title-block"><h3>Bāhubali: The Beginning</h3><p>2015 <span class="dot">Film</span> <span class="dot">India</span></p></span>
+      </div>
+      <span class="kind cell-kind" role="cell">Film</span>
+      <span class="cell-source" role="cell"><span class="source">TMDB</span></span>
+      <div class="progress-cell cell-progress" role="cell"><span class="progress-top"><b>Watched</b><span>—</span></span><span class="track"><span style="width:100%"></span></span></div>
+      <span class="rating-cell cell-rating" role="cell">8.0<small>/10</small></span>
+      <div class="cell-status" role="cell"><label class="st st--completed"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Bāhubali: The Beginning</span><select><option>Planned</option><option>Watching</option><option>Reading</option><option selected>Completed</option><option>On hold</option><option>Dropped</option></select></label></div>
+      <span class="updated cell-updated" role="cell">1w ago</span>
+      <div class="row-action cell-action" role="cell"><button type="button" aria-label="Remove Bāhubali: The Beginning">×</button></div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="cell-title" role="cell">
+        <span class="thumb is-book"><img src="https://covers.openlibrary.org/b/isbn/9781635575637-L.jpg" alt=""></span>
+        <span class="title-block"><h3>Piranesi</h3><p>2020 <span class="dot">Book</span> <span class="dot">UK</span></p></span>
+      </div>
+      <span class="kind cell-kind" role="cell">Book</span>
+      <span class="cell-source" role="cell"><span class="source">Open Library</span></span>
+      <div class="progress-cell cell-progress" role="cell"><span class="progress-top"><b>Read</b><span>—</span></span><span class="track"><span style="width:100%"></span></span></div>
+      <span class="rating-cell cell-rating" role="cell">9.0<small>/10</small></span>
+      <div class="cell-status" role="cell"><label class="st st--completed"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Piranesi</span><select><option>Planned</option><option>Watching</option><option>Reading</option><option selected>Completed</option><option>On hold</option><option>Dropped</option></select></label></div>
+      <span class="updated cell-updated" role="cell">1w ago</span>
+      <div class="row-action cell-action" role="cell"><button type="button" aria-label="Remove Piranesi">×</button></div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="cell-title" role="cell">
+        <span class="thumb is-book"><img src="https://covers.openlibrary.org/b/isbn/9780593135204-L.jpg" alt=""></span>
+        <span class="title-block"><h3>Project Hail Mary</h3><p>2021 <span class="dot">Book</span> <span class="dot">US</span></p></span>
+      </div>
+      <span class="kind cell-kind" role="cell">Book</span>
+      <span class="cell-source" role="cell"><span class="source">Open Library</span></span>
+      <div class="progress-cell cell-progress" role="cell"><span class="progress-top"><b>0 / 476</b><span>—</span></span><span class="track"><span style="width:0"></span></span></div>
+      <span class="rating-cell cell-rating" role="cell">—<small></small></span>
+      <div class="cell-status" role="cell"><label class="st st--planned"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Project Hail Mary</span><select><option selected>Planned</option><option>Watching</option><option>Reading</option><option>Completed</option><option>On hold</option><option>Dropped</option></select></label></div>
+      <span class="updated cell-updated" role="cell">2w ago</span>
+      <div class="row-action cell-action" role="cell"><button type="button" aria-label="Remove Project Hail Mary">×</button></div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="cell-title" role="cell">
+        <span class="thumb is-book"><img src="https://covers.openlibrary.org/b/isbn/9780441478125-L.jpg" alt=""></span>
+        <span class="title-block"><h3>The Left Hand of Darkness</h3><p>1969 <span class="dot">Book</span> <span class="dot">US</span></p></span>
+      </div>
+      <span class="kind cell-kind" role="cell">Book</span>
+      <span class="cell-source" role="cell"><span class="source">Open Library</span></span>
+      <div class="progress-cell cell-progress" role="cell"><span class="progress-top"><b>0 / 304</b><span>—</span></span><span class="track"><span style="width:0"></span></span></div>
+      <span class="rating-cell cell-rating" role="cell">—<small></small></span>
+      <div class="cell-status" role="cell"><label class="st st--planned"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for The Left Hand of Darkness</span><select><option selected>Planned</option><option>Watching</option><option>Reading</option><option>Completed</option><option>On hold</option><option>Dropped</option></select></label></div>
+      <span class="updated cell-updated" role="cell">3w ago</span>
+      <div class="row-action cell-action" role="cell"><button type="button" aria-label="Remove The Left Hand of Darkness">×</button></div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="cell-title" role="cell">
+        <span class="thumb is-book"><img src="https://covers.openlibrary.org/b/isbn/9780063021426-L.jpg" alt=""></span>
+        <span class="title-block"><h3>Babel</h3><p>2022 <span class="dot">Book</span> <span class="dot">UK</span></p></span>
+      </div>
+      <span class="kind cell-kind" role="cell">Book</span>
+      <span class="cell-source" role="cell"><span class="source">Open Library</span></span>
+      <div class="progress-cell cell-progress" role="cell"><span class="progress-top"><b>Stopped at 112</b><span>21%</span></span><span class="track"><span style="width:21%"></span></span></div>
+      <span class="rating-cell cell-rating" role="cell">6.0<small>/10</small></span>
+      <div class="cell-status" role="cell"><label class="st st--dropped"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Babel</span><select><option>Planned</option><option>Watching</option><option>Reading</option><option>Completed</option><option>On hold</option><option selected>Dropped</option></select></label></div>
+      <span class="updated cell-updated" role="cell">1mo ago</span>
+      <div class="row-action cell-action" role="cell"><button type="button" aria-label="Remove Babel">×</button></div>
+    </div>
+  </div>
+
+  <div class="lib-foot">
+    <p>Showing 13 of 13 · cursor pagination</p>
+    <button class="load" type="button" disabled>Load more</button>
+  </div>
+
+  <section class="states" aria-labelledby="states-label">
+    <div class="states-head">
+      <h2 id="states-label">System states</h2>
+      <p>Same grid, same rules. Only the content changes.</p>
+    </div>
+    <div class="state-list">
+      <div class="state-row">
+        <span class="label">Loading</span>
+        <div aria-label="Loading rows"><div class="sk sk-line"></div><div class="sk sk-line short"></div></div>
+        <span class="action mono" style="color:var(--faint)">Skeleton rows</span>
+      </div>
+      <div class="state-row">
+        <span class="label">Empty</span>
+        <div><h3>Nothing here yet.</h3><p>Search for something you’ve watched or read.</p></div>
+        <span class="action"><button class="btn btn-primary" type="button" style="height:30px;font-size:11px">Search titles</button></span>
+      </div>
+      <div class="state-row">
+        <span class="label">Error</span>
+        <div><h3>We couldn’t load your list.</h3><p>Your saved entries are safe. Try again in a moment.</p></div>
+        <span class="action"><button class="btn" type="button" style="height:30px;font-size:11px">Retry</button></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Omnibus · data from TMDB, AniList, Open Library</p>
+    <nav aria-label="Footer"><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Attribution</a></nav>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var dark = root.getAttribute('data-theme') === 'dark';
+        if (dark) { root.removeAttribute('data-theme'); } else { root.setAttribute('data-theme', 'dark'); }
+        btn.setAttribute('aria-pressed', String(!dark));
+        btn.textContent = dark ? 'Dark' : 'Light';
+        btn.setAttribute('aria-label', dark ? 'Switch to dark theme' : 'Switch to light theme');
+      });
+    });
+  })();
+</script>
+</body>
+</html>

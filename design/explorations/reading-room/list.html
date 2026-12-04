@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My list — Omnibus / Reading Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="list.html" aria-label="Omnibus home">
+      <span class="mark">Omnibus</span>
+      <span class="sub">A private catalogue</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="list.html" aria-current="page">My list</a>
+      <a href="discover.html">Discover</a>
+      <a href="#">Wrapped</a>
+    </nav>
+    <div class="header-actions">
+      <a class="icon-btn" href="discover.html">Search</a>
+      <button class="theme-btn" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme">Dark</button>
+      <span class="avatar" aria-hidden="true">A</span>
+      <button class="icon-btn" type="button">Sign out</button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Your library</p>
+      <h1>My list</h1>
+      <p class="lede">Thirteen titles across five media. Films, books, anime, manga — and one series you keep meaning to finish.</p>
+    </div>
+    <p class="head-stat"><strong>13</strong>titles saved<br>4 finished</p>
+  </div>
+
+  <section class="continue" aria-labelledby="continue-label">
+    <div class="section-label">
+      <h2 id="continue-label">In progress</h2>
+      <a href="#library">Jump to library</a>
+    </div>
+    <div class="continue-row">
+      <a class="continue-card" href="#">
+        <span class="mini-cover"><img src="https://image.tmdb.org/t/p/w500/anFx9aTOOYqgS3v7x3R84Kz67ly.jpg" alt=""></span>
+        <span class="continue-info">
+          <h3>Breaking Bad</h3>
+          <p>Series · 38 of 62 episodes</p>
+          <span class="mini-bar"><span style="width:61%"></span></span>
+        </span>
+        <span class="continue-arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="continue-card" href="#">
+        <span class="mini-cover"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx101922-WBsBl0ClmgYL.jpg" alt=""></span>
+        <span class="continue-info">
+          <h3>Demon Slayer: Kimetsu no Yaiba</h3>
+          <p>Anime · 12 of 26 episodes</p>
+          <span class="mini-bar"><span style="width:46%"></span></span>
+        </span>
+        <span class="continue-arrow" aria-hidden="true">→</span>
+      </a>
+      <a class="continue-card" href="#">
+        <span class="mini-cover is-book"><img src="https://covers.openlibrary.org/b/isbn/9780547928227-L.jpg" alt=""></span>
+        <span class="continue-info">
+          <h3>The Hobbit</h3>
+          <p>Book · 120 of 310 pages</p>
+          <span class="mini-bar"><span style="width:39%"></span></span>
+        </span>
+        <span class="continue-arrow" aria-hidden="true">→</span>
+      </a>
+    </div>
+  </section>
+
+  <section id="library" aria-labelledby="library-label">
+    <h2 id="library-label" class="sr-only">All titles</h2>
+    <div class="toolbar">
+      <div class="tabs" role="group" aria-label="Filter by status">
+        <button class="tab" type="button" aria-pressed="true">All <span class="n">13</span></button>
+        <button class="tab" type="button" aria-pressed="false">Planned <span class="n">3</span></button>
+        <button class="tab" type="button" aria-pressed="false">Watching <span class="n">2</span></button>
+        <button class="tab" type="button" aria-pressed="false">Reading <span class="n">2</span></button>
+        <button class="tab" type="button" aria-pressed="false">Completed <span class="n">4</span></button>
+        <button class="tab" type="button" aria-pressed="false">On hold <span class="n">1</span></button>
+        <button class="tab" type="button" aria-pressed="false">Dropped <span class="n">1</span></button>
+      </div>
+      <div class="view-tools">
+        <span class="select-wrap">
+          <label class="sr-only" for="kind-filter">Filter by kind</label>
+          <select id="kind-filter"><option>All kinds</option><option>Film</option><option>Series</option><option>Anime</option><option>Book</option><option>Manga</option></select>
+        </span>
+        <span class="select-wrap">
+          <label class="sr-only" for="sort">Sort by</label>
+          <select id="sort"><option>Recently updated</option><option>Title A–Z</option><option>Year, newest</option><option>My rating</option></select>
+        </span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <article class="card">
+        <div class="cover">
+          <span class="kind">Series</span>
+          <div class="quick"><button type="button" aria-label="Remove Breaking Bad">×</button></div>
+          <img src="https://image.tmdb.org/t/p/w500/anFx9aTOOYqgS3v7x3R84Kz67ly.jpg" alt="">
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">Breaking Bad</h3>
+          <p class="card-meta">2008 <span class="dot-sep">US</span> <span class="source">TMDB</span></p>
+          <div class="card-foot">
+            <label class="status status--watching"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Breaking Bad</span><select><option>Planned</option><option selected>Watching</option><option>Reading</option><option>Completed</option><option>On hold</option><option>Dropped</option></select></label>
+            <span class="rating">9<small>/10</small></span>
+          </div>
+          <div class="progress"><div class="progress-label"><span>38 / 62 episodes</span><span>61%</span></div><div class="bar"><span style="width:61%"></span></div></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="cover">
+          <span class="kind">Film</span>
+          <div class="quick"><button type="button" aria-label="Remove Dune: Part Two">×</button></div>
+          <img src="https://image.tmdb.org/t/p/w500/6izwz7rsy95ARzTR3poZ8H6c5pp.jpg" alt="">
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">Dune: Part Two</h3>
+          <p class="card-meta">2024 <span class="dot-sep">US</span> <span class="source">TMDB</span></p>
+          <div class="card-foot">
+            <label class="status status--completed"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Dune: Part Two</span><select><option>Planned</option><option>Watching</option><option>Reading</option><option selected>Completed</option><option>On hold</option><option>Dropped</option></select></label>
+            <span class="rating">9<small>/10</small></span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="cover">
+          <span class="kind">Anime</span>
+          <div class="quick"><button type="button" aria-label="Remove Jujutsu Kaisen 0">×</button></div>
+          <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx131573-rpl82vDEDRm6.jpg" alt="">
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">Jujutsu Kaisen 0</h3>
+          <p class="card-meta">2021 <span class="dot-sep">JP</span> <span class="source">AniList</span></p>
+          <div class="card-foot">
+            <label class="status status--completed"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Jujutsu Kaisen 0</span><select><option>Planned</option><option>Watching</option><option>Reading</option><option selected>Completed</option><option>On hold</option><option>Dropped</option></select></label>
+            <span class="rating">8<small>/10</small></span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="cover">
+          <span class="kind">Anime</span>
+          <div class="quick"><button type="button" aria-label="Remove Demon Slayer: Kimetsu no Yaiba">×</button></div>
+          <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx101922-WBsBl0ClmgYL.jpg" alt="">
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">Demon Slayer: Kimetsu no Yaiba</h3>
+          <p class="card-meta">2019 <span class="dot-sep">JP</span> <span class="source">AniList</span></p>
+          <div class="card-foot">
+            <label class="status status--watching"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Demon Slayer: Kimetsu no Yaiba</span><select><option>Planned</option><option selected>Watching</option><option>Reading</option><option>Completed</option><option>On hold</option><option>Dropped</option></select></label>
+            <span class="rating">8<small>/10</small></span>
+          </div>
+          <div class="progress"><div class="progress-label"><span>12 / 26 episodes</span><span>46%</span></div><div class="bar"><span style="width:46%"></span></div></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="cover">
+          <span class="kind">Book</span>
+          <div class="quick"><button type="button" aria-label="Remove The Hobbit">×</button></div>
+          <img class="is-book" src="https://covers.openlibrary.org/b/isbn/9780547928227-L.jpg" alt="">
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">The Hobbit</h3>
+          <p class="card-meta">1937 <span class="dot-sep">UK</span> <span class="source">Open Library</span></p>
+          <div class="card-foot">
+            <label class="status status--reading"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for The Hobbit</span><select><option>Planned</option><option>Watching</option><option selected>Reading</option><option>Completed</option><option>On hold</option><option>Dropped</option></select></label>
+            <span class="rating">—</span>
+          </div>
+          <div class="progress"><div class="progress-label"><span>120 / 310 pages</span><span>39%</span></div><div class="bar"><span style="width:39%"></span></div></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="cover">
+          <span class="kind">Manga</span>
+          <div class="quick"><button type="button" aria-label="Remove Jujutsu Kaisen">×</button></div>
+          <img src="https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx101517-H3TdM3g5ZUe9.jpg" alt="">
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">Jujutsu Kaisen</h3>
+          <p class="card-meta">2018 <span class="dot-sep">JP</span> <span class="source">AniList</span></p>
+          <div class="card-foot">
+            <label class="status status--reading"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Jujutsu Kaisen</span><select><option>Planned</option><option>Watching</option><option selected>Reading</option><option>Completed</option><option>On hold</option><option>Dropped</option></select></label>
+            <span class="rating">—</span>
+          </div>
+          <div class="progress"><div class="progress-label"><span>45 / 271 chapters</span><span>17%</span></div><div class="bar"><span style="width:17%"></span></div></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="cover">
+          <span class="kind">Anime</span>
+          <div class="quick"><button type="button" aria-label="Remove Demon Slayer: Mugen Train Arc">×</button></div>
+          <img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx129874-g6ZKXB94Hui1.jpg" alt="">
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">Demon Slayer: Mugen Train Arc</h3>
+          <p class="card-meta">2021 <span class="dot-sep">JP</span> <span class="source">AniList</span></p>
+          <div class="card-foot">
+            <label class="status status--planned"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Demon Slayer: Mugen Train Arc</span><select><option selected>Planned</option><option>Watching</option><option>Reading</option><option>Completed</option><option>On hold</option><option>Dropped</option></select></label>
+            <span class="rating">—</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="cover">
+          <span class="kind">Film</span>
+          <div class="quick"><button type="button" aria-label="Remove The Hobbit: An Unexpected Journey">×</button></div>
+          <img src="https://image.tmdb.org/t/p/w500/yHA9Fc37VmpUA5UncTxxo3rTGVA.jpg" alt="">
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">The Hobbit: An Unexpected Journey</h3>
+          <p class="card-meta">2012 <span class="dot-sep">NZ</span> <span class="source">TMDB</span></p>
+          <div class="card-foot">
+            <label class="status status--on_hold"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for The Hobbit: An Unexpected Journey</span><select><option>Planned</option><option>Watching</option><option>Reading</option><option>Completed</option><option selected>On hold</option><option>Dropped</option></select></label>
+            <span class="rating">—</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="cover">
+          <span class="kind">Film</span>
+          <div class="quick"><button type="button" aria-label="Remove Bāhubali: The Beginning">×</button></div>
+          <img src="https://image.tmdb.org/t/p/w500/9BAjt8nSSms62uOVYn1t3C3dVto.jpg" alt="">
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">Bāhubali: The Beginning</h3>
+          <p class="card-meta">2015 <span class="dot-sep">IN</span> <span class="source">TMDB</span></p>
+          <div class="card-foot">
+            <label class="status status--completed"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Bāhubali: The Beginning</span><select><option>Planned</option><option>Watching</option><option>Reading</option><option selected>Completed</option><option>On hold</option><option>Dropped</option></select></label>
+            <span class="rating">8<small>/10</small></span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="cover">
+          <span class="kind">Book</span>
+          <div class="quick"><button type="button" aria-label="Remove Piranesi">×</button></div>
+          <img class="is-book" src="https://covers.openlibrary.org/b/isbn/9781635575637-L.jpg" alt="">
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">Piranesi</h3>
+          <p class="card-meta">2020 <span class="dot-sep">UK</span> <span class="source">Open Library</span></p>
+          <div class="card-foot">
+            <label class="status status--completed"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Piranesi</span><select><option>Planned</option><option>Watching</option><option>Reading</option><option selected>Completed</option><option>On hold</option><option>Dropped</option></select></label>
+            <span class="rating">9<small>/10</small></span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="cover">
+          <span class="kind">Book</span>
+          <div class="quick"><button type="button" aria-label="Remove Project Hail Mary">×</button></div>
+          <img class="is-book" src="https://covers.openlibrary.org/b/isbn/9780593135204-L.jpg" alt="">
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">Project Hail Mary</h3>
+          <p class="card-meta">2021 <span class="dot-sep">US</span> <span class="source">Open Library</span></p>
+          <div class="card-foot">
+            <label class="status status--planned"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Project Hail Mary</span><select><option selected>Planned</option><option>Watching</option><option>Reading</option><option>Completed</option><option>On hold</option><option>Dropped</option></select></label>
+            <span class="rating">—</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="cover">
+          <span class="kind">Book</span>
+          <div class="quick"><button type="button" aria-label="Remove The Left Hand of Darkness">×</button></div>
+          <img class="is-book" src="https://covers.openlibrary.org/b/isbn/9780441478125-L.jpg" alt="">
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">The Left Hand of Darkness</h3>
+          <p class="card-meta">1969 <span class="dot-sep">US</span> <span class="source">Open Library</span></p>
+          <div class="card-foot">
+            <label class="status status--planned"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for The Left Hand of Darkness</span><select><option selected>Planned</option><option>Watching</option><option>Reading</option><option>Completed</option><option>On hold</option><option>Dropped</option></select></label>
+            <span class="rating">—</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="cover">
+          <span class="kind">Book</span>
+          <div class="quick"><button type="button" aria-label="Remove Babel">×</button></div>
+          <img class="is-book" src="https://covers.openlibrary.org/b/isbn/9780063021426-L.jpg" alt="">
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">Babel</h3>
+          <p class="card-meta">2022 <span class="dot-sep">UK</span> <span class="source">Open Library</span></p>
+          <div class="card-foot">
+            <label class="status status--dropped"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Babel</span><select><option>Planned</option><option>Watching</option><option>Reading</option><option>Completed</option><option>On hold</option><option selected>Dropped</option></select></label>
+            <span class="rating">6<small>/10</small></span>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="states" aria-labelledby="states-label">
+    <h2 id="states-label">State samples</h2>
+    <p>Every async surface keeps the same paper, rule and type. Shimmer stops under reduced motion.</p>
+    <div class="state-grid">
+      <div class="state">
+        <p class="state-tag">Loading</p>
+        <div class="skeleton-row" aria-label="Loading example">
+          <span class="sk sk-cover"></span>
+          <span class="sk-lines"><span class="sk sk-line"></span><span class="sk sk-line short"></span><span class="sk sk-line"></span></span>
+        </div>
+      </div>
+      <div class="state">
+        <p class="state-tag">Empty</p>
+        <h3>Nothing here yet.</h3>
+        <p>Search for something you’ve watched or read.</p>
+        <button class="btn primary" type="button">Search titles</button>
+      </div>
+      <div class="state">
+        <p class="state-tag">Error</p>
+        <h3>We couldn’t load your list.</h3>
+        <p>Your saved entries are safe. Try again in a moment.</p>
+        <button class="btn" type="button">Retry</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Omnibus · One list for everything you watch and read.</p>
+    <nav aria-label="Footer">
+      <a href="#">TMDB</a><a href="#">AniList</a><a href="#">Open Library</a><a href="#">Privacy</a><a href="#">Terms</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var root = document.documentElement;
+    document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var dark = root.getAttribute('data-theme') === 'dark';
+        if (dark) { root.removeAttribute('data-theme'); } else { root.setAttribute('data-theme', 'dark'); }
+        btn.setAttribute('aria-pressed', String(!dark));
+        btn.textContent = dark ? 'Dark' : 'Light';
+        btn.setAttribute('aria-label', dark ? 'Switch to dark theme' : 'Switch to light theme');
+      });
+    });
+  })();
+</script>
+</body>
+</html>
