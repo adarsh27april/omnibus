@@ -3,6 +3,7 @@ import { ENTRY_STATUSES, type Entry, type EntryStatus } from './contract'
 import { useAuth } from './auth'
 import { Search } from './Search.tsx'
 import { SignIn } from './SignIn.tsx'
+import { SourceBadge } from './SourceBadge.tsx'
 
 const STATUS_LABELS: Record<EntryStatus, string> = {
   planned: 'Planned',
@@ -147,7 +148,8 @@ export function App() {
                 <div className="info">
                   <h3>{entry.work.title}</h3>
                   <p>
-                    {entry.work.year || '—'} · {entry.work.kind.charAt(0).toUpperCase() + entry.work.kind.slice(1)}
+                    {entry.work.year || '—'} · {entry.work.kind.charAt(0).toUpperCase() + entry.work.kind.slice(1)} ·{' '}
+                    <SourceBadge source={entry.work.source} />
                   </p>
                   <div className="entry-actions">
                     <select

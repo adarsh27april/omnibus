@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { EntryStatus, SearchResponse, WorkCandidate } from './contract'
+import { SourceBadge, sourceLabel } from './SourceBadge'
 
 type AddState = 'adding' | 'added' | string
 
@@ -95,7 +96,7 @@ export function Search() {
 
       {meta && meta.sources.some((s) => s.status !== 'ok') && (
         <p className="search-sources">
-          {meta.sources.map((s) => `${s.id}: ${s.status}${s.error ? ` (${s.error})` : ''}`).join(' · ')}
+          {meta.sources.map((s) => `${sourceLabel(s.id)}: ${s.status}${s.error ? ` (${s.error})` : ''}`).join(' · ')}
         </p>
       )}
 
@@ -116,7 +117,8 @@ export function Search() {
                 <h3>{work.title}</h3>
                 <p>
                   {work.year || '—'} · {work.kind.charAt(0).toUpperCase() + work.kind.slice(1)}
-                  {work.countries.length ? ` · ${work.countries.join(', ')}` : ''}
+                  {work.countries.length ? ` · ${work.countries.join(', ')}` : ''} ·{' '}
+                  <SourceBadge source={work.source} />
                 </p>
                 {work.overview && <p className="overview">{work.overview.slice(0, 200)}</p>}
                 {state && state !== 'adding' && state !== 'added' && (

@@ -567,7 +567,7 @@ sequenceDiagram
   Note over FE,PG: Discover (#/search)
   FE->>API: GET /api/search?q=...&limit=20
   API-->>FE: 200 SearchResponse
-  FE->>FE: render results, total, tookMs, partial, source statuses
+  FE->>FE: render results with a per-result source badge (TMDB / AniList / Open Library), total, tookMs, partial, source statuses
   FE->>API: POST /api/entries {work, status:"planned"}
   API->>PG: upsert works (source, external_id) → upsert user_entries
   API-->>FE: 201 Entry
