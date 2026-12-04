@@ -557,7 +557,7 @@ sequenceDiagram
   FE->>API: PATCH /api/entries/{id} {status}
   API->>PG: UPDATE user_entries … RETURNING id
   API-->>FE: 200 Entry
-  FE->>API: GET /api/entries (refetch)
+  FE->>FE: replace that row in place (no refetch; list order is preserved)
 
   FE->>API: DELETE /api/entries/{id}
   API->>PG: DELETE WHERE id AND user_id

@@ -75,8 +75,17 @@ export function App() {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ status }),
     })
-    if (res.ok) void fetchEntries()
-    else setError('Failed to update status')
+    if (!res.ok) {
+      setError('Failed to update status')
+      return
+    }
+    const updated = (await res.json()) as Entry
+    // Update in place instead of refetching: the list is sorted by updated_at,
+    // so a refetch would move the row the user just edited to the top.
+    setEntries((prev) => {
+      const next = prev.map((entry) => (entry.id === id ? updated : entry))
+      return statusFilter ? next.filter((entry) => entry.status === statusFilter) : next
+    })
   }
 
   if (loading) {
