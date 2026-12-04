@@ -4,10 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My list — Omnibus / Shelf</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%232c6448'/%3E%3Ctext x='16' y='23' font-family='Arial,sans-serif' font-size='19' font-weight='700' fill='%23ffffff' text-anchor='middle'%3Eo%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script>
+  (function () {
+    try {
+      var root = document.documentElement;
+      var q = new URLSearchParams(location.search);
+      var t = q.get("theme") || localStorage.getItem("omnibus-theme") || "system";
+      var a = q.get("accent") || localStorage.getItem("omnibus-accent") || "forest";
+      var dark = t === "dark" || (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      root.setAttribute("data-theme", dark ? "dark" : "light");
+      root.setAttribute("data-accent", a);
+      if (q.get("capture") === "1") root.setAttribute("data-capture", "1");
+    } catch (e) {}
+  })();
+</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -39,7 +54,7 @@
     </div>
 
     <div class="side-foot">
-      <button class="theme-btn" type="button" data-theme-toggle aria-pressed="false" aria-label="Switch to dark theme">Night edition</button>
+      <button class="theme-btn" type="button" data-appearance-open aria-haspopup="dialog">Appearance</button>
       <div class="side-user">
         <span class="avatar" aria-hidden="true">AD</span>
         <span class="email">browser-audit@example.com</span>
@@ -56,6 +71,7 @@
         <input id="quick-q" type="search" placeholder="Search your shelf or discover">
         <span class="slash" aria-hidden="true">/</span>
       </form>
+      <button class="appearance-trigger" type="button" data-appearance-open aria-haspopup="dialog" aria-label="Appearance settings"><span class="half" aria-hidden="true"></span></button>
       <span class="top-avatar" aria-hidden="true">AD</span>
     </div>
 
@@ -296,6 +312,42 @@
   </main>
 </div>
 
+<dialog class="appearance" id="appearance" aria-labelledby="appearance-title">
+  <div class="appearance-head">
+    <div>
+      <h2 id="appearance-title">Appearance</h2>
+      <p>Theme and accent for this device.</p>
+    </div>
+    <form method="dialog"><button class="appearance-close" type="submit" aria-label="Close appearance settings">×</button></form>
+  </div>
+  <div class="appearance-body">
+    <fieldset class="field">
+      <legend>Theme</legend>
+      <div class="seg">
+        <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+        <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+        <label><input type="radio" name="theme" value="system"><span>System</span></label>
+      </div>
+    </fieldset>
+    <fieldset class="field">
+      <legend>Accent</legend>
+      <div class="swatches">
+        <label class="swatch-opt"><input type="radio" name="accent" value="forest"><span class="swatch-dot sw-forest"></span><span class="swatch-name">Forest</span></label>
+        <label class="swatch-opt"><input type="radio" name="accent" value="indigo"><span class="swatch-dot sw-indigo"></span><span class="swatch-name">Indigo</span></label>
+        <label class="swatch-opt"><input type="radio" name="accent" value="plum"><span class="swatch-dot sw-plum"></span><span class="swatch-name">Plum</span></label>
+        <label class="swatch-opt"><input type="radio" name="accent" value="terracotta"><span class="swatch-dot sw-terracotta"></span><span class="swatch-name">Clay</span></label>
+        <label class="swatch-opt"><input type="radio" name="accent" value="ocean"><span class="swatch-dot sw-ocean"></span><span class="swatch-name">Ocean</span></label>
+      </div>
+    </fieldset>
+    <div class="appearance-preview" aria-hidden="true">
+      <span class="preview-pill">Watching</span>
+      <span class="preview-track"><span></span></span>
+      <span class="preview-add">+ Add title</span>
+    </div>
+    <div class="appearance-foot"><span>Saved on this device.</span><span><kbd>Esc</kbd> to close</span></div>
+  </div>
+</dialog>
+
 <nav class="mobile-nav" aria-label="Mobile primary">
   <a href="list.html" aria-current="page"><span class="glyph" aria-hidden="true">▤</span>My list</a>
   <a href="discover.html"><span class="glyph" aria-hidden="true">⌕</span>Discover</a>
@@ -306,15 +358,71 @@
 <script>
   (function () {
     var root = document.documentElement;
-    document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var dark = root.getAttribute('data-theme') === 'dark';
-        if (dark) { root.removeAttribute('data-theme'); } else { root.setAttribute('data-theme', 'dark'); }
-        btn.setAttribute('aria-pressed', String(!dark));
-        btn.textContent = dark ? 'Night edition' : 'Day edition';
-        btn.setAttribute('aria-label', dark ? 'Switch to dark theme' : 'Switch to light theme');
+    var THEME_KEY = "omnibus-theme";
+    var ACCENT_KEY = "omnibus-accent";
+    var ACCENTS = ["forest", "indigo", "plum", "terracotta", "ocean"];
+    var mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+    function read(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+    function write(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
+    function param(name) { try { return new URLSearchParams(location.search).get(name); } catch (e) { return null; } }
+    function themePref() {
+      var p = param("theme");
+      if (p === "light" || p === "dark" || p === "system") return p;
+      var t = read(THEME_KEY);
+      return t === "light" || t === "dark" || t === "system" ? t : "system";
+    }
+    function accentPref() {
+      var p = param("accent");
+      if (ACCENTS.indexOf(p) > -1) return p;
+      var a = read(ACCENT_KEY);
+      return ACCENTS.indexOf(a) > -1 ? a : "forest";
+    }
+    function pinPrefs() {
+      if (!location.search) return;
+      write(THEME_KEY, themePref());
+      write(ACCENT_KEY, accentPref());
+      history.replaceState(null, "", location.pathname);
+    }
+    function isDark() {
+      var t = themePref();
+      return t === "dark" || (t === "system" && !!mq && mq.matches);
+    }
+    function syncRadios() {
+      var t = themePref(), a = accentPref();
+      document.querySelectorAll('input[name="theme"]').forEach(function (r) { r.checked = r.value === t; });
+      document.querySelectorAll('input[name="accent"]').forEach(function (r) { r.checked = r.value === a; });
+    }
+    function apply() {
+      root.setAttribute("data-theme", isDark() ? "dark" : "light");
+      root.setAttribute("data-accent", accentPref());
+      syncRadios();
+    }
+
+    var dlg = document.getElementById("appearance");
+    document.querySelectorAll("[data-appearance-open]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (!dlg) return;
+        syncRadios();
+        if (typeof dlg.showModal === "function") dlg.showModal();
+        else dlg.setAttribute("open", "");
       });
     });
+    if (dlg) dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
+
+    document.querySelectorAll('input[name="theme"]').forEach(function (r) {
+      r.addEventListener("change", function () { if (r.checked) { pinPrefs(); write(THEME_KEY, r.value); apply(); } });
+    });
+    document.querySelectorAll('input[name="accent"]').forEach(function (r) {
+      r.addEventListener("change", function () { if (r.checked) { pinPrefs(); write(ACCENT_KEY, r.value); apply(); } });
+    });
+    if (mq) {
+      var onSystem = function () { if (themePref() === "system") apply(); };
+      if (mq.addEventListener) mq.addEventListener("change", onSystem);
+      else if (mq.addListener) mq.addListener(onSystem);
+    }
+    apply();
+    if (dlg && param("panel") === "1" && typeof dlg.showModal === "function") dlg.showModal();
   })();
 </script>
 </body>

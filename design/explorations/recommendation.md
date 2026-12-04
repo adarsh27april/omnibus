@@ -1,5 +1,10 @@
 # Recommendation
 
+> **Update (5 Dec 2026):** The human chose **Shelf**, not Reading Room. Shelf now has a real dark
+> edition and a five-preset accent system, persisted per device; see
+> [`shelf/appearance.md`](./shelf/appearance.md). Reading Room's type discipline and Index's compact
+> table remain optional borrows. The analysis below is kept as the original recommendation.
+
 **Ship Direction 1, Reading Room — with the current brand's magenta kept as the interaction
 colour, and Index's compact table available as a second view for large libraries.**
 

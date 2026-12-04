@@ -7,6 +7,10 @@ opened, compared and argued about without touching the application.
 > `docs/` or any package manifest was changed. Nothing here is wired to the API. The mockups use
 > real posters and metadata sampled from the local API, but every interaction is static.
 
+> **Update (5 Dec 2026):** **Shelf is the selected direction.** It now ships a real dark edition and
+> a five-preset accent system, persisted per device. The token contract, contrast table and port
+> notes are in [`shelf/appearance.md`](./shelf/appearance.md).
+
 - **Branch:** `ui-exploration`
 - **View:** `cd design/explorations && python3 -m http.server 8765`, then open
   `http://localhost:8765/reading-room/list.html`. Opening the files directly also works, but the
@@ -269,13 +273,27 @@ getting the column rhythm and the mobile reflow right. Roughly 3–5 front-end d
 | Faint | `#626e5b` | 4.70:1 | `#859182` | 4.81:1 on surface |
 | Forest | `#2c6448` | 6.95:1 with white | `#8fc7a8` | 9.07:1 |
 
+**Accent presets.** Five accents, each with a light and a night variant. The accent is used for
+primary actions, active navigation, progress and focus; semantic status colours (reading amber,
+dropped red) never change with it. Every pair passes AA — the lowest is Clay on its own soft tint at
+4.79:1.
+
+| Accent | Light | Dark | Light on surface | Dark on surface |
+|---|---|---|---|---|
+| Forest | `#2c6448` | `#8fc7a8` | 6.68:1 | 8.23:1 |
+| Indigo | `#3d4f9f` | `#b3bdff` | 7.16:1 | 8.78:1 |
+| Plum | `#7a2f63` | `#eaaed8` | 8.36:1 | 8.71:1 |
+| Clay | `#a2482e` | `#f2ae95` | 5.76:1 | 8.50:1 |
+| Ocean | `#0f5e73` | `#8fd0e0` | 7.03:1 | 9.26:1 |
+
 **Layout**
 - **1440:** 244px sidebar + 1220px content; 4-column card grid; a three-card "Pick up where you
   left off" strip; status pills above the grid.
 - **1024:** the sidebar stays at 244px and the grid drops to 3 columns; below 1000 the sidebar
   becomes a sticky top bar and the continue strip becomes a horizontal scroller.
-- **390:** 2 columns; a fixed bottom navigation; the sidebar becomes a logo + theme row; status and
-  rating stack inside each card; remove buttons are always visible.
+- **390:** 2 columns; a fixed bottom navigation; the sidebar becomes a logo row with an appearance
+  trigger in the topline; status and rating stack inside each card; remove buttons are always
+  visible.
 
 **Component treatment**
 - Cards are soft objects: 16–18px radius, a 1px sage border, a barely-there shadow, 9px inner
@@ -283,11 +301,15 @@ getting the column rhythm and the mobile reflow right. Roughly 3–5 front-end d
 - Status is a rounded pill with a coloured dot and a native select underneath.
 - Rating sits at the right of the status row; progress is a 4px rounded bar with a label.
 - The sidebar carries status counts, so filtering is visible before it is used.
+- Appearance opens a native dialog with theme (Light / Dark / System) and five accent swatches,
+  plus a live preview of the chosen accent. Preferences persist on the device.
 - Discover uses a tinted hero card, a large pill search field, kind chips and two-column result
   cards.
 
-**Dark mode.** "Night edition": a green-black (`#161b15`), muted sage text, a lighter forest accent.
-The surface hierarchy is preserved, so cards still read as objects.
+**Dark mode.** A real night edition, not an inversion: green-black (`#161b15`), muted sage text, and
+an accent that lifts to its light variant. Theme is Light / Dark / System and is remembered on the
+device; the accent applies to actions, progress and focus in both themes. See
+[`shelf/appearance.md`](./shelf/appearance.md).
 
 **Motion.** Card lift 2–3px and a slow cover scale on hover; both removed under reduced motion.
 
@@ -307,7 +329,9 @@ The surface hierarchy is preserved, so cards still read as objects.
 **Effort:** medium. The shell, card variants and mobile navigation are the work; no novel
 interactions. Roughly 4–6 front-end days.
 
-**More screenshots:** [discover](./shelf/discover.jpg) · [dark list](./shelf/list-dark.jpg) ·
+**More screenshots:** [discover](./shelf/discover.jpg) · [dark forest](./shelf/list-dark.jpg) ·
+[dark indigo](./shelf/list-dark-indigo.jpg) · [light plum](./shelf/list-light-plum.jpg) ·
+[dark ocean discover](./shelf/discover-dark-ocean.jpg) · [appearance](./shelf/appearance.jpg) ·
 [390 list](./shelf/list-390.jpg) · [390 discover](./shelf/discover-390.jpg)
 
 ---
