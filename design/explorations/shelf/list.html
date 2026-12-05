@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=5">
 <script>
   (function () {
     try {
@@ -111,21 +111,37 @@
     <section id="shelf" aria-labelledby="shelf-label">
       <h2 id="shelf-label" class="sr-only">All titles</h2>
       <div class="filters" role="group" aria-label="Filter by status">
-        <button class="pill" type="button" aria-pressed="true">All <span class="n">13</span></button>
-        <button class="pill" type="button" aria-pressed="false">Planned <span class="n">3</span></button>
-        <button class="pill" type="button" aria-pressed="false">Watching <span class="n">2</span></button>
-        <button class="pill" type="button" aria-pressed="false">Reading <span class="n">2</span></button>
-        <button class="pill" type="button" aria-pressed="false">Completed <span class="n">4</span></button>
-        <button class="pill" type="button" aria-pressed="false">On hold <span class="n">1</span></button>
-        <button class="pill" type="button" aria-pressed="false">Dropped <span class="n">1</span></button>
+        <button class="pill" type="button" data-filter="all" aria-pressed="true">All <span class="n">13</span></button>
+        <button class="pill" type="button" data-filter="planned" aria-pressed="false">Planned <span class="n">3</span></button>
+        <button class="pill" type="button" data-filter="watching" aria-pressed="false">Watching <span class="n">2</span></button>
+        <button class="pill" type="button" data-filter="reading" aria-pressed="false">Reading <span class="n">2</span></button>
+        <button class="pill" type="button" data-filter="completed" aria-pressed="false">Completed <span class="n">4</span></button>
+        <button class="pill" type="button" data-filter="on_hold" aria-pressed="false">On hold <span class="n">1</span></button>
+        <button class="pill" type="button" data-filter="dropped" aria-pressed="false">Dropped <span class="n">1</span></button>
         <span class="shelf-tools">
+          <span class="view-toggle" role="group" aria-label="Layout">
+            <button type="button" data-view="grid" aria-pressed="true" aria-label="Grid view" title="Grid view">▦</button>
+            <button type="button" data-view="compact" aria-pressed="false" aria-label="Compact view" title="Compact view">☰</button>
+          </span>
           <span class="select-wrap"><label class="sr-only" for="sort">Sort</label><select id="sort"><option>Recently updated</option><option>Title A–Z</option><option>Year, newest</option><option>My rating</option></select></span>
           <span class="select-wrap"><label class="sr-only" for="kind">Kind</label><select id="kind"><option>All kinds</option><option>Film</option><option>Series</option><option>Anime</option><option>Book</option><option>Manga</option></select></span>
         </span>
       </div>
 
+      <div class="mobile-toolbar">
+        <button class="mobile-filter-btn" type="button" data-filters-open aria-haspopup="dialog">
+          <span class="dot dot--all" aria-hidden="true"></span>
+          <span data-filter-label>All titles</span>
+          <span class="count" data-filter-count>13</span>
+        </button>
+        <span class="view-toggle" role="group" aria-label="Layout">
+          <button type="button" data-view="grid" aria-pressed="true" aria-label="Grid view" title="Grid view">▦</button>
+          <button type="button" data-view="compact" aria-pressed="false" aria-label="Compact view" title="Compact view">☰</button>
+        </span>
+      </div>
+
       <div class="shelf">
-        <article class="card">
+        <article class="card" data-status="watching">
           <div class="cover"><span class="kind">Series</span><button class="remove" type="button" aria-label="Remove Breaking Bad">×</button><img src="https://image.tmdb.org/t/p/w500/anFx9aTOOYqgS3v7x3R84Kz67ly.jpg" alt=""></div>
           <div class="card-body">
             <h3>Breaking Bad</h3>
@@ -138,7 +154,7 @@
           </div>
         </article>
 
-        <article class="card">
+        <article class="card" data-status="completed">
           <div class="cover"><span class="kind">Film</span><button class="remove" type="button" aria-label="Remove Dune: Part Two">×</button><img src="https://image.tmdb.org/t/p/w500/6izwz7rsy95ARzTR3poZ8H6c5pp.jpg" alt=""></div>
           <div class="card-body">
             <h3>Dune: Part Two</h3>
@@ -150,7 +166,7 @@
           </div>
         </article>
 
-        <article class="card">
+        <article class="card" data-status="completed">
           <div class="cover"><span class="kind">Anime</span><button class="remove" type="button" aria-label="Remove Jujutsu Kaisen 0">×</button><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx131573-rpl82vDEDRm6.jpg" alt=""></div>
           <div class="card-body">
             <h3>Jujutsu Kaisen 0</h3>
@@ -162,7 +178,7 @@
           </div>
         </article>
 
-        <article class="card">
+        <article class="card" data-status="watching">
           <div class="cover"><span class="kind">Anime</span><button class="remove" type="button" aria-label="Remove Demon Slayer: Kimetsu no Yaiba">×</button><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx101922-WBsBl0ClmgYL.jpg" alt=""></div>
           <div class="card-body">
             <h3>Demon Slayer: Kimetsu no Yaiba</h3>
@@ -175,7 +191,7 @@
           </div>
         </article>
 
-        <article class="card">
+        <article class="card" data-status="reading">
           <div class="cover is-book"><span class="kind">Book</span><button class="remove" type="button" aria-label="Remove The Hobbit">×</button><img src="https://covers.openlibrary.org/b/isbn/9780547928227-L.jpg" alt=""></div>
           <div class="card-body">
             <h3>The Hobbit</h3>
@@ -188,7 +204,7 @@
           </div>
         </article>
 
-        <article class="card">
+        <article class="card" data-status="reading">
           <div class="cover"><span class="kind">Manga</span><button class="remove" type="button" aria-label="Remove Jujutsu Kaisen">×</button><img src="https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx101517-H3TdM3g5ZUe9.jpg" alt=""></div>
           <div class="card-body">
             <h3>Jujutsu Kaisen</h3>
@@ -201,7 +217,7 @@
           </div>
         </article>
 
-        <article class="card">
+        <article class="card" data-status="planned">
           <div class="cover"><span class="kind">Anime</span><button class="remove" type="button" aria-label="Remove Demon Slayer: Mugen Train Arc">×</button><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx129874-g6ZKXB94Hui1.jpg" alt=""></div>
           <div class="card-body">
             <h3>Demon Slayer: Mugen Train Arc</h3>
@@ -213,7 +229,7 @@
           </div>
         </article>
 
-        <article class="card">
+        <article class="card" data-status="on_hold">
           <div class="cover"><span class="kind">Film</span><button class="remove" type="button" aria-label="Remove The Hobbit: An Unexpected Journey">×</button><img src="https://image.tmdb.org/t/p/w500/yHA9Fc37VmpUA5UncTxxo3rTGVA.jpg" alt=""></div>
           <div class="card-body">
             <h3>The Hobbit: An Unexpected Journey</h3>
@@ -225,7 +241,7 @@
           </div>
         </article>
 
-        <article class="card">
+        <article class="card" data-status="completed">
           <div class="cover"><span class="kind">Film</span><button class="remove" type="button" aria-label="Remove Bāhubali: The Beginning">×</button><img src="https://image.tmdb.org/t/p/w500/9BAjt8nSSms62uOVYn1t3C3dVto.jpg" alt=""></div>
           <div class="card-body">
             <h3>Bāhubali: The Beginning</h3>
@@ -237,7 +253,7 @@
           </div>
         </article>
 
-        <article class="card">
+        <article class="card" data-status="completed">
           <div class="cover is-book"><span class="kind">Book</span><button class="remove" type="button" aria-label="Remove Piranesi">×</button><img src="https://covers.openlibrary.org/b/isbn/9781635575637-L.jpg" alt=""></div>
           <div class="card-body">
             <h3>Piranesi</h3>
@@ -249,7 +265,7 @@
           </div>
         </article>
 
-        <article class="card">
+        <article class="card" data-status="planned">
           <div class="cover is-book"><span class="kind">Book</span><button class="remove" type="button" aria-label="Remove Project Hail Mary">×</button><img src="https://covers.openlibrary.org/b/isbn/9780593135204-L.jpg" alt=""></div>
           <div class="card-body">
             <h3>Project Hail Mary</h3>
@@ -261,7 +277,7 @@
           </div>
         </article>
 
-        <article class="card">
+        <article class="card" data-status="planned">
           <div class="cover is-book"><span class="kind">Book</span><button class="remove" type="button" aria-label="Remove The Left Hand of Darkness">×</button><img src="https://covers.openlibrary.org/b/isbn/9780441478125-L.jpg" alt=""></div>
           <div class="card-body">
             <h3>The Left Hand of Darkness</h3>
@@ -273,7 +289,7 @@
           </div>
         </article>
 
-        <article class="card">
+        <article class="card" data-status="dropped">
           <div class="cover is-book"><span class="kind">Book</span><button class="remove" type="button" aria-label="Remove Babel">×</button><img src="https://covers.openlibrary.org/b/isbn/9780063021426-L.jpg" alt=""></div>
           <div class="card-body">
             <h3>Babel</h3>
@@ -285,6 +301,11 @@
             <div class="progress"><div class="progress-label"><span>Stopped at 112</span><span>21%</span></div><div class="track"><span style="width:21%"></span></div></div>
           </div>
         </article>
+      </div>
+      <div class="filter-empty" data-filter-empty hidden>
+        <h3>Nothing in this status.</h3>
+        <p>Try another filter or clear it.</p>
+        <button class="btn" type="button" data-filter-reset>Show all titles</button>
       </div>
     </section>
 
@@ -311,6 +332,44 @@
     </section>
   </main>
 </div>
+
+<dialog class="filters-sheet" id="filters" aria-labelledby="filters-title">
+  <div class="sheet-head">
+    <div>
+      <h2 id="filters-title">Filters</h2>
+      <p>Status, kind and order.</p>
+    </div>
+    <form method="dialog"><button class="appearance-close" type="submit" aria-label="Close filters">×</button></form>
+  </div>
+  <div class="sheet-body">
+    <fieldset class="field">
+      <legend>Status</legend>
+      <div class="filter-list">
+        <button type="button" data-filter="all" aria-pressed="true"><span class="dot dot--all" aria-hidden="true"></span><span>All titles</span><span class="n">13</span></button>
+        <button type="button" data-filter="planned" aria-pressed="false"><span class="dot dot--planned" aria-hidden="true"></span><span>Planned</span><span class="n">3</span></button>
+        <button type="button" data-filter="watching" aria-pressed="false"><span class="dot dot--watching" aria-hidden="true"></span><span>Watching</span><span class="n">2</span></button>
+        <button type="button" data-filter="reading" aria-pressed="false"><span class="dot dot--reading" aria-hidden="true"></span><span>Reading</span><span class="n">2</span></button>
+        <button type="button" data-filter="completed" aria-pressed="false"><span class="dot dot--completed" aria-hidden="true"></span><span>Completed</span><span class="n">4</span></button>
+        <button type="button" data-filter="on_hold" aria-pressed="false"><span class="dot dot--on_hold" aria-hidden="true"></span><span>On hold</span><span class="n">1</span></button>
+        <button type="button" data-filter="dropped" aria-pressed="false"><span class="dot dot--dropped" aria-hidden="true"></span><span>Dropped</span><span class="n">1</span></button>
+      </div>
+    </fieldset>
+    <div class="sheet-row">
+      <fieldset class="field">
+        <legend>Kind</legend>
+        <span class="select-wrap"><label class="sr-only" for="sheet-kind">Kind</label><select id="sheet-kind"><option>All kinds</option><option>Film</option><option>Series</option><option>Anime</option><option>Book</option><option>Manga</option></select></span>
+      </fieldset>
+      <fieldset class="field">
+        <legend>Sort</legend>
+        <span class="select-wrap"><label class="sr-only" for="sheet-sort">Sort</label><select id="sheet-sort"><option>Recently updated</option><option>Title A–Z</option><option>Year, newest</option><option>My rating</option></select></span>
+      </fieldset>
+    </div>
+  </div>
+  <div class="sheet-foot">
+    <button class="btn" type="button" data-filter-reset>Reset</button>
+    <button class="btn btn-primary" type="button" data-filters-apply>Show 13 titles</button>
+  </div>
+</dialog>
 
 <dialog class="appearance" id="appearance" aria-labelledby="appearance-title">
   <div class="appearance-head">
@@ -339,6 +398,13 @@
         <label class="swatch-opt"><input type="radio" name="accent" value="ocean"><span class="swatch-dot sw-ocean"></span><span class="swatch-name">Ocean</span></label>
       </div>
     </fieldset>
+    <div class="custom-accent" data-custom-row>
+      <span class="custom-label">Custom</span>
+      <input class="custom-color" type="color" id="custom-color" value="#c40069" aria-label="Custom accent colour">
+      <span class="custom-hex" data-custom-hex>#C40069</span>
+      <span class="aa-badge" data-custom-aa>AA</span>
+    </div>
+    <p class="custom-note">Shade is adjusted automatically to keep 4.5:1 contrast.</p>
     <div class="appearance-preview" aria-hidden="true">
       <span class="preview-pill">Watching</span>
       <span class="preview-track"><span></span></span>
@@ -355,75 +421,6 @@
   <a href="#"><span class="glyph" aria-hidden="true">○</span>Account</a>
 </nav>
 
-<script>
-  (function () {
-    var root = document.documentElement;
-    var THEME_KEY = "omnibus-theme";
-    var ACCENT_KEY = "omnibus-accent";
-    var ACCENTS = ["forest", "indigo", "plum", "terracotta", "ocean"];
-    var mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
-
-    function read(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
-    function write(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
-    function param(name) { try { return new URLSearchParams(location.search).get(name); } catch (e) { return null; } }
-    function themePref() {
-      var p = param("theme");
-      if (p === "light" || p === "dark" || p === "system") return p;
-      var t = read(THEME_KEY);
-      return t === "light" || t === "dark" || t === "system" ? t : "system";
-    }
-    function accentPref() {
-      var p = param("accent");
-      if (ACCENTS.indexOf(p) > -1) return p;
-      var a = read(ACCENT_KEY);
-      return ACCENTS.indexOf(a) > -1 ? a : "forest";
-    }
-    function pinPrefs() {
-      if (!location.search) return;
-      write(THEME_KEY, themePref());
-      write(ACCENT_KEY, accentPref());
-      history.replaceState(null, "", location.pathname);
-    }
-    function isDark() {
-      var t = themePref();
-      return t === "dark" || (t === "system" && !!mq && mq.matches);
-    }
-    function syncRadios() {
-      var t = themePref(), a = accentPref();
-      document.querySelectorAll('input[name="theme"]').forEach(function (r) { r.checked = r.value === t; });
-      document.querySelectorAll('input[name="accent"]').forEach(function (r) { r.checked = r.value === a; });
-    }
-    function apply() {
-      root.setAttribute("data-theme", isDark() ? "dark" : "light");
-      root.setAttribute("data-accent", accentPref());
-      syncRadios();
-    }
-
-    var dlg = document.getElementById("appearance");
-    document.querySelectorAll("[data-appearance-open]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        if (!dlg) return;
-        syncRadios();
-        if (typeof dlg.showModal === "function") dlg.showModal();
-        else dlg.setAttribute("open", "");
-      });
-    });
-    if (dlg) dlg.addEventListener("click", function (e) { if (e.target === dlg) dlg.close(); });
-
-    document.querySelectorAll('input[name="theme"]').forEach(function (r) {
-      r.addEventListener("change", function () { if (r.checked) { pinPrefs(); write(THEME_KEY, r.value); apply(); } });
-    });
-    document.querySelectorAll('input[name="accent"]').forEach(function (r) {
-      r.addEventListener("change", function () { if (r.checked) { pinPrefs(); write(ACCENT_KEY, r.value); apply(); } });
-    });
-    if (mq) {
-      var onSystem = function () { if (themePref() === "system") apply(); };
-      if (mq.addEventListener) mq.addEventListener("change", onSystem);
-      else if (mq.addListener) mq.addListener(onSystem);
-    }
-    apply();
-    if (dlg && param("panel") === "1" && typeof dlg.showModal === "function") dlg.showModal();
-  })();
-</script>
+<script src="app.js?v=5" defer></script>
 </body>
 </html>

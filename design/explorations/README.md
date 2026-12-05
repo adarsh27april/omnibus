@@ -252,7 +252,7 @@ getting the column rhythm and the mobile reflow right. Roughly 3–5 front-end d
 *A calm, tactile library. Sage paper, rounded cards, a persistent sidebar, one warm green.*
 
 **Files:** [`shelf/list.html`](./shelf/list.html) · [`shelf/discover.html`](./shelf/discover.html) ·
-[`shelf/style.css`](./shelf/style.css)
+[`shelf/style.css`](./shelf/style.css) · [`shelf/app.js`](./shelf/app.js)
 
 [![Shelf list](./shelf/list.jpg)](./shelf/list.jpg)
 
@@ -260,7 +260,9 @@ getting the column rhythm and the mobile reflow right. Roughly 3–5 front-end d
 - Display: **Bricolage Grotesque** 600/700 for the brand, page title and card titles; slightly
   tight tracking.
 - Body: **DM Sans** 400–600 at 14px/1.5. Friendly, round, highly legible.
-- Labels are small caps-like (9–10px, uppercase, tracked) but used sparingly.
+- Metadata (year, country, source), status and progress are **11–12px**, not micro-type. Source
+  badges are 9.5px uppercase; kind badges are 10px (9.5px on result covers). Nothing that carries
+  metadata or state drops below 11px.
 
 **Palette and contrast**
 
@@ -288,30 +290,38 @@ dropped red) never change with it. Every pair passes AA — the lowest is Clay o
 
 **Layout**
 - **1440:** 244px sidebar + 1220px content; 4-column card grid; a three-card "Pick up where you
-  left off" strip; status pills above the grid.
+  left off" strip; status pills and a grid/compact toggle above the shelf.
 - **1024:** the sidebar stays at 244px and the grid drops to 3 columns; below 1000 the sidebar
   becomes a sticky top bar and the continue strip becomes a horizontal scroller.
 - **390:** 2 columns; a fixed bottom navigation; the sidebar becomes a logo row with an appearance
   trigger in the topline; status and rating stack inside each card; remove buttons are always
-  visible.
+  visible. The filter pills collapse into a sticky "All titles · 13" button that opens a bottom
+  sheet.
 
 **Component treatment**
 - Cards are soft objects: 16–18px radius, a 1px sage border, a barely-there shadow, 9px inner
   padding, 12px cover radius.
-- Status is a rounded pill with a coloured dot and a native select underneath.
-- Rating sits at the right of the status row; progress is a 4px rounded bar with a label.
+- Status is a rounded pill with an 8px coloured dot and a native select; the label is ink, not
+  muted, so the current state reads at a glance.
+- Rating sits at the right of the status row; progress is a 5px rounded bar with an 11px label.
+- A grid/compact toggle switches the shelf to 44px-cover rows for large libraries; the choice is
+  remembered.
 - The sidebar carries status counts, so filtering is visible before it is used.
-- Appearance opens a native dialog with theme (Light / Dark / System) and five accent swatches,
-  plus a live preview of the chosen accent. Preferences persist on the device.
+- Appearance opens a native dialog with theme (Light / Dark / System), five accent swatches and a
+  custom colour. A custom colour is auto-corrected in shade until it clears 4.5:1; the dialog shows
+  the resulting ratio. Preferences persist on the device.
+- On mobile the filter pills become a sticky bottom sheet with status dots, kind and sort.
 - Discover uses a tinted hero card, a large pill search field, kind chips and two-column result
-  cards.
+  cards. Kind badges sit on the cover, matching My list.
 
 **Dark mode.** A real night edition, not an inversion: green-black (`#161b15`), muted sage text, and
 an accent that lifts to its light variant. Theme is Light / Dark / System and is remembered on the
 device; the accent applies to actions, progress and focus in both themes. See
 [`shelf/appearance.md`](./shelf/appearance.md).
 
-**Motion.** Card lift 2–3px and a slow cover scale on hover; both removed under reduced motion.
+**Motion.** Card lift 2–3px and a slow cover scale on hover; covers fade in on load; buttons take a
+1–2px press; the grid/compact switch uses a view transition. All of it is removed under reduced
+motion.
 
 **Pros**
 - The friendliest and most immediately usable direction.
@@ -331,8 +341,10 @@ interactions. Roughly 4–6 front-end days.
 
 **More screenshots:** [discover](./shelf/discover.jpg) · [dark forest](./shelf/list-dark.jpg) ·
 [dark indigo](./shelf/list-dark-indigo.jpg) · [light plum](./shelf/list-light-plum.jpg) ·
-[dark ocean discover](./shelf/discover-dark-ocean.jpg) · [appearance](./shelf/appearance.jpg) ·
-[390 list](./shelf/list-390.jpg) · [390 discover](./shelf/discover-390.jpg)
+[compact rows](./shelf/list-compact.jpg) · [dark ocean discover](./shelf/discover-dark-ocean.jpg) ·
+[appearance](./shelf/appearance.jpg) · [custom accent](./shelf/appearance-custom.jpg) ·
+[390 list](./shelf/list-390.jpg) · [390 filters](./shelf/filters-390.jpg) ·
+[390 appearance](./shelf/appearance-390.jpg) · [390 discover](./shelf/discover-390.jpg)
 
 ---
 
