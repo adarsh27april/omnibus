@@ -33,6 +33,11 @@ them and pins the choice to `localStorage`.
   backdrop closes, and the trigger is restored on close.
 - The accent changes **actions, active navigation, progress and focus**. Semantic status colours
   (reading amber, dropped red) never move with the accent.
+- The accent also **tints the neutral surfaces**: page background, cards, lines, muted text and ink
+  take a low-saturation version of the accent hue. Forest keeps the original sage; Indigo gives a
+  cool blue-grey page, Plum a mauve page, Clay a warm sand page and Ocean a cyan page. The tint is
+  part of the preset, not a separate control, so the whole screen changes temperature without a
+  second setting to manage.
 - **Custom** opens a native colour input. The chosen hue is kept, but its lightness is shifted until
   it clears 4.5:1 against both the surface and the background; the dialog reports the resulting
   ratio. A very light pick therefore becomes a darker version of the same colour, and vice versa in
@@ -50,6 +55,14 @@ The mockup keeps the original variable names to avoid a second rename pass:
 | `--forest` | accent: primary buttons, active nav, progress fill, focus ring, links |
 | `--on-forest` | text/icon on the accent fill |
 | `--forest-soft` | tinted accent surface: active nav background, preview pill |
+| `--bg` | page background, tinted by the accent hue |
+| `--surface` | card and dialog surface |
+| `--surface-2` | raised chips, progress track, swatch wells |
+| `--ink` | body text and headings |
+| `--muted` | secondary text |
+| `--faint` | tertiary text and counts |
+| `--line`, `--line-strong` | hairlines and control borders |
+| `--blush` | warm neutral well used by the state samples |
 
 State is expressed on the root element:
 
@@ -58,9 +71,10 @@ State is expressed on the root element:
 ```
 
 `data-theme` is `light` or `dark`; `data-accent` is one of the five names plus `custom`. The base
-surfaces, ink, muted and lines live under `:root` and `html[data-theme="dark"]`; accent blocks
-override the three accent tokens. A custom accent is written as inline custom properties on the
-root element, so it wins over the preset blocks without a sixth stylesheet rule.
+surfaces, ink, muted and lines live under `:root` and `html[data-theme="dark"]`; each preset then
+overrides both the three accent tokens and the neutral surface family for its hue. A custom accent
+is written as inline custom properties on the root element — accent and surfaces — so it wins over
+the preset blocks without a sixth stylesheet rule, and clearing it removes the inline values.
 
 When porting to `apps/web`, rename `--forest*` to `--accent*` once, in the token block only. The
 rest of the stylesheet already reads the semantic name.
@@ -75,18 +89,37 @@ rest of the stylesheet already reads the semantic name.
 | Clay | `#a2482e` | `#ffffff` | `#f5e2db` | `#f2ae95` | `#2a130d` | `#38241d` |
 | Ocean | `#0f5e73` | `#ffffff` | `#d9ecf1` | `#8fd0e0` | `#08222a` | `#16333b` |
 
+### Preset surfaces
+
+Each preset owns a full neutral family in the same hue. The pairs below are the page background
+and card surface; `ink`, `muted`, `faint` and the lines are derived in the same block.
+
+| Accent | Light background / surface | Dark background / surface |
+|---|---|---|
+| Forest | `#edf1e7` / `#fafbf5` (sage, original) | `#161b15` / `#1e241d` |
+| Indigo | `#e9ebf1` / `#f8f9fc` (cool grey-blue) | `#14151a` / `#1d1e25` |
+| Plum | `#f1e9ee` / `#fcf8fb` (mauve) | `#1a1418` / `#251d22` |
+| Clay | `#f1ece9` / `#fcf9f8` (warm sand) | `#1a1614` / `#25201d` |
+| Ocean | `#e9f0f1` / `#f8fbfc` (cool cyan) | `#14191a` / `#1d2425` |
+
+A custom accent derives the same family at runtime: hue from the pick, saturation and lightness
+fixed to the preset recipe, then the accent lightness is corrected against the *tinted* surface so
+the guard still measures the colours actually on screen.
+
 ### Contrast (measured, not estimated)
 
 | Accent | Accent on surface (light) | Accent on surface (dark) | Text on accent (light) | Text on accent (dark) |
 |---|---|---|---|---|
 | Forest | 6.68:1 | 8.23:1 | 6.95:1 | 8.79:1 |
-| Indigo | 7.16:1 | 8.78:1 | 7.45:1 | 9.50:1 |
-| Plum | 8.36:1 | 8.71:1 | 8.70:1 | 9.54:1 |
-| Clay | 5.76:1 | 8.50:1 | 6.00:1 | 9.41:1 |
-| Ocean | 7.03:1 | 9.26:1 | 7.32:1 | 9.64:1 |
+| Indigo | 7.08:1 | 9.20:1 | 7.45:1 | 9.50:1 |
+| Plum | 8.27:1 | 9.04:1 | 8.70:1 | 9.54:1 |
+| Clay | 5.72:1 | 8.64:1 | 6.00:1 | 9.41:1 |
+| Ocean | 7.04:1 | 9.21:1 | 7.32:1 | 9.64:1 |
 
-Lowest pair in the system: **4.79:1** (Clay text on its own soft tint). Body ink is 13.50:1 light
-and 15.37:1 dark; muted text is 5.69:1 on the light surface and 7.79:1 on the dark surface.
+Lowest pair in the system: **4.79:1** (Clay text on its own soft tint). Body ink is 13.50–15.76:1
+light and 13.66–13.93:1 dark; muted text is 5.69–6.31:1 on the light surface and 7.45–7.79:1 on
+the dark surface; faint text never drops below 4.70:1. The tinted surfaces were re-measured after
+the surface change, not reused from the sage-only pass.
 
 ### Custom accent guard
 
@@ -94,15 +127,18 @@ A custom pick never ships an unreadable accent. The mockup:
 
 1. converts the pick to HSL and keeps its hue, clamping saturation to 18–92% so neon picks stay
    usable;
-2. walks lightness up (dark theme) or down (light theme) in 1% steps;
-3. stops at the first value that clears **4.6:1** against both the surface and the page background,
-   and whose better of black/white text also clears 4.6:1;
-4. builds the soft tint by mixing the corrected accent into the surface at 16% → 3% until accent
+2. derives the tinted surface family from that hue first, so the guard measures the colours that
+   will actually render;
+3. walks lightness up (dark theme) or down (light theme) in 1% steps;
+4. stops at the first value that clears **4.6:1** against both the tinted surface and the page
+   background, and whose better of black/white text also clears 4.6:1;
+5. builds the soft tint by mixing the corrected accent into the surface at 16% → 3% until accent
    text on the tint clears 4.6:1;
-5. shows the measured ratio in the dialog (`AA 5.6:1`).
+6. shows the measured ratio in the dialog (`AA 5.6:1`).
 
 A pick of `#fff59d` (pale yellow) becomes `#746905` in light mode at 5.4:1; a pick of `#7b2ff7`
-(violet) becomes `#7b30f6` at 5.6:1. Hue is preserved, lightness is not.
+(violet) becomes `#7b30f6` at 5.5:1 in light mode and `#a16af9` at 4.7:1 in dark mode. Hue is
+preserved, lightness is not.
 
 ---
 
@@ -183,7 +219,9 @@ card hover lift is 2–3px. Everything is disabled under `prefers-reduced-motion
 ## 5. Port notes for `apps/web`
 
 1. **Tokens first.** Add the light, dark and five accent blocks to the single stylesheet in
-   `apps/web/index.html`. Keep the existing paper/ink tokens; only the accent trio is new.
+   `apps/web/index.html`. Each accent block must carry the accent trio **and** the neutral surface
+   family (bg, surface, surface-2, ink, muted, faint, line, line-strong, blush), or the page will
+   stay sage while the buttons change colour.
 2. **No-flash script.** Put a tiny inline script in `<head>` that reads the stored keys and sets
    `data-theme` / `data-accent` before React mounts. Do not wait for a provider.
 3. **One component.** Build `AppearanceDialog` with a native `<dialog>`, a three-way theme
@@ -192,8 +230,9 @@ card hover lift is 2–3px. Everything is disabled under `prefers-reduced-motion
 4. **One context.** A small `AppearanceProvider` owns `theme` and `accent`, writes storage, listens
    to `matchMedia("(prefers-color-scheme: dark)")` when the preference is `system`, and sets the
    root attributes. Everything else reads CSS variables.
-5. **Port the guard.** Move `deriveAccent()` into a small utility and unit-test it: pale and neon
-   picks, both themes, and the soft-tint loop. Never write a raw custom hex into `--accent`.
+5. **Port the guard.** Move `deriveAccent()` and `deriveSurfaces()` into a small utility and
+   unit-test them: pale and neon picks, both themes, and the soft-tint loop. Never write a raw
+   custom hex into `--accent`. Clear the inline surface overrides when the user returns to a preset.
 6. **Density.** Add the grid/compact toggle as a persisted local preference; do not put it in the
    URL or the API. Keep the compact row a pure CSS transform of the same card markup.
 7. **Mobile sheet.** Reuse the same filter state for pills and the sheet. The sheet is a native
@@ -233,11 +272,22 @@ card hover lift is 2–3px. Everything is disabled under `prefers-reduced-motion
 | `shelf/appearance.jpg` | dialog, light + Forest |
 | `shelf/appearance-dark.jpg` | dialog, dark + Indigo |
 | `shelf/appearance-custom.jpg` | custom accent, corrected and measured |
+| `shelf/appearance-light-ocean.jpg` | dialog, light + Ocean |
 | `shelf/list-compact.jpg` | compact rows at 1440 |
+| `shelf/list.jpg` | light + Forest |
+| `shelf/list-light-indigo.jpg` | light + Indigo surfaces |
+| `shelf/list-light-plum.jpg` | light + Plum surfaces |
+| `shelf/list-light-clay.jpg` | light + Clay surfaces |
+| `shelf/list-light-ocean.jpg` | light + Ocean surfaces |
 | `shelf/list-dark.jpg` | dark + Forest |
 | `shelf/list-dark-indigo.jpg` | dark + Indigo |
-| `shelf/list-light-plum.jpg` | light + Plum |
+| `shelf/list-dark-plum.jpg` | dark + Plum |
+| `shelf/list-dark-clay.jpg` | dark + Clay |
+| `shelf/list-dark-ocean.jpg` | dark + Ocean |
+| `shelf/discover.jpg` | light + Forest |
+| `shelf/discover-light-indigo.jpg` | light + Indigo surfaces |
 | `shelf/discover-dark-ocean.jpg` | dark + Ocean, partial-results state |
+| `shelf/discover-dark-plum.jpg` | dark + Plum |
 | `shelf/list-390.jpg` | mobile shelf |
 | `shelf/filters-390.jpg` | mobile filter sheet |
 | `shelf/appearance-390.jpg` | mobile appearance dialog |

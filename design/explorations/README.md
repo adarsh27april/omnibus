@@ -8,8 +8,9 @@ opened, compared and argued about without touching the application.
 > real posters and metadata sampled from the local API, but every interaction is static.
 
 > **Update (5 Dec 2026):** **Shelf is the selected direction.** It now ships a real dark edition and
-> a five-preset accent system, persisted per device. The token contract, contrast table and port
-> notes are in [`shelf/appearance.md`](./shelf/appearance.md).
+> a five-preset accent system, persisted per device. Each accent also tints the neutral surfaces, so
+> the whole page changes temperature — not just the buttons. The token contract, contrast table and
+> port notes are in [`shelf/appearance.md`](./shelf/appearance.md).
 
 - **Branch:** `ui-exploration`
 - **View:** `cd design/explorations && python3 -m http.server 8765`, then open
@@ -277,16 +278,18 @@ getting the column rhythm and the mobile reflow right. Roughly 3–5 front-end d
 
 **Accent presets.** Five accents, each with a light and a night variant. The accent is used for
 primary actions, active navigation, progress and focus; semantic status colours (reading amber,
-dropped red) never change with it. Every pair passes AA — the lowest is Clay on its own soft tint at
-4.79:1.
+dropped red) never change with it. The accent also **tints the neutral surfaces** — page, cards,
+lines, muted text — so Indigo gives a cool grey-blue page, Plum a mauve page, Clay a warm sand page
+and Ocean a cyan page; Forest keeps the original sage. Every pair passes AA — the lowest is Clay on
+its own soft tint at 4.79:1.
 
 | Accent | Light | Dark | Light on surface | Dark on surface |
 |---|---|---|---|---|
 | Forest | `#2c6448` | `#8fc7a8` | 6.68:1 | 8.23:1 |
-| Indigo | `#3d4f9f` | `#b3bdff` | 7.16:1 | 8.78:1 |
-| Plum | `#7a2f63` | `#eaaed8` | 8.36:1 | 8.71:1 |
-| Clay | `#a2482e` | `#f2ae95` | 5.76:1 | 8.50:1 |
-| Ocean | `#0f5e73` | `#8fd0e0` | 7.03:1 | 9.26:1 |
+| Indigo | `#3d4f9f` | `#b3bdff` | 7.08:1 | 9.20:1 |
+| Plum | `#7a2f63` | `#eaaed8` | 8.27:1 | 9.04:1 |
+| Clay | `#a2482e` | `#f2ae95` | 5.72:1 | 8.64:1 |
+| Ocean | `#0f5e73` | `#8fd0e0` | 7.04:1 | 9.21:1 |
 
 **Layout**
 - **1440:** 244px sidebar + 1220px content; 4-column card grid; a three-card "Pick up where you
@@ -314,9 +317,10 @@ dropped red) never change with it. Every pair passes AA — the lowest is Clay o
 - Discover uses a tinted hero card, a large pill search field, kind chips and two-column result
   cards. Kind badges sit on the cover, matching My list.
 
-**Dark mode.** A real night edition, not an inversion: green-black (`#161b15`), muted sage text, and
-an accent that lifts to its light variant. Theme is Light / Dark / System and is remembered on the
-device; the accent applies to actions, progress and focus in both themes. See
+**Dark mode.** A real night edition, not an inversion: each accent has its own green-black,
+blue-black, plum-black, sand-black or cyan-black surface family, muted text and a lifted accent.
+Theme is Light / Dark / System and is remembered on the device; the accent applies to actions,
+progress and focus in both themes, and sets the temperature of the paper too. See
 [`shelf/appearance.md`](./shelf/appearance.md).
 
 **Motion.** Card lift 2–3px and a slow cover scale on hover; covers fade in on load; buttons take a
@@ -339,8 +343,11 @@ motion.
 **Effort:** medium. The shell, card variants and mobile navigation are the work; no novel
 interactions. Roughly 4–6 front-end days.
 
-**More screenshots:** [discover](./shelf/discover.jpg) · [dark forest](./shelf/list-dark.jpg) ·
-[dark indigo](./shelf/list-dark-indigo.jpg) · [light plum](./shelf/list-light-plum.jpg) ·
+**More screenshots:** [discover](./shelf/discover.jpg) · [light indigo](./shelf/list-light-indigo.jpg) ·
+[light plum](./shelf/list-light-plum.jpg) · [light clay](./shelf/list-light-clay.jpg) ·
+[light ocean](./shelf/list-light-ocean.jpg) · [dark forest](./shelf/list-dark.jpg) ·
+[dark indigo](./shelf/list-dark-indigo.jpg) · [dark plum](./shelf/list-dark-plum.jpg) ·
+[dark clay](./shelf/list-dark-clay.jpg) · [dark ocean](./shelf/list-dark-ocean.jpg) ·
 [compact rows](./shelf/list-compact.jpg) · [dark ocean discover](./shelf/discover-dark-ocean.jpg) ·
 [appearance](./shelf/appearance.jpg) · [custom accent](./shelf/appearance-custom.jpg) ·
 [390 list](./shelf/list-390.jpg) · [390 filters](./shelf/filters-390.jpg) ·

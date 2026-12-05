@@ -116,12 +116,44 @@
   }
   function round(n) { return Math.round(n * 10) / 10; }
 
+  /* Neutral surfaces tinted by the accent hue. Same recipe as the presets in
+     style.css: near-white paper in light mode, near-black in dark mode, with
+     the hue only in the low-saturation channel. */
+  function deriveSurfaces(hue, theme) {
+    var h = ((hue % 360) + 360) % 360;
+    if (theme === "dark") {
+      return {
+        bg: hslToHex(h, 14, 9),
+        surface: hslToHex(h, 12, 13),
+        surface2: hslToHex(h, 12, 16),
+        ink: hslToHex(h, 30, 93),
+        muted: hslToHex(h, 10, 70),
+        faint: hslToHex(h, 8, 57),
+        line: hslToHex(h, 10, 21),
+        lineStrong: hslToHex(h, 10, 29),
+        blush: hslToHex(h, 12, 18)
+      };
+    }
+    return {
+      bg: hslToHex(h, 22, 93),
+      surface: hslToHex(h, 38, 98),
+      surface2: hslToHex(h, 22, 89),
+      ink: hslToHex(h, 14, 13),
+      muted: hslToHex(h, 8, 38),
+      faint: hslToHex(h, 9, 39),
+      line: hslToHex(h, 20, 85),
+      lineStrong: hslToHex(h, 20, 77),
+      blush: hslToHex(h, 20, 92)
+    };
+  }
+
   /* Derive a palette that always clears 4.5:1 for text and 3:1 for UI. */
   function deriveAccent(hex, theme) {
     var hsl = rgbToHsl.apply(null, hexToRgb(hex));
     var h = hsl[0], s = Math.max(18, Math.min(92, hsl[1])), l = hsl[2];
-    var surface = theme === "dark" ? "#1e241d" : "#fafbf5";
-    var bg = theme === "dark" ? "#161b15" : "#edf1e7";
+    var surfaces = deriveSurfaces(h, theme);
+    var surface = surfaces.surface;
+    var bg = surfaces.bg;
     var accent = null, on = null;
 
     for (var step = 0; step <= 100; step++) {
@@ -145,19 +177,29 @@
     }
     if (!soft) soft = mix(accent, surface, 0.03);
 
-    return { accent: accent, on: on, soft: soft, ratio: round(contrast(accent, surface)) };
+    return { accent: accent, on: on, soft: soft, ratio: round(contrast(accent, surface)), surfaces: surfaces };
   }
+
+  var SURFACE_VARS = {
+    bg: "--bg", surface: "--surface", surface2: "--surface-2", ink: "--ink",
+    muted: "--muted", faint: "--faint", line: "--line", lineStrong: "--line-strong",
+    blush: "--blush"
+  };
 
   function clearCustom() {
     root.style.removeProperty("--forest");
     root.style.removeProperty("--on-forest");
     root.style.removeProperty("--forest-soft");
+    Object.keys(SURFACE_VARS).forEach(function (k) { root.style.removeProperty(SURFACE_VARS[k]); });
   }
   function applyCustom(theme) {
     var palette = deriveAccent(customHex(), theme);
     root.style.setProperty("--forest", palette.accent);
     root.style.setProperty("--on-forest", palette.on);
     root.style.setProperty("--forest-soft", palette.soft);
+    Object.keys(SURFACE_VARS).forEach(function (k) {
+      root.style.setProperty(SURFACE_VARS[k], palette.surfaces[k]);
+    });
     return palette;
   }
 

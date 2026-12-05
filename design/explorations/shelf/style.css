@@ -21,7 +21,7 @@
   --blush: #eee1d1;
   --danger: #a34532;
   --warn-bg: #f6ecd5;
-  --shadow: 0 14px 34px -26px rgba(32, 38, 31, .55);
+  --shadow: 0 14px 34px -26px rgba(18, 18, 20, .5);
   --display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", sans-serif;
   --body: "DM Sans", "Avenir Next", -apple-system, sans-serif;
 
@@ -81,6 +81,52 @@ html[data-theme="dark"][data-accent="indigo"]     { --forest: #b3bdff; --on-fore
 html[data-theme="dark"][data-accent="plum"]       { --forest: #eaaed8; --on-forest: #2a1224; --forest-soft: #35212f; }
 html[data-theme="dark"][data-accent="terracotta"] { --forest: #f2ae95; --on-forest: #2a130d; --forest-soft: #38241d; }
 html[data-theme="dark"][data-accent="ocean"]      { --forest: #8fd0e0; --on-forest: #08222a; --forest-soft: #16333b; }
+
+/* ---------- accent-tinted surfaces ----------
+   The accent also sets the temperature of the neutral paper. Forest keeps the
+   original sage; the other presets get a low-saturation surface family in the
+   same hue. Text pairs stay above AA (see appearance.md). */
+[data-accent="indigo"] {
+  --bg: #e9ebf1; --surface: #f8f9fc; --surface-2: #dddfe9;
+  --ink: #1d1e26; --muted: #595c69; --faint: #5a5d6c;
+  --line: #d1d4e0; --line-strong: #b9bdd0; --blush: #e6e8f0;
+}
+[data-accent="plum"] {
+  --bg: #f1e9ee; --surface: #fcf8fb; --surface-2: #e9dde5;
+  --ink: #261d23; --muted: #695963; --faint: #6c5a66;
+  --line: #e0d1db; --line-strong: #d0b9c8; --blush: #efe2ea;
+}
+[data-accent="terracotta"] {
+  --bg: #f1ece9; --surface: #fcf9f8; --surface-2: #e9e0dd;
+  --ink: #261f1d; --muted: #695e59; --faint: #6c605a;
+  --line: #e0d6d1; --line-strong: #d0c0b9; --blush: #efe2dd;
+}
+[data-accent="ocean"] {
+  --bg: #e9f0f1; --surface: #f8fbfc; --surface-2: #dde7e9;
+  --ink: #1d2426; --muted: #596669; --faint: #5a696c;
+  --line: #d1dde0; --line-strong: #b9cbd0; --blush: #e0eaed;
+}
+
+html[data-theme="dark"][data-accent="indigo"] {
+  --bg: #14151a; --surface: #1d1e25; --surface-2: #24262e;
+  --ink: #e8eaf3; --muted: #abadba; --faint: #868998;
+  --line: #30323b; --line-strong: #434551; --blush: #2a2c36;
+}
+html[data-theme="dark"][data-accent="plum"] {
+  --bg: #1a1418; --surface: #251d22; --surface-2: #2e242a;
+  --ink: #f3e8ef; --muted: #baabb5; --faint: #988692;
+  --line: #3b3037; --line-strong: #51434c; --blush: #34272e;
+}
+html[data-theme="dark"][data-accent="terracotta"] {
+  --bg: #1a1614; --surface: #25201d; --surface-2: #2e2724;
+  --ink: #f3ebe8; --muted: #baafab; --faint: #988b86;
+  --line: #3b3330; --line-strong: #514743; --blush: #342824;
+}
+html[data-theme="dark"][data-accent="ocean"] {
+  --bg: #14191a; --surface: #1d2425; --surface-2: #242c2e;
+  --ink: #e8f0f3; --muted: #abb7ba; --faint: #869498;
+  --line: #30393b; --line-strong: #434e51; --blush: #283134;
+}
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
