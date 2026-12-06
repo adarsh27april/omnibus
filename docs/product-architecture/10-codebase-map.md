@@ -548,11 +548,11 @@ sequenceDiagram
   participant PG as Postgres
 
   Note over FE,PG: My list (runs whenever a user is signed in and route is not Discover/Wrapped)
-  FE->>API: GET /api/entries?sort=updated_desc&limit=20
+  FE->>API: GET /api/entries?sort=updated_desc&limit=50 (repeats while nextCursor)
   API->>PG: SELECT user_entries JOIN works (cursor + filters)
   PG-->>API: rows
   API-->>FE: 200 {items, nextCursor}
-  FE->>FE: render list (nextCursor not yet paginated in the UI)
+  FE->>FE: load every page (cap 20 pages), then filter and count on the client
 
   FE->>API: PATCH /api/entries/{id} {status}
   API->>PG: UPDATE user_entries … RETURNING id
@@ -580,9 +580,10 @@ For the full server-side search processing path, see [§5](#5-response-processin
 
 ```mermaid
 flowchart LR
-  HASH[window.location.hash] --> LIST["#/ (and anything else) → entries view"]
-  HASH --> SEARCH["#/search → Search component"]
+  HASH[window.location.hash] --> LIST["#/ (and anything else) → ListPage"]
+  HASH --> SEARCH["#/search → Search (Discover)"]
   HASH --> WRAP["#/wrapped → Wrapped placeholder<br/>(real wrapped not built)"]
+  HASH --> IMPORT["#/import → Import placeholder<br/>(no worker yet)"]
   R["React anchors<br/>href=#/…"] --> HASH
   HASH -. hashchange listener .-> APP[App re-renders]
   subgraph dev[Dev only]
@@ -590,8 +591,32 @@ flowchart LR
   end
 ```
 
-The web app is mounted in `main.tsx` as `<AuthProvider><App /></AuthProvider>`. The proxy forwards
+The web app is mounted in `main.tsx` as
+`<AppearanceProvider><AuthProvider><App /></AuthProvider></AppearanceProvider>`. The proxy forwards
 `/api` unchanged to `http://localhost:3001` (the API supplies the `/api` prefix itself).
+
+### 6.5b FE components and local appearance
+
+`apps/web/src` (Shelf interface, ADR-028):
+
+| File | Job |
+|---|---|
+| `App.tsx` | shell (sidebar + topline + mobile nav), hash routing, entries fetch/filter/count, in-place PATCH, delete |
+| `AppearanceProvider.tsx` | theme/accent/custom/density context + `AppearanceDialog` |
+| `appearance.ts` | accent presets, colour maths, `deriveSurfaces`/`deriveAccent` AA guard, `applyAppearance` |
+| `ListPage.tsx`, `EntryCard.tsx`, `Cover.tsx` | My list: continue strip, status pills, grid/compact cards |
+| `Search.tsx` | Discover: hero, searchbar, kind chips, source status, add states |
+| `FilterSheet.tsx` | mobile filters bottom sheet |
+| `Sidebar.tsx`, `icons.tsx` | navigation and inline SVG icons |
+| `format.ts` | status/kind labels, country names, progress, `EntrySort` |
+| `SignIn.tsx`, `SourceBadge.tsx`, `contract.ts`, `auth.tsx` | auth UI, source badge, type-only contract mirror |
+| `styles.css` | the whole design system (tokens, accents, surfaces, cards, dialogs, responsive rules) |
+
+Appearance is per device, not per account. `index.html` carries a no-flash script that applies the
+stored theme before first paint; `AppearanceProvider` completes custom accents after mount.
+`localStorage` keys: `omnibus-theme`, `omnibus-accent`, `omnibus-accent-custom`, `omnibus-view`.
+`document.documentElement` carries `data-theme` and `data-accent`, which `styles.css` keys off. A
+System theme follows `prefers-color-scheme` live through a `matchMedia` listener.
 
 ### 6.6 Backend endpoint inventory
 
@@ -682,7 +707,7 @@ This section is part of the "mirror the code" promise: it records where the impl
 | 8 | Import processing | `POST /imports` only inserts a `pending` job. There is no worker to parse an export, write `import_rows`, or advance status; rows are always empty |
 | 9 | Multipart imports | OpenAPI documents `multipart/form-data`, but no multipart plugin is registered. Only the JSON body (`{source, username?}`) actually works; `file` uploads are not handled |
 | 10 | Wrapped / stats / filters | Specified in OpenAPI, not implemented as routes. `#/wrapped` renders an honest placeholder |
-| 11 | Pagination UI | `GET /entries` returns `nextCursor`, but the FE never requests the next page |
+| 11 | Pagination UI | `GET /entries` returns `nextCursor`; the FE loops pages (cap 20) and then filters/counts on the client. Real infinite scroll or server-driven filters are not implemented |
 | 12 | Entry editing depth | FE can change status, delete, and add as `planned`; progress/rating/notes editing and dedicated filters (kind/country/genre) are not in the UI |
 | 13 | TMDB locally | Without `TMDB_API_KEY`, the TMDB adapter reports `disabled` and video results come only from AniList/Open Library |
 

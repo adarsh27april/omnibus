@@ -1,158 +1,38 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Omnibus — multi-media tracker</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --paper: #e9ece4;
-      --panel: #fbfcf8;
-      --ink: #000;
-      --muted: #4d524c;
-      --magenta: #e4007f;
-      --cyan: #00a0e9;
-      --cyan-ink: #0086c3;
-      --yellow: #ffe100;
-      --rule: 3px solid var(--ink);
-      --gutter: clamp(12px, 1.6vw, 20px);
-      --display: "Dela Gothic One", "Hiragino Kaku Gothic StdN", Impact, sans-serif;
-      --body: "Zen Kaku Gothic New", "Hiragino Sans", system-ui, sans-serif;
-    }
-    * { box-sizing: border-box; }
-    html { background: var(--paper); color: var(--ink); }
-    body {
-      margin: 0;
-      font: 500 1rem/1.6 var(--body);
-      -webkit-font-smoothing: antialiased;
-    }
-    h1, h2, h3, p { margin: 0; font-weight: 400; }
-    a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-    a:hover { color: var(--magenta); }
-    button, input { font: inherit; color: inherit; }
-    :focus-visible { outline: 3px solid var(--magenta); outline-offset: 2px; }
-    img { display: block; max-width: 100%; }
-    .poster {
-      position: relative;
-      aspect-ratio: 11 / 16;
-      border: 2px solid var(--ink);
-      background: var(--magenta);
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-      font: 400 1.35rem/1 var(--display);
-      color: #fff;
-      text-shadow: 1.5px 1.5px 0 rgba(0, 0, 0, .3);
-    }
-    .poster::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(circle, var(--ink) 1.1px, transparent 1.5px);
-      background-size: 4px 4px;
-      opacity: .28;
-    }
-    .kbd {
-      font: 700 .7rem/1 var(--body);
-      letter-spacing: .04em;
-      border: 2px solid var(--ink);
-      padding: 3px 6px 4px;
-      background: var(--panel);
-    }
-    .app { max-width: 800px; margin: 0 auto; padding: 2rem; }
-    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
-    nav a { margin-left: 1rem; text-decoration: none; }
-    .is-current { color: var(--magenta); }
-    .error { color: var(--magenta); margin-bottom: 1rem; }
-    .empty { color: var(--muted); }
-    .entries { }
-    .entry { display: flex; gap: 1rem; margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--muted); }
-    .poster { flex: 0 0 120px; }
-    .info { flex: 1; }
-    .info h3 { font-size: 1rem; margin-bottom: .25rem; }
-    .info p { font-size: .875rem; color: var(--muted); margin-bottom: .25rem; }
-    .source-badge {
-      display: inline-block;
-      padding: 0 .3rem;
-      border: 1px solid var(--muted);
-      font-size: .65rem;
-      font-weight: 700;
-      letter-spacing: .02em;
-      line-height: 1.4;
-      vertical-align: 1px;
-    }
-    .search-form { display: flex; gap: .5rem; margin-bottom: 1rem; }
-    .search-form input { flex: 1; padding: .6rem .8rem; border: var(--rule); background: var(--panel); }
-    .search-form button { padding: .6rem 1rem; border: var(--rule); background: var(--yellow); cursor: pointer; }
-    .search-form button:disabled { opacity: .5; cursor: not-allowed; }
-    .search-meta, .search-sources { font-size: .8rem; color: var(--muted); margin-bottom: .75rem; }
-    .overview { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-    .poster img { width: 100%; height: 100%; object-fit: cover; }
-    nav { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; justify-content: flex-end; }
-    nav a { margin-left: 0; }
-    .who { font-size: .8rem; color: var(--muted); }
-    nav button, .entry > button {
-      padding: .35rem .65rem;
-      border: 2px solid var(--ink);
-      background: var(--panel);
-      cursor: pointer;
-    }
-    .entry > button { align-self: flex-start; }
-    nav button:hover, .entry > button:hover { background: var(--yellow); }
-    .entries-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 1rem;
-      flex-wrap: wrap;
-      margin-bottom: 1rem;
-    }
-    .filter { display: flex; align-items: center; gap: .4rem; font-size: .85rem; }
-    select {
-      font: inherit;
-      padding: .3rem .4rem;
-      border: 2px solid var(--ink);
-      background: var(--panel);
-    }
-    .entry-actions {
-      display: flex;
-      align-items: center;
-      gap: .6rem;
-      font-size: .8rem;
-      color: var(--muted);
-    }
-    .signin { max-width: 420px; }
-    .signin-form { display: flex; flex-direction: column; gap: .75rem; margin-top: 1rem; }
-    .signin-form label { display: flex; flex-direction: column; gap: .35rem; font-size: .85rem; }
-    .signin-form input { padding: .6rem .8rem; border: var(--rule); background: var(--panel); }
-    .signin-form button {
-      padding: .6rem 1rem;
-      border: var(--rule);
-      background: var(--yellow);
-      cursor: pointer;
-    }
-    .signin-form button:disabled { opacity: .5; cursor: not-allowed; }
-    .link-button {
-      padding: 0 !important;
-      border: 0 !important;
-      background: transparent !important;
-      width: max-content;
-      text-decoration: underline;
-    }
-    .notice {
-      margin-top: 1rem;
-      padding-left: .6rem;
-      border-left: 3px solid var(--cyan);
-      font-size: .85rem;
-      color: var(--muted);
-    }
-  </style>
-</head>
-<body>
-  <div id="root"></div>
-  <script type="module" src="/src/main.tsx"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#edf1e7" />
+    <title>Omnibus — your shelf</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      // Apply the stored appearance before first paint so the shell never flashes
+      // the wrong theme. Custom accents are completed by the React provider.
+      ;(function () {
+        try {
+          var theme = localStorage.getItem('omnibus-theme') || 'system'
+          var accent = localStorage.getItem('omnibus-accent') || 'forest'
+          var dark =
+            theme === 'dark' ||
+            (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+          document.documentElement.dataset.accent = accent
+        } catch (error) {
+          document.documentElement.dataset.theme = 'light'
+          document.documentElement.dataset.accent = 'forest'
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>

@@ -11,7 +11,7 @@ export function sourceLabel(source: string): string {
 
 export function SourceBadge({ source }: { source: string }) {
   return (
-    <span className="source-badge" title={`Metadata from ${sourceLabel(source)}`}>
+    <span className="source" title={`Metadata from ${sourceLabel(source)}`}>
       {sourceLabel(source)}
     </span>
   )

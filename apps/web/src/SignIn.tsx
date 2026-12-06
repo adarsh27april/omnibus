@@ -10,14 +10,16 @@ export function SignIn() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
-  async function sendCode(e: React.FormEvent) {
-    e.preventDefault()
+  async function sendCode(event: React.FormEvent) {
+    event.preventDefault()
     setBusy(true)
     setError(null)
     try {
       await requestCode(email.trim())
       setStage('code')
-      setNotice(`Code sent to ${email.trim()}. With the console email transport it is printed in the API log.`)
+      setNotice(
+        `Code sent to ${email.trim()}. With the console email transport it is printed in the API log.`,
+      )
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not send the code')
     } finally {
@@ -25,8 +27,8 @@ export function SignIn() {
     }
   }
 
-  async function submitCode(e: React.FormEvent) {
-    e.preventDefault()
+  async function submitCode(event: React.FormEvent) {
+    event.preventDefault()
     setBusy(true)
     setError(null)
     try {
@@ -39,62 +41,75 @@ export function SignIn() {
   }
 
   return (
-    <section className="signin">
-      <h2>Sign in</h2>
-      <p className="empty">Passwordless: we email you a six-digit code.</p>
+    <main className="signin-page">
+      <section className="signin-card">
+        <a className="brand signin-brand" href="#/">
+          <span className="logo" aria-hidden="true">
+            O
+          </span>
+          <span className="name">Omnibus</span>
+        </a>
 
-      {stage === 'email' ? (
-        <form onSubmit={sendCode} className="signin-form">
-          <label>
-            Email
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              autoComplete="email"
-              required
-            />
-          </label>
-          <button type="submit" disabled={busy || !email.trim()}>
-            {busy ? 'Sending…' : 'Send code'}
-          </button>
-        </form>
-      ) : (
-        <form onSubmit={submitCode} className="signin-form">
-          <label>
-            Six-digit code
-            <input
-              inputMode="numeric"
-              pattern="[0-9]{6}"
-              maxLength={6}
-              value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
-              placeholder="000000"
-              autoComplete="one-time-code"
-              required
-            />
-          </label>
-          <button type="submit" disabled={busy || code.length !== 6}>
-            {busy ? 'Verifying…' : 'Sign in'}
-          </button>
-          <button
-            type="button"
-            className="link-button"
-            onClick={() => {
-              setStage('email')
-              setCode('')
-              setNotice(null)
-              setError(null)
-            }}
-          >
-            Use a different email
-          </button>
-        </form>
-      )}
+        <h1>Sign in</h1>
+        <p className="sub">Passwordless: we email you a six-digit code.</p>
 
-      {notice && <p className="notice">{notice}</p>}
-      {error && <p className="error">{error}</p>}
-    </section>
+        {stage === 'email' ? (
+          <form onSubmit={sendCode} className="signin-form">
+            <label>
+              Email
+              <input
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="you@example.com"
+                autoComplete="email"
+                required
+              />
+            </label>
+            <button type="submit" className="btn btn-primary" disabled={busy || !email.trim()}>
+              {busy ? 'Sending…' : 'Send code'}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={submitCode} className="signin-form">
+            <label>
+              Six-digit code
+              <input
+                inputMode="numeric"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                value={code}
+                onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
+                placeholder="000000"
+                autoComplete="one-time-code"
+                required
+              />
+            </label>
+            <button type="submit" className="btn btn-primary" disabled={busy || code.length !== 6}>
+              {busy ? 'Verifying…' : 'Sign in'}
+            </button>
+            <button
+              type="button"
+              className="linkish"
+              onClick={() => {
+                setStage('email')
+                setCode('')
+                setNotice(null)
+                setError(null)
+              }}
+            >
+              Use a different email
+            </button>
+          </form>
+        )}
+
+        {notice && <p className="notice">{notice}</p>}
+        {error && (
+          <p className="notice notice--error" role="alert">
+            {error}
+          </p>
+        )}
+      </section>
+    </main>
   )
 }

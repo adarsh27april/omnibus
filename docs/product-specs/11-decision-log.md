@@ -425,6 +425,45 @@ runtime implementation.
 
 ---
 
+## ADR-028 · Shelf interface, accent-tinted surfaces and local appearance
+
+**Status:** accepted (UI direction; implemented in `apps/web`)
+
+**Context:** The rewrite inherited the original project's newsprint/brutalist static UI. Four
+directions were explored under `design/explorations/` — Reading Room, Index, Backlot and Shelf —
+with Shelf chosen as the direction to build. The web app needed a real design system rather than
+inline styles: a layout, a token set, theming, and a density choice, without pulling in a UI library
+or adding a second app (ADR-027).
+
+**Decision:**
+
+- **Shelf** is the interface: a persistent sidebar (collapsing to a bottom nav on mobile), grouped
+  browsing, status counts, a "pick up where you left off" strip, and rounded mixed-media cards.
+- Theme is **Light, Dark or System**. System follows `prefers-color-scheme` live and says so in the
+  dialog; it is not a third look.
+- Five curated accents — Forest, Indigo, Plum, Clay, Ocean — plus Custom. The accent **tints the
+  neutral surfaces** (page, cards, lines, muted text), not just actions.
+- Accents are curated rather than arbitrary so contrast holds. A Custom colour keeps its hue and has
+  its lightness adjusted until it clears 4.6:1 against the tinted surface and background; the dialog
+  reports the measured ratio.
+- Semantic status colours (reading amber, dropped red) stay fixed and do not follow the accent.
+- Density is **Grid or Compact** (My list only). Responsive values live in CSS tokens with
+  breakpoint overrides; no hard-coded one-off sizes.
+- Preferences are **per device** in `localStorage` (`omnibus-theme`, `omnibus-accent`,
+  `omnibus-accent-custom`, `omnibus-view`), applied before first paint by a head script.
+
+**Consequences:**
+
+- The design system is `apps/web/src/styles.css` (tokens, accent presets, tinted-surface blocks,
+  responsive rules); appearance logic is `apps/web/src/appearance.ts` and
+  `apps/web/src/AppearanceProvider.tsx`. `index.html` carries the no-flash script.
+- My list loads all entry pages (cap 20), then filters, sorts and counts on the client so status
+  counts and the continue strip are accurate. Status changes patch in place, so cards never move.
+- No UI framework or CSS-in-JS dependency; plain CSS plus data attributes on `<html>`.
+- Account-level syncing of appearance and any server-side saved views stay open (not in v1).
+
+---
+
 ## Accepted decisions
 
 | ID | Title | Status | Blocking? |

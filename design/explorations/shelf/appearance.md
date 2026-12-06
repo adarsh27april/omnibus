@@ -24,7 +24,9 @@ them and pins the choice to `localStorage`.
 | Custom colour | any hex, shade auto-corrected | `#c40069` | `localStorage["omnibus-accent-custom"]` |
 | View | Grid, Compact | Grid | `localStorage["omnibus-view"]` |
 
-- **System** follows `prefers-color-scheme` and updates live when the OS changes.
+- **System** follows `prefers-color-scheme` and updates live when the OS changes. While it is
+  selected the dialog states what it currently resolves to ("Following your device — currently
+  Light."), so choosing System on a light desktop is not mistaken for a no-op.
 - An inline `<head>` script applies the stored theme and accent **before first paint**, so there is
   no flash of the wrong theme.
 - Preferences are shared by every page on the same origin, so switching from My list to Discover

@@ -1,185 +1,390 @@
-import { useCallback, useEffect, useState } from 'react'
-import { ENTRY_STATUSES, type Entry, type EntryStatus } from './contract'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from './auth'
-import { Search } from './Search.tsx'
-import { SignIn } from './SignIn.tsx'
-import { SourceBadge } from './SourceBadge.tsx'
+import { useAppearance } from './AppearanceProvider'
+import { AppearanceDialog } from './AppearanceProvider'
+import { type Entry, type EntryStatus, type WorkKind } from './contract'
+import { FilterSheet } from './FilterSheet'
+import { ListPage } from './ListPage'
+import { Search } from './Search'
+import { Sidebar } from './Sidebar'
+import { SignIn } from './SignIn'
+import { initialsFromEmail, type EntrySort } from './format'
+import { CompassIcon, HalfCircleIcon, SearchIcon, ShelfIcon, SparkIcon } from './icons'
 
-const STATUS_LABELS: Record<EntryStatus, string> = {
-  planned: 'Planned',
-  watching: 'Watching',
-  reading: 'Reading',
-  completed: 'Completed',
-  on_hold: 'On hold',
-  dropped: 'Dropped',
+const LIST_ROUTE = '#/'
+
+function isListRoute(route: string): boolean {
+  return route === '' || route === LIST_ROUTE
+}
+
+function MobileNav({ route, onOpenAppearance }: { route: string; onOpenAppearance: () => void }) {
+  const onList = isListRoute(route)
+  return (
+    <nav className="mobile-nav" aria-label="Mobile primary">
+      <a href={LIST_ROUTE} aria-current={onList ? 'page' : undefined}>
+        <span className="glyph">
+          <ShelfIcon />
+        </span>
+        My list
+      </a>
+      <a href="#/search" aria-current={route === '#/search' ? 'page' : undefined}>
+        <span className="glyph">
+          <CompassIcon />
+        </span>
+        Discover
+      </a>
+      <a href="#/wrapped" aria-current={route === '#/wrapped' ? 'page' : undefined}>
+        <span className="glyph">
+          <SparkIcon />
+        </span>
+        Wrapped
+      </a>
+      <button type="button" onClick={onOpenAppearance}>
+        <span className="glyph">
+          <HalfCircleIcon />
+        </span>
+        Appearance
+      </button>
+    </nav>
+  )
+}
+
+function Placeholder({
+  eyebrow,
+  title,
+  body,
+  href,
+  cta,
+}: {
+  eyebrow: string
+  title: string
+  body: string
+  href: string
+  cta: string
+}) {
+  return (
+    <section className="placeholder">
+      <p className="hello">{eyebrow}</p>
+      <h1>{title}</h1>
+      <p className="sub">{body}</p>
+      <a className="btn btn-primary" href={href}>
+        {cta}
+      </a>
+    </section>
+  )
 }
 
 export function App() {
   const { user, loading, logout } = useAuth()
+  const { view, setView } = useAppearance()
   const [entries, setEntries] = useState<Entry[]>([])
-  const [statusFilter, setStatusFilter] = useState<string>('')
   const [entriesLoading, setEntriesLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [route, setRoute] = useState(() => window.location.hash || '#/')
+  const [statusFilter, setStatusFilter] = useState<EntryStatus | ''>('')
+  const [kindFilter, setKindFilter] = useState<WorkKind | ''>('')
+  const [sort, setSort] = useState<EntrySort>('updated_desc')
+  const [query, setQuery] = useState('')
+  const [route, setRoute] = useState(() => window.location.hash || LIST_ROUTE)
+  const [appearanceOpen, setAppearanceOpen] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const quickSearchRef = useRef<HTMLInputElement>(null)
+  const entriesRef = useRef<Entry[]>([])
 
   useEffect(() => {
-    const onHashChange = () => setRoute(window.location.hash || '#/')
+    entriesRef.current = entries
+  }, [entries])
+
+  useEffect(() => {
+    const onHashChange = () => setRoute(window.location.hash || LIST_ROUTE)
     window.addEventListener('hashchange', onHashChange)
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement
+      ) {
+        return
+      }
+      if (!isListRoute(route)) return
+      event.preventDefault()
+      quickSearchRef.current?.focus()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [route])
+
   const fetchEntries = useCallback(async () => {
     setEntriesLoading(true)
     try {
-      const params = new URLSearchParams({ sort: 'updated_desc', limit: '20' })
-      if (statusFilter) params.set('status', statusFilter)
-      const res = await fetch(`/api/entries?${params.toString()}`, {
-        credentials: 'include',
-      })
-      if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { detail?: string; message?: string } | null
-        throw new Error(body?.detail ?? body?.message ?? `Failed to load entries (${res.status})`)
-      }
-      const data = (await res.json()) as { items?: Entry[] }
-      setEntries(data.items ?? [])
+      const all: Entry[] = []
+      let cursor: string | null = null
+      let page = 0
+      do {
+        const params = new URLSearchParams({ sort: 'updated_desc', limit: '50' })
+        if (cursor) params.set('cursor', cursor)
+        const res = await fetch(`/api/entries?${params.toString()}`, { credentials: 'include' })
+        if (!res.ok) {
+          const body = (await res.json().catch(() => null)) as { detail?: string; message?: string } | null
+          throw new Error(body?.detail ?? body?.message ?? `Failed to load entries (${res.status})`)
+        }
+        const data = (await res.json()) as { items?: Entry[]; nextCursor?: string | null }
+        all.push(...(data.items ?? []))
+        const next = data.nextCursor ?? null
+        cursor = next && next !== cursor ? next : null
+        page += 1
+      } while (cursor && page < 20)
+      setEntries(all)
       setError(null)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load entries')
-      setEntries([])
     } finally {
       setEntriesLoading(false)
     }
-  }, [statusFilter])
+  }, [])
 
   useEffect(() => {
     if (!user) return
-    // Refetch when returning from Discover/Wrapped so newly added entries show up.
-    if (route === '#/search' || route === '#/wrapped') return
+    if (route === '#/search' || route === '#/wrapped' || route === '#/import') return
     void fetchEntries()
   }, [user, route, fetchEntries])
 
-  async function handleDelete(id: string) {
-    if (!confirm('Delete this entry?')) return
-    const res = await fetch(`/api/entries/${id}`, {
-      method: 'DELETE',
-      credentials: 'include',
-    })
-    if (res.ok) void fetchEntries()
-    else setError('Failed to delete entry')
-  }
-
-  async function handleStatusChange(id: string, status: EntryStatus) {
-    const res = await fetch(`/api/entries/${id}`, {
-      method: 'PATCH',
-      credentials: 'include',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ status }),
-    })
-    if (!res.ok) {
-      setError('Failed to update status')
-      return
+  const counts = useMemo(() => {
+    const next: Record<EntryStatus, number> = {
+      planned: 0,
+      watching: 0,
+      reading: 0,
+      completed: 0,
+      on_hold: 0,
+      dropped: 0,
     }
-    const updated = (await res.json()) as Entry
-    // Update in place instead of refetching: the list is sorted by updated_at,
-    // so a refetch would move the row the user just edited to the top.
-    setEntries((prev) => {
-      const next = prev.map((entry) => (entry.id === id ? updated : entry))
-      return statusFilter ? next.filter((entry) => entry.status === statusFilter) : next
+    for (const entry of entries) next[entry.status] += 1
+    return next
+  }, [entries])
+
+  const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    const filtered = entries.filter((entry) => {
+      if (statusFilter && entry.status !== statusFilter) return false
+      if (kindFilter && entry.work.kind !== kindFilter) return false
+      if (needle && !entry.work.title.toLowerCase().includes(needle)) return false
+      return true
     })
-  }
+    return filtered.sort((a, b) => {
+      if (sort === 'title_asc') return a.work.title.localeCompare(b.work.title)
+      if (sort === 'rating_desc') {
+        return (b.rating ?? 0) - (a.rating ?? 0) || a.work.title.localeCompare(b.work.title)
+      }
+      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+    })
+  }, [entries, statusFilter, kindFilter, query, sort])
+
+  const continueEntries = useMemo(
+    () =>
+      entries
+        .filter((entry) => entry.status === 'watching' || entry.status === 'reading')
+        .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+        .slice(0, 3),
+    [entries],
+  )
+
+  const handleStatusChange = useCallback(async (id: string, status: EntryStatus) => {
+    const previous = entriesRef.current.find((entry) => entry.id === id)
+    setEntries((prev) => prev.map((entry) => (entry.id === id ? { ...entry, status } : entry)))
+    try {
+      const res = await fetch(`/api/entries/${id}`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ status }),
+      })
+      if (!res.ok) throw new Error('Failed to update status')
+      const updated = (await res.json()) as Entry
+      setEntries((prev) => prev.map((entry) => (entry.id === id ? updated : entry)))
+      setError(null)
+    } catch (err) {
+      if (previous) {
+        setEntries((prev) => prev.map((entry) => (entry.id === id ? previous : entry)))
+      }
+      setError(err instanceof Error ? err.message : 'Failed to update status')
+    }
+  }, [])
+
+  const handleDelete = useCallback(async (id: string) => {
+    if (!window.confirm('Remove this title from your list?')) return
+    const res = await fetch(`/api/entries/${id}`, { method: 'DELETE', credentials: 'include' })
+    if (res.ok) {
+      setEntries((prev) => prev.filter((entry) => entry.id !== id))
+    } else {
+      setError('Failed to remove entry')
+    }
+  }, [])
+
+  const resetFilters = useCallback(() => {
+    setStatusFilter('')
+    setKindFilter('')
+    setSort('updated_desc')
+    setQuery('')
+  }, [])
+
+  const focusEntry = useCallback((id: string) => {
+    setStatusFilter('')
+    setKindFilter('')
+    setQuery('')
+    window.setTimeout(() => {
+      const element = document.getElementById(`entry-${id}`)
+      if (!element) return
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      element.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' })
+      element.classList.add('is-focus')
+      window.setTimeout(() => element.classList.remove('is-focus'), 1400)
+    }, 60)
+  }, [])
 
   if (loading) {
     return (
-      <main className="app">
-        <p className="empty">Loading…</p>
-      </main>
+      <div className="boot">
+        <span className="brand-mark" aria-hidden="true">
+          O
+        </span>
+        <p>Loading your shelf…</p>
+      </div>
     )
   }
 
-  return (
-    <main className="app">
-      <header>
-        <h1>Omnibus</h1>
-        {user && (
-          <nav>
-            <a href="#/" className={route !== '#/search' && route !== '#/wrapped' ? 'is-current' : ''}>My list</a>
-            <a href="#/search" className={route === '#/search' ? 'is-current' : ''}>Discover</a>
-            <a href="#/wrapped" className={route === '#/wrapped' ? 'is-current' : ''}>Wrapped</a>
-            <span className="who">{user.email}</span>
-            <button onClick={() => void logout()}>Sign out</button>
-          </nav>
-        )}
-      </header>
+  if (!user) {
+    return <SignIn />
+  }
 
-      {!user ? (
-        <SignIn />
-      ) : route === '#/search' ? (
-        <Search />
-      ) : route === '#/wrapped' ? (
-        <section>
-          <h2>Wrapped</h2>
-          <p className="empty">Yearly wrapped is not built yet (M7). Your list and search work now.</p>
-        </section>
-      ) : (
-        <section className="entries">
-          <div className="entries-head">
-            <h2>My list</h2>
-            <label className="filter">
-              Status
-              <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-                <option value="">All</option>
-                {ENTRY_STATUSES.map((status) => (
-                  <option key={status} value={status}>{STATUS_LABELS[status]}</option>
-                ))}
-              </select>
-            </label>
+  const onList = isListRoute(route)
+  const dateLabel = new Intl.DateTimeFormat(undefined, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(new Date())
+
+  return (
+    <>
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <div className="shell">
+        <Sidebar
+          route={route}
+          email={user.email}
+          counts={counts}
+          statusFilter={statusFilter}
+          onStatus={(status) => {
+            setStatusFilter((current) => (current === status ? '' : status))
+            if (!isListRoute(route)) window.location.hash = LIST_ROUTE
+          }}
+          onOpenAppearance={() => setAppearanceOpen(true)}
+          onLogout={() => void logout()}
+        />
+
+        <main className="main" id="main">
+          <div className="topline">
+            <span className="date">{dateLabel}</span>
+            <div className="topline-right">
+              {onList && (
+                <label className="quick-search">
+                  <SearchIcon />
+                  <input
+                    ref={quickSearchRef}
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Filter your shelf…"
+                    aria-label="Filter your shelf by title"
+                  />
+                  <span className="slash" aria-hidden="true">
+                    /
+                  </span>
+                </label>
+              )}
+              <details className="account-menu">
+                <summary aria-label="Account menu">
+                  <span className="top-avatar" aria-hidden="true">
+                    {initialsFromEmail(user.email)}
+                  </span>
+                </summary>
+                <div className="account-pop">
+                  <p>{user.email}</p>
+                  <button type="button" onClick={() => void logout()}>
+                    Sign out
+                  </button>
+                </div>
+              </details>
+            </div>
           </div>
 
-          {error && <p className="error">{error}</p>}
-          {entriesLoading && <p className="empty">Loading entries…</p>}
-
-          {!entriesLoading && entries.length === 0 && (
-            <p className="empty">
-              Nothing here yet. <a href="#/search">Search titles</a> and add something.
-            </p>
+          {route === '#/search' ? (
+            <Search />
+          ) : route === '#/wrapped' ? (
+            <Placeholder
+              eyebrow="Wrapped"
+              title="Wrapped"
+              body="Yearly wrapped is not built yet (M7). Your list and Discover work now."
+              href={LIST_ROUTE}
+              cta="Back to my list"
+            />
+          ) : route === '#/import' ? (
+            <Placeholder
+              eyebrow="Tools"
+              title="Import a list"
+              body="MAL, Goodreads and Letterboxd imports arrive with the import worker. For now, add titles from Discover."
+              href="#/search"
+              cta="Open Discover"
+            />
+          ) : (
+            <ListPage
+              entries={entries}
+              visible={visible}
+              counts={counts}
+              continueEntries={continueEntries}
+              loading={entriesLoading}
+              error={error}
+              statusFilter={statusFilter}
+              kindFilter={kindFilter}
+              sort={sort}
+              view={view}
+              onStatusFilter={setStatusFilter}
+              onKindFilter={setKindFilter}
+              onSort={setSort}
+              onView={setView}
+              onStatusChange={handleStatusChange}
+              onDelete={handleDelete}
+              onOpenFilters={() => setFiltersOpen(true)}
+              onResetFilters={resetFilters}
+              onFocusEntry={focusEntry}
+            />
           )}
+        </main>
+      </div>
 
-          <ul className="entry-list">
-            {entries.map((entry) => (
-              <li key={entry.id} className="entry">
-                <div className="poster">
-                  {entry.work.posterUrl ? (
-                    <img src={entry.work.posterUrl} alt="" />
-                  ) : (
-                    entry.work.title.slice(0, 3)
-                  )}
-                </div>
-                <div className="info">
-                  <h3>{entry.work.title}</h3>
-                  <p>
-                    {entry.work.year || '—'} · {entry.work.kind.charAt(0).toUpperCase() + entry.work.kind.slice(1)} ·{' '}
-                    <SourceBadge source={entry.work.source} />
-                  </p>
-                  <div className="entry-actions">
-                    <select
-                      aria-label={`Status for ${entry.work.title}`}
-                      value={entry.status}
-                      onChange={(e) => void handleStatusChange(entry.id, e.target.value as EntryStatus)}
-                    >
-                      {ENTRY_STATUSES.map((status) => (
-                        <option key={status} value={status}>{STATUS_LABELS[status]}</option>
-                      ))}
-                    </select>
-                    <span className="progress">progress {entry.progress}</span>
-                    {entry.rating && <span className="rating">{entry.rating}/10</span>}
-                  </div>
-                </div>
-                <button onClick={() => void handleDelete(entry.id)}>remove</button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </main>
+      <MobileNav route={route} onOpenAppearance={() => setAppearanceOpen(true)} />
+
+      <AppearanceDialog open={appearanceOpen} onClose={() => setAppearanceOpen(false)} />
+
+      <FilterSheet
+        open={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        counts={counts}
+        total={entries.length}
+        status={statusFilter}
+        kind={kindFilter}
+        sort={sort}
+        visibleCount={visible.length}
+        onStatus={setStatusFilter}
+        onKind={setKindFilter}
+        onSort={setSort}
+        onReset={resetFilters}
+      />
+    </>
   )
 }

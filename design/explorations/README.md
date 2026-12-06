@@ -319,7 +319,8 @@ its own soft tint at 4.79:1.
 
 **Dark mode.** A real night edition, not an inversion: each accent has its own green-black,
 blue-black, plum-black, sand-black or cyan-black surface family, muted text and a lifted accent.
-Theme is Light / Dark / System and is remembered on the device; the accent applies to actions,
+Theme is Light / Dark / System and is remembered on the device; System follows the OS live and the
+dialog says which one it is currently showing. The accent applies to actions,
 progress and focus in both themes, and sets the temperature of the paper too. See
 [`shelf/appearance.md`](./shelf/appearance.md).
 

@@ -20,7 +20,15 @@ flowchart LR
 
 ## Global shell
 
-- Header: wordmark, search entry, account menu (or "Sign in").
+Shelf layout (`apps/web`, ADR-028):
+
+- Desktop: a persistent 244px sidebar — brand; Browse (My list, Discover, Wrapped); Status counts
+  (Planned, Watching, Reading, Completed, On hold, Dropped); Tools (Import); Appearance; account and
+  sign out. Content is one column with a topline (date, quick shelf filter, account menu).
+- Tablet (≤1000px): the sidebar becomes a horizontal bar with the brand and Browse links; status
+  counts move into the page filters.
+- Mobile (≤760px): a fixed bottom nav (My list, Discover, Wrapped, Appearance); page filters collapse
+  into a bottom sheet; touch targets are at least 44px.
 - Footer: attribution (TMDB, AniList, Open Library), privacy, terms.
 - A single toast region for transient feedback.
 - Guests see search and detail; "Add" is the only gated action.
@@ -130,14 +138,24 @@ Rules:
 
 | State | UI |
 |---|---|
-| Loading | Table/list skeletons |
-| Empty | "Nothing here yet." with search CTA and import link |
-| Populated | Tabs by status, counts, sort, filters, row actions |
-| Filtered empty | "No titles match these filters." with clear filters |
-| Error | Retry; cached rows remain visible if present |
+| Loading | Card skeletons in the current density |
+| Empty | "Your shelf is empty" with a Discover CTA and an import link |
+| Populated | Status pills with counts, medium filter, sort, grid or compact density |
+| Filtered empty | "Nothing matches these filters" with a reset action |
+| Error | Inline problem message; already-loaded rows stay visible |
 
-Tabs: All, Planned, Watching, Reading, Completed, On hold, Dropped. Counts always visible.
-Row: poster thumb, title, year, kind, progress, rating, last updated, quick actions.
+- "Pick up where you left off": up to three `watching`/`reading` entries, most recently updated
+  first. Selecting one clears the filters, scrolls to that card and highlights it.
+- Status pills: All, Planned, Watching, Reading, Completed, On hold, Dropped, each with a count.
+- Grid card: cover with a kind badge, title, year · country · source badge, status select, rating,
+  progress with a bar. Compact density is a single-line row with the same fields.
+- Changing status patches in place, so the card never leaves its position and the shelf does not
+  jump. It disappears only when the active status filter no longer matches it.
+- Medium filter: All kinds, Film, Series, Anime, Book, Manga. Sort: recently updated, title A–Z,
+  rating.
+- The source badge (TMDB, AniList, Open Library) is always shown; the kind badge stays visible on
+  hover instead of being covered.
+- Notes, progress/rating editing and dedicated country/genre filters are not in the UI yet (M7).
 
 ## Entry editor
 
@@ -198,6 +216,19 @@ stateDiagram-v2
 - Export data (JSON download).
 - Delete account (typed confirmation, clear consequences).
 - Sign out.
+
+## Appearance
+
+- Theme: Light, Dark or System. System follows the operating system and updates live; while System is
+  selected the dialog states which one it is currently resolving to.
+- Accent: Forest, Indigo, Plum, Clay, Ocean, or Custom. The accent tints the neutral surfaces (page,
+  cards, lines, muted text), not only the actions.
+- Custom colour: the hue is kept and the shade is adjusted until it clears 4.5:1 against the tinted
+  surface and page; the dialog reports the measured ratio.
+- Density: Grid or Compact (Compact applies to My list only).
+- Preferences are stored per device (`localStorage`) and applied before first paint; they are not
+  synced to the account.
+- Semantic status colours (reading amber, dropped red) are fixed and do not follow the accent.
 
 ## Copy rules
 

@@ -31,6 +31,8 @@ The rewrite replaces the application, so the old app is not maintained or run fr
   sessions, Redis rate limits (fail closed), Origin checks, console email transport.
 - ✅ Done (M4): entries CRUD — list/create/get/update/delete, cursor pagination, candidate upsert.
 - ✅ Done (M5): Vite + React web app — sign-in, list, status changes, Discover search, add-to-list.
+  The interface is **Shelf** (ADR-028): sidebar shell, light/dark/system theme, accent-tinted
+  surfaces, grid/compact density. Directions explored under `design/explorations/`.
 - ✅ Done (M6): import job records — create/list/get with session ownership (no worker yet).
 - ⛔ Not started: import workers (MAL/Goodreads/Letterboxd parsing), Wrapped, stats, filters.
 
@@ -47,7 +49,7 @@ When in doubt, update the docs first (see §8).
 
 | Path | What it is | Status |
 |---|---|---|
-| `design/` | Omnibus UI mockups (`design/mockups/`) | Written |
+| `design/` | Omnibus UI mockups (`design/mockups/`) and the chosen direction (`design/explorations/shelf/`) | Written |
 | `docs/product-plan/` | The thinking layer: 10 chunks, **no code** | Written |
 | `docs/product-architecture/` | Diagram layer: Mermaid, mirrors plan numbering | Written |
 | `docs/product-specs/` | The build contract: schemas, API, specs | Written |

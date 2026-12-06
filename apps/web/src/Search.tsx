@@ -1,6 +1,8 @@
-import { useState } from 'react'
-import type { EntryStatus, SearchResponse, WorkCandidate } from './contract'
+import { useMemo, useState } from 'react'
+import type { EntryStatus, SearchResponse, WorkCandidate, WorkKind } from './contract'
+import { Cover } from './Cover'
 import { SourceBadge, sourceLabel } from './SourceBadge'
+import { KIND_LABELS, KIND_OPTIONS, countryLabel, formatScore, workLength } from './format'
 
 type AddState = 'adding' | 'added' | string
 
@@ -13,6 +15,7 @@ export function Search() {
   const [error, setError] = useState<string | null>(null)
   const [meta, setMeta] = useState<SearchResponse | null>(null)
   const [addState, setAddState] = useState<Record<string, AddState>>({})
+  const [kindFilter, setKindFilter] = useState<WorkKind | ''>('')
 
   async function runSearch(query: string) {
     if (!query.trim()) {
@@ -27,19 +30,20 @@ export function Search() {
         credentials: 'include',
       })
       if (!res.ok) throw new Error(`Search failed (${res.status})`)
-      const data: SearchResponse = await res.json()
+      const data = (await res.json()) as SearchResponse
       setResults(data.results ?? [])
       setMeta(data)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Search failed')
       setResults([])
+      setMeta(null)
     } finally {
       setLoading(false)
     }
   }
 
-  function onSubmit(e: React.FormEvent) {
-    e.preventDefault()
+  function onSubmit(event: React.FormEvent) {
+    event.preventDefault()
     void runSearch(q)
   }
 
@@ -69,76 +73,210 @@ export function Search() {
     }
   }
 
+  const kindCounts = useMemo(() => {
+    const counts: Partial<Record<WorkKind, number>> = {}
+    for (const result of results) {
+      counts[result.kind] = (counts[result.kind] ?? 0) + 1
+    }
+    return counts
+  }, [results])
+
+  const visibleResults = useMemo(
+    () => (kindFilter ? results.filter((result) => result.kind === kindFilter) : results),
+    [results, kindFilter],
+  )
+
+  const failedSources = meta ? meta.sources.filter((source) => source.status !== 'ok') : []
+
   return (
     <section className="search">
-      <h2>Discover</h2>
-      <form onSubmit={onSubmit} className="search-form">
-        <input
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search movies, anime, books…"
-          aria-label="Search titles"
-        />
-        <button type="submit" disabled={loading || !q.trim()}>
-          {loading ? 'Searching…' : 'Search'}
-        </button>
-      </form>
+      <div className="discover-hero">
+        <p className="eyebrow">Discover</p>
+        <h1>What&apos;s next?</h1>
+        <p className="sub">
+          Search every medium at once. Keep the source visible, add in one tap, decide later.
+        </p>
+        <form onSubmit={onSubmit} className="searchbar">
+          <input
+            type="search"
+            value={q}
+            onChange={(event) => setQ(event.target.value)}
+            placeholder="Search movies, anime, books…"
+            aria-label="Search titles"
+          />
+          <button type="submit" disabled={loading || !q.trim()}>
+            {loading ? 'Searching…' : 'Search'}
+          </button>
+        </form>
 
-      {error && <p className="error">{error}</p>}
+        {meta && (
+          <div className="chips" aria-label="Filter results by medium">
+            <button
+              type="button"
+              className="chip"
+              aria-pressed={kindFilter === ''}
+              onClick={() => setKindFilter('')}
+            >
+              All <span className="n">{results.length}</span>
+            </button>
+            {KIND_OPTIONS.map((kind) => (
+              <button
+                key={kind}
+                type="button"
+                className="chip"
+                aria-pressed={kindFilter === kind}
+                onClick={() => setKindFilter(kind)}
+              >
+                {KIND_LABELS[kind]} <span className="n">{kindCounts[kind] ?? 0}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {error && (
+        <p className="notice notice--error" role="alert">
+          {error}
+        </p>
+      )}
 
       {meta && (
-        <p className="search-meta">
-          {meta.total ?? '?'} results · {meta.tookMs}ms
-          {meta.partial && ' · partial results'}
+        <div className="meta-row">
+          <p>
+            <strong>{visibleResults.length}</strong> {visibleResults.length === 1 ? 'result' : 'results'} in{' '}
+            {meta.tookMs} ms{meta.partial ? ' · partial results' : ''}
+            {kindFilter ? ` · ${KIND_LABELS[kindFilter]} only` : ''}
+          </p>
+          <div className="source-status">
+            {meta.sources.map((source) => (
+              <span key={source.id}>
+                <span className={`pip${source.status === 'ok' ? '' : ' warn'}`} aria-hidden="true" />
+                {sourceLabel(source.id)}{' '}
+                {source.status === 'ok' ? 'ok' : source.status.replace(/_/g, ' ')}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {failedSources.length > 0 && (
+        <div className="notice">
+          <span>
+            {failedSources.map((source) => sourceLabel(source.id)).join(', ')} did not respond in time. Results
+            may be incomplete.
+          </span>
+          <button type="button" onClick={() => void runSearch(q)}>
+            Retry search
+          </button>
+        </div>
+      )}
+
+      {loading && (
+        <>
+          <div className="result-grid" aria-hidden="true">
+            {[0, 1, 2, 3].map((index) => (
+              <div className="res skeleton-res" key={index}>
+                <div className="sk skeleton-res-cover" />
+                <div className="skeleton-res-lines">
+                  <div className="sk skeleton-line" />
+                  <div className="sk skeleton-line short" />
+                  <div className="sk skeleton-line" />
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="sr-only" role="status">
+            Searching…
+          </p>
+        </>
+      )}
+
+      {!meta && !loading && !error && (
+        <p className="search-hint">
+          Try “demon slayer”, “dune”, or “ursula k. le guin”. Results carry a TMDB, AniList or Open Library
+          badge.
         </p>
       )}
 
-      {meta && meta.sources.some((s) => s.status !== 'ok') && (
-        <p className="search-sources">
-          {meta.sources.map((s) => `${sourceLabel(s.id)}: ${s.status}${s.error ? ` (${s.error})` : ''}`).join(' · ')}
-        </p>
+      {meta && !loading && visibleResults.length > 0 && (
+        <ul className="result-grid">
+          {visibleResults.map((work) => {
+            const key = keyOf(work)
+            const state = addState[key]
+            const country = countryLabel(work.countries[0])
+            const length = workLength(work)
+            const score = formatScore(work.externalRating)
+            return (
+              <li key={key} className="res">
+                <Cover work={work} size="result" />
+                <div className="res-body">
+                  <h3>{work.title}</h3>
+                  <p className="r-meta">
+                    <span>{work.year ?? '—'}</span>
+                    {country && (
+                      <>
+                        <span className="sep" />
+                        <span>{country}</span>
+                      </>
+                    )}
+                    {length && (
+                      <>
+                        <span className="sep" />
+                        <span>{length}</span>
+                      </>
+                    )}
+                    <span className="sep" />
+                    <SourceBadge source={work.source} />
+                  </p>
+                  {work.overview && <p className="overview">{work.overview}</p>}
+                  <div className="res-foot">
+                    {score ? (
+                      <span className="score">
+                        {score}
+                        <small>{sourceLabel(work.source)} score</small>
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+                    <button
+                      type="button"
+                      className="add"
+                      data-state={state === 'adding' ? 'adding' : state === 'added' ? 'added' : undefined}
+                      disabled={state === 'adding' || state === 'added'}
+                      onClick={() => void addToList(work)}
+                    >
+                      {state === 'adding' ? 'Adding…' : state === 'added' ? '✓ Added' : '+ Add'}
+                    </button>
+                  </div>
+                  {state && state !== 'adding' && state !== 'added' && (
+                    <p className="error" role="alert">
+                      {state}
+                    </p>
+                  )}
+                </div>
+              </li>
+            )
+          })}
+        </ul>
       )}
 
-      <ul className="entry-list">
-        {results.map((work) => {
-          const key = keyOf(work)
-          const state = addState[key]
-          return (
-            <li key={key} className="entry">
-              <div className="poster">
-                {work.posterUrl ? (
-                  <img src={work.posterUrl} alt="" />
-                ) : (
-                  work.title.slice(0, 3)
-                )}
-              </div>
-              <div className="info">
-                <h3>{work.title}</h3>
-                <p>
-                  {work.year || '—'} · {work.kind.charAt(0).toUpperCase() + work.kind.slice(1)}
-                  {work.countries.length ? ` · ${work.countries.join(', ')}` : ''} ·{' '}
-                  <SourceBadge source={work.source} />
-                </p>
-                {work.overview && <p className="overview">{work.overview.slice(0, 200)}</p>}
-                {state && state !== 'adding' && state !== 'added' && (
-                  <p className="error">{state}</p>
-                )}
-              </div>
-              <button
-                type="button"
-                disabled={state === 'adding' || state === 'added'}
-                onClick={() => void addToList(work)}
-              >
-                {state === 'adding' ? 'Adding…' : state === 'added' ? 'Added' : 'Add'}
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+      {meta && !loading && visibleResults.length === 0 && !error && (
+        <div className="filter-empty">
+          <h3>{results.length === 0 ? 'No results found' : 'Nothing in this medium'}</h3>
+          <p>
+            {results.length === 0
+              ? 'Try a different spelling, or search the original title.'
+              : 'Show every medium, or search for something else.'}
+          </p>
+          {results.length > 0 && kindFilter ? (
+            <button type="button" className="btn" onClick={() => setKindFilter('')}>
+              Show all kinds
+            </button>
+          ) : null}
+        </div>
+      )}
 
-      {meta && results.length === 0 && !error && <p className="empty">No results found.</p>}
-      <p className="empty">
+      <p className="search-foot">
         Added something by mistake? <a href="#/">Open my list</a> to change or remove it.
       </p>
     </section>

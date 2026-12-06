@@ -218,6 +218,16 @@
       var palette = deriveAccent(customHex(), theme);
       customAa.textContent = "AA " + palette.ratio.toFixed(1) + ":1";
     }
+    var note = document.querySelector("[data-theme-note]");
+    if (note) {
+      if (t === "system") {
+        note.hidden = false;
+        note.textContent = "Following your device \u2014 currently " + (isDark() ? "Dark" : "Light") + ".";
+      } else {
+        note.hidden = true;
+        note.textContent = "";
+      }
+    }
   }
 
   function applyAppearance() {
