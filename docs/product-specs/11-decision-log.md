@@ -438,7 +438,10 @@ or adding a second app (ADR-027).
 **Decision:**
 
 - **Shelf** is the interface: a persistent sidebar (collapsing to a bottom nav on mobile), grouped
-  browsing, status counts, a "pick up where you left off" strip, and rounded mixed-media cards.
+  browsing, a "pick up where you left off" strip, and rounded mixed-media cards.
+- The sidebar's second group is **Views** (Continue, Finished this year, Favourites, Recently
+  added) with a **This year** card underneath (finished ring, in progress, rated, pages read).
+  **Status filtering lives in the page pills only**, so the sidebar never repeats it.
 - Theme is **Light, Dark or System**. System follows `prefers-color-scheme` live and says so in the
   dialog; it is not a third look.
 - Five curated accents — Forest, Indigo, Plum, Clay, Ocean — plus Custom. The accent **tints the

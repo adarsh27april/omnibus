@@ -96,20 +96,11 @@
 }
 
 /* ---------- sidebar variants ---------- */
-.side-ico {
-  width: 14px;
-  height: 14px;
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  color: var(--faint);
-}
-.side-link:hover .side-ico,
-.side-link[aria-pressed="true"] .side-ico {
-  color: var(--forest);
+/* The chosen F option stacks two groups; the gap matches .sidebar's. */
+.side-variant {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 .side-link--add {
   margin-top: 4px;
@@ -122,67 +113,6 @@
   border-color: var(--forest);
   background: transparent;
   color: var(--forest);
-}
-
-/* D — stats */
-.side-stat-card {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  padding: 14px 12px 12px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-}
-.stat-ring {
-  position: relative;
-  width: 66px;
-  height: 66px;
-  border-radius: 50%;
-  background: conic-gradient(var(--forest) calc(var(--pct, 0) * 1%), var(--surface-2) 0);
-  display: grid;
-  place-items: center;
-}
-.stat-ring::before {
-  content: "";
-  position: absolute;
-  inset: 7px;
-  border-radius: 50%;
-  background: var(--surface);
-}
-.stat-ring span {
-  position: relative;
-  font: 700 18px/1 var(--display);
-  letter-spacing: -0.02em;
-}
-.stat-title {
-  font-size: 11px;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-.stat-list {
-  width: 100%;
-  margin: 6px 0 0;
-  padding: 0;
-}
-.stat-list div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 7px 2px 0;
-  border-top: 1px solid var(--line);
-}
-.stat-list dt {
-  font-size: 11.5px;
-  color: var(--muted);
-}
-.stat-list dd {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- responsive ---------- */

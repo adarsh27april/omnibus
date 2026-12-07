@@ -22,13 +22,15 @@ flowchart LR
 
 Shelf layout (`apps/web`, ADR-028):
 
-- Desktop: a persistent 244px sidebar — brand; Browse (My list, Discover, Wrapped); Status counts
-  (Planned, Watching, Reading, Completed, On hold, Dropped); Tools (Import); Appearance; account and
-  sign out. Content is one column with a topline (date, quick shelf filter, account menu).
-- Tablet (≤1000px): the sidebar becomes a horizontal bar with the brand and Browse links; status
-  counts move into the page filters.
-- Mobile (≤760px): a fixed bottom nav (My list, Discover, Wrapped, Appearance); page filters collapse
-  into a bottom sheet; touch targets are at least 44px.
+- Desktop: a persistent 244px sidebar — brand; Browse (My list, Discover, Wrapped); Views
+  (Continue, Finished this year, Favourites, Recently added) with counts; a This year summary card;
+  Tools (Import); Appearance; account and sign out. **Status filtering lives in the page pills, not
+  the sidebar**, so the two never duplicate.
+- Tablet (≤1000px): the sidebar becomes a horizontal bar with the brand and Browse links; Views and
+  the This year card hide with it.
+- Mobile (≤760px): a fixed bottom nav (My list, Discover, Wrapped, Appearance); status, medium and
+  sort collapse into a bottom sheet; touch targets are at least 44px.
+- Content is one column; the topline carries the date, the quick shelf filter and the account menu.
 - Footer: attribution (TMDB, AniList, Open Library), privacy, terms.
 - A single toast region for transient feedback.
 - Guests see search and detail; "Add" is the only gated action.
@@ -146,7 +148,14 @@ Rules:
 
 - "Pick up where you left off": up to three `watching`/`reading` entries, most recently updated
   first. Selecting one clears the filters, scrolls to that card and highlights it.
+- Sidebar **Views** (desktop): Continue (`watching` + `reading`), Finished this year (`completed`
+  with `finishedAt` in the current calendar year), Favourites (`isFavorite`), Recently added
+  (`createdAt` within 30 days). Each shows a count. Favourites stays hidden until at least one title
+  is favourited; the toggle itself is a follow-up, the column exists.
+- Sidebar **This year** card: finished count with a ring against the whole shelf, then in progress,
+  rated and pages read. All of it is computed from the loaded entries; no extra endpoint.
 - Status pills: All, Planned, Watching, Reading, Completed, On hold, Dropped, each with a count.
+  These are the only status filter; the sidebar never repeats them.
 - Grid card: cover with a kind badge, title, year · country · source badge, status select, rating,
   progress with a bar. Compact density is a single-line row with the same fields.
 - Changing status patches in place, so the card never leaves its position and the shelf does not

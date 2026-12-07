@@ -710,6 +710,7 @@ This section is part of the "mirror the code" promise: it records where the impl
 | 11 | Pagination UI | `GET /entries` returns `nextCursor`; the FE loops pages (cap 20) and then filters/counts on the client. Real infinite scroll or server-driven filters are not implemented |
 | 12 | Entry editing depth | FE can change status, delete, and add as `planned`; progress/rating/notes editing and dedicated filters (kind/country/genre) are not in the UI |
 | 13 | TMDB locally | Without `TMDB_API_KEY`, the TMDB adapter reports `disabled` and video results come only from AniList/Open Library |
+| 14 | Sidebar views | ADR-028 replaces the sidebar status list with Views (Continue, Finished this year, Favourites, Recently added) plus a This year card. `apps/web` still renders status counts in the sidebar, duplicating the page pills |
 
 ---
 

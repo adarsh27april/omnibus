@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <script>
   (function () {
     try {
@@ -38,14 +38,25 @@
       <a class="side-link" href="#">Wrapped</a>
     </div>
 
-    <div class="side-group side-group--status">
-      <h2>Status</h2>
-      <a class="side-link" href="#"><span class="dot dot--planned"></span>Planned<span class="count">3</span></a>
-      <a class="side-link" href="#"><span class="dot dot--watching"></span>Watching<span class="count">2</span></a>
-      <a class="side-link" href="#"><span class="dot dot--reading"></span>Reading<span class="count">2</span></a>
-      <a class="side-link" href="#"><span class="dot dot--completed"></span>Completed<span class="count">4</span></a>
-      <a class="side-link" href="#"><span class="dot dot--on_hold"></span>On hold<span class="count">1</span></a>
-      <a class="side-link" href="#"><span class="dot dot--dropped"></span>Dropped<span class="count">1</span></a>
+    <div class="side-group side-group--views">
+      <h2>Views</h2>
+      <a class="side-link" href="#"><svg class="side-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M10.4 8.9l4.6 3.1-4.6 3.1z"/></svg>Continue<span class="count">4</span></a>
+      <a class="side-link" href="#"><svg class="side-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.6l4.6 4.6L19 7.4"/></svg>Finished this year<span class="count">4</span></a>
+      <a class="side-link" href="#"><svg class="side-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.3l2.3 4.8 5.3.8-3.8 3.7.9 5.2-4.7-2.5-4.7 2.5.9-5.2L4.4 9.9l5.3-.8z"/></svg>Favourites<span class="count">2</span></a>
+      <a class="side-link" href="#"><svg class="side-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.6V12l3.1 1.9"/></svg>Recently added<span class="count">5</span></a>
+    </div>
+
+    <div class="side-group side-group--stats">
+      <h2>This year</h2>
+      <div class="side-stat-card">
+        <div class="stat-ring" style="--pct:31"><span>4</span></div>
+        <p class="stat-title">finished</p>
+        <dl class="stat-list">
+          <div><dt>In progress</dt><dd>4</dd></div>
+          <div><dt>Rated</dt><dd>6</dd></div>
+          <div><dt>Pages read</dt><dd>1,240</dd></div>
+        </dl>
+      </div>
     </div>
 
     <div class="side-group side-group--tools">

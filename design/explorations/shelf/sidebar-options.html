@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
-<link rel="stylesheet" href="sidebar-options.css">
+<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="sidebar-options.css?v=1">
 <script>
   (function () {
     try {
@@ -41,7 +41,7 @@
 
     <!-- Sidebar study. Everything below data-option is mutually exclusive;
          the chosen design (list.html) still shows Status here. -->
-    <div class="side-variant" data-option="a">
+    <div class="side-variant" data-option="a" hidden>
       <!-- A · nothing: status filtering lives in the top pills -->
     </div>
 
@@ -49,7 +49,7 @@
       <div class="side-group side-group--views">
         <h2>Views</h2>
         <a class="side-link" href="#"><svg class="side-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M10.4 8.9l4.6 3.1-4.6 3.1z"/></svg>Continue<span class="count">4</span></a>
-        <a class="side-link" href="#"><svg class="side-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.6l4.6 4.6L19 7.4"/></svg>Finished this year<span class="count">5</span></a>
+        <a class="side-link" href="#"><svg class="side-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.6l4.6 4.6L19 7.4"/></svg>Finished this year<span class="count">4</span></a>
         <a class="side-link" href="#"><svg class="side-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.3l2.3 4.8 5.3.8-3.8 3.7.9 5.2-4.7-2.5-4.7 2.5.9-5.2L4.4 9.9l5.3-.8z"/></svg>Favourites<span class="count">2</span></a>
         <a class="side-link" href="#"><svg class="side-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.6V12l3.1 1.9"/></svg>Recently added<span class="count">5</span></a>
       </div>
@@ -70,7 +70,7 @@
       <div class="side-group side-group--stats">
         <h2>This year</h2>
         <div class="side-stat-card">
-          <div class="stat-ring" style="--pct:62"><span>8</span></div>
+          <div class="stat-ring" style="--pct:31"><span>4</span></div>
           <p class="stat-title">finished</p>
           <dl class="stat-list">
             <div><dt>In progress</dt><dd>4</dd></div>
@@ -88,6 +88,28 @@
         <a class="side-link" href="#">Autumn horror<span class="count">3</span></a>
         <a class="side-link" href="#">Book club<span class="count">2</span></a>
         <button class="side-link side-link--add" type="button">+ New collection</button>
+      </div>
+    </div>
+
+    <div class="side-variant" data-option="f">
+      <div class="side-group side-group--views">
+        <h2>Views</h2>
+        <a class="side-link" href="#"><svg class="side-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M10.4 8.9l4.6 3.1-4.6 3.1z"/></svg>Continue<span class="count">4</span></a>
+        <a class="side-link" href="#"><svg class="side-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.6l4.6 4.6L19 7.4"/></svg>Finished this year<span class="count">4</span></a>
+        <a class="side-link" href="#"><svg class="side-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.3l2.3 4.8 5.3.8-3.8 3.7.9 5.2-4.7-2.5-4.7 2.5.9-5.2L4.4 9.9l5.3-.8z"/></svg>Favourites<span class="count">2</span></a>
+        <a class="side-link" href="#"><svg class="side-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.6V12l3.1 1.9"/></svg>Recently added<span class="count">5</span></a>
+      </div>
+      <div class="side-group side-group--stats">
+        <h2>This year</h2>
+        <div class="side-stat-card">
+          <div class="stat-ring" style="--pct:31"><span>4</span></div>
+          <p class="stat-title">finished</p>
+          <dl class="stat-list">
+            <div><dt>In progress</dt><dd>4</dd></div>
+            <div><dt>Rated</dt><dd>6</dd></div>
+            <div><dt>Pages read</dt><dd>1,240</dd></div>
+          </dl>
+        </div>
       </div>
     </div>
 
@@ -122,16 +144,17 @@
       <div class="demo-copy">
         <p class="demo-eyebrow">Demo · sidebar study</p>
         <h2 id="demo-title">What should the sidebar hold?</h2>
-        <p class="demo-sub">The top pills already filter by status and show counts. Give the sidebar a different job, then keep the page unchanged.</p>
+        <p class="demo-sub">Chosen: <strong>Views + This year</strong> (F). Status stays in the top pills; the sidebar now carries cross-status views and a yearly summary. A–E remain for comparison.</p>
       </div>
       <div class="demo-opts" role="group" aria-label="Sidebar option">
-        <button class="demo-opt" type="button" data-option="a" aria-pressed="true"><span class="demo-key">A</span>Nothing</button>
+        <button class="demo-opt" type="button" data-option="a" aria-pressed="false"><span class="demo-key">A</span>Nothing</button>
         <button class="demo-opt" type="button" data-option="b" aria-pressed="false"><span class="demo-key">B</span>Views</button>
         <button class="demo-opt" type="button" data-option="c" aria-pressed="false"><span class="demo-key">C</span>Medium</button>
         <button class="demo-opt" type="button" data-option="d" aria-pressed="false"><span class="demo-key">D</span>Stats</button>
         <button class="demo-opt" type="button" data-option="e" aria-pressed="false"><span class="demo-key">E</span>Collections</button>
+        <button class="demo-opt" type="button" data-option="f" aria-pressed="true"><span class="demo-key">F</span>Views + stats</button>
       </div>
-      <p class="demo-note" data-demo-note>Status stays in the top pills only. Cheapest change: delete the Status group from the sidebar.</p>
+      <p class="demo-note" data-demo-note>Chosen direction: cross-status views with a This year card underneath. Nothing repeats the status pills.</p>
       <p class="demo-back"><a href="list.html">← Back to the chosen design</a></p>
     </section>
 
@@ -487,12 +510,13 @@
   (function () {
     var NOTES = {
       a: "Status stays in the top pills only. Cheapest change: delete the Status group from the sidebar.",
-      b: "Cross-status intents, so nothing repeats. Uses fields you already store: status, updatedAt, finishedAt and isFavorite. Recommended.",
+      b: "Cross-status intents, so nothing repeats. Uses fields you already store: status, updatedAt, finishedAt and isFavorite.",
       c: "The sidebar owns medium and the top bar keeps status. Remove the \u201cAll kinds\u201d select at top-right so the two do not duplicate.",
-      d: "Informational, not a filter. Computed from the entries already on the page; no new endpoint. Pairs with A or B.",
-      e: "User-made shelves. Needs a collections table and membership endpoints; not in v1."
+      d: "Informational, not a filter. Computed from the entries already on the page; no new endpoint.",
+      e: "User-made shelves. Needs a collections table and membership endpoints; not in v1.",
+      f: "Chosen: cross-status views with a This year card underneath. Nothing here repeats the status pills; all of it is client-side from loaded entries."
     };
-    var OPTIONS = ["a", "b", "c", "d", "e"];
+    var OPTIONS = ["a", "b", "c", "d", "e", "f"];
     var note = document.querySelector("[data-demo-note]");
     var buttons = Array.prototype.slice.call(document.querySelectorAll(".demo-opt"));
     var variants = Array.prototype.slice.call(document.querySelectorAll(".side-variant"));
@@ -513,7 +537,7 @@
       b.addEventListener("click", function () { select(b.getAttribute("data-option"), true); });
     });
 
-    select((location.hash || "").replace("#", ""), false);
+    select((location.hash || "").replace("#", "") || "f", false);
   })();
 </script>
 <script src="app.js?v=8" defer></script>

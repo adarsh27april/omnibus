@@ -255,12 +255,15 @@ getting the column rhythm and the mobile reflow right. Roughly 3–5 front-end d
 **Files:** [`shelf/list.html`](./shelf/list.html) · [`shelf/discover.html`](./shelf/discover.html) ·
 [`shelf/style.css`](./shelf/style.css) · [`shelf/app.js`](./shelf/app.js)
 
-**Open question — what the sidebar holds.** Status filters already sit in the page pills, so a
-second status list in the sidebar repeats them. The study
-[`shelf/sidebar-options.html`](./shelf/sidebar-options.html) switches the sidebar between five jobs
-— nothing (A), smart views (B), medium (C), yearly stats (D) and collections (E) — without changing
-the page, so the options can be compared in place. View `?theme=dark&accent=terracotta` for the
-night edition.
+**Sidebar: what it holds.** Status filters already sit in the page pills, so a second status list in
+the sidebar would repeat them. The study
+[`shelf/sidebar-options.html`](./shelf/sidebar-options.html) compares five jobs for that slot —
+nothing (A), smart views (B), medium (C), yearly stats (D) and collections (E) — without changing
+the page. **Chosen: F — views with the This year card underneath.** Views are cross-status intents
+(Continue, Finished this year, Favourites, Recently added); the card summarises the year. Status
+stays in the top pills.
+
+[![Sidebar: views and this year](./shelf/sidebar-f.jpg)](./shelf/sidebar-f.jpg)
 
 [![Shelf list](./shelf/list.jpg)](./shelf/list.jpg)
 
@@ -482,9 +485,9 @@ system add up. Roughly 6–8 front-end days.
 - The final brand palette (the recommendation keeps magenta; the mockups use direction-specific
   accents).
 - Whether a table/grid toggle ships in v1 or waits for the library to grow.
-- What the sidebar's second group holds once status moves to the page pills — see
-  [`shelf/sidebar-options.html`](./shelf/sidebar-options.html) for the five candidates (nothing,
-  views, medium, stats, collections).
+- What the sidebar's second group holds once status moves to the page pills. **Settled:** views
+  (Continue, Finished this year, Favourites, Recently added) with a This year card underneath — see
+  [`shelf/sidebar-options.html`](./shelf/sidebar-options.html) for the comparison that led there.
 - The rating scale (the data model allows a number; the UI still needs a single display rule).
 - Season/episode sub-models, import UX and Wrapped are out of scope here.
 - Real-device testing, RTL, Japanese typography and print styles remain open.
