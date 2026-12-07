@@ -637,7 +637,7 @@ dialog.filters-sheet::backdrop { background: rgba(12, 16, 12, .46); backdrop-fil
   .brand { flex: none; padding: 0; }
   .brand .logo { width: 28px; height: 28px; border-radius: 9px; font-size: 14px; }
   .brand .name { font-size: 18px; }
-  .side-group--status, .side-foot, .side-group h2 { display: none; }
+  .side-group--status, .side-group--views, .side-group--stats, .side-foot, .side-group h2 { display: none; }
   .side-group--primary { flex-direction: row; gap: 4px; }
   .side-link { height: 32px; padding: 0 9px; font-size: 12px; }
   .side-link .count { display: none; }
