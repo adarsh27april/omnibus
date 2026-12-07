@@ -32,8 +32,8 @@ const ENTRY_COLUMNS = `
   e.rating,
   e.notes,
   e.is_favorite,
-  e.started_at,
-  e.finished_at,
+  to_char(e.started_at, 'YYYY-MM-DD') AS started_at,
+  to_char(e.finished_at, 'YYYY-MM-DD') AS finished_at,
   e.created_at AS entry_created_at,
   e.updated_at AS entry_updated_at,
   ${WORK_COLUMNS}

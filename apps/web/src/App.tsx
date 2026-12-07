@@ -8,7 +8,17 @@ import { ListPage } from './ListPage'
 import { Search } from './Search'
 import { Sidebar } from './Sidebar'
 import { SignIn } from './SignIn'
-import { initialsFromEmail, type EntrySort } from './format'
+import {
+  SHELF_VIEWS,
+  finishedOn,
+  inView,
+  initialsFromEmail,
+  todayDate,
+  type EntrySort,
+  type ShelfView,
+  type ShelfViewCounts,
+} from './format'
+import type { ShelfYearStats } from './Sidebar'
 import { CompassIcon, HalfCircleIcon, SearchIcon, ShelfIcon, SparkIcon } from './icons'
 
 const LIST_ROUTE = '#/'
@@ -81,6 +91,7 @@ export function App() {
   const [entriesLoading, setEntriesLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState<EntryStatus | ''>('')
+  const [viewFilter, setViewFilter] = useState<ShelfView | ''>('')
   const [kindFilter, setKindFilter] = useState<WorkKind | ''>('')
   const [sort, setSort] = useState<EntrySort>('updated_desc')
   const [query, setQuery] = useState('')
@@ -167,10 +178,40 @@ export function App() {
     return next
   }, [entries])
 
+  const viewCounts = useMemo<ShelfViewCounts>(() => {
+    const now = new Date()
+    const next: ShelfViewCounts = { continue: 0, finished_year: 0, favorites: 0, recent: 0 }
+    for (const entry of entries) {
+      for (const view of SHELF_VIEWS) {
+        if (inView(entry, view, now)) next[view] += 1
+      }
+    }
+    return next
+  }, [entries])
+
+  const yearStats = useMemo<ShelfYearStats>(() => {
+    const now = new Date()
+    let finished = 0
+    let inProgress = 0
+    let rated = 0
+    let pagesRead = 0
+    for (const entry of entries) {
+      if (entry.status === 'completed' && finishedOn(entry)?.getFullYear() === now.getFullYear()) {
+        finished += 1
+      }
+      if (entry.status === 'watching' || entry.status === 'reading') inProgress += 1
+      if (entry.rating !== null) rated += 1
+      if (entry.work.kind === 'book') pagesRead += entry.progress
+    }
+    return { finished, total: entries.length, inProgress, rated, pagesRead }
+  }, [entries])
+
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase()
+    const now = new Date()
     const filtered = entries.filter((entry) => {
       if (statusFilter && entry.status !== statusFilter) return false
+      if (viewFilter && !inView(entry, viewFilter, now)) return false
       if (kindFilter && entry.work.kind !== kindFilter) return false
       if (needle && !entry.work.title.toLowerCase().includes(needle)) return false
       return true
@@ -182,7 +223,7 @@ export function App() {
       }
       return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
     })
-  }, [entries, statusFilter, kindFilter, query, sort])
+  }, [entries, statusFilter, viewFilter, kindFilter, query, sort])
 
   const continueEntries = useMemo(
     () =>
@@ -195,13 +236,25 @@ export function App() {
 
   const handleStatusChange = useCallback(async (id: string, status: EntryStatus) => {
     const previous = entriesRef.current.find((entry) => entry.id === id)
-    setEntries((prev) => prev.map((entry) => (entry.id === id ? { ...entry, status } : entry)))
+    const patch: { status: EntryStatus; finishedAt?: string | null } = { status }
+    if (status === 'completed' && previous?.status !== 'completed') {
+      patch.finishedAt = todayDate()
+    } else if (status !== 'completed' && previous?.status === 'completed') {
+      patch.finishedAt = null
+    }
+    setEntries((prev) =>
+      prev.map((entry) =>
+        entry.id === id
+          ? { ...entry, status, ...(patch.finishedAt !== undefined ? { finishedAt: patch.finishedAt } : {}) }
+          : entry,
+      ),
+    )
     try {
       const res = await fetch(`/api/entries/${id}`, {
         method: 'PATCH',
         credentials: 'include',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify(patch),
       })
       if (!res.ok) throw new Error('Failed to update status')
       const updated = (await res.json()) as Entry
@@ -227,6 +280,7 @@ export function App() {
 
   const resetFilters = useCallback(() => {
     setStatusFilter('')
+    setViewFilter('')
     setKindFilter('')
     setSort('updated_desc')
     setQuery('')
@@ -234,6 +288,7 @@ export function App() {
 
   const focusEntry = useCallback((id: string) => {
     setStatusFilter('')
+    setViewFilter('')
     setKindFilter('')
     setQuery('')
     window.setTimeout(() => {
@@ -245,6 +300,14 @@ export function App() {
       window.setTimeout(() => element.classList.remove('is-focus'), 1400)
     }, 60)
   }, [])
+
+  const handleView = useCallback(
+    (view: ShelfView) => {
+      setViewFilter((current) => (current === view ? '' : view))
+      if (!isListRoute(route)) window.location.hash = LIST_ROUTE
+    },
+    [route],
+  )
 
   if (loading) {
     return (
@@ -277,12 +340,10 @@ export function App() {
         <Sidebar
           route={route}
           email={user.email}
-          counts={counts}
-          statusFilter={statusFilter}
-          onStatus={(status) => {
-            setStatusFilter((current) => (current === status ? '' : status))
-            if (!isListRoute(route)) window.location.hash = LIST_ROUTE
-          }}
+          viewCounts={viewCounts}
+          yearStats={yearStats}
+          viewFilter={viewFilter}
+          onView={handleView}
           onOpenAppearance={() => setAppearanceOpen(true)}
           onLogout={() => void logout()}
         />
@@ -350,10 +411,12 @@ export function App() {
               loading={entriesLoading}
               error={error}
               statusFilter={statusFilter}
+              viewFilter={viewFilter}
               kindFilter={kindFilter}
               sort={sort}
               view={view}
               onStatusFilter={setStatusFilter}
+              onClearView={() => setViewFilter('')}
               onKindFilter={setKindFilter}
               onSort={setSort}
               onView={setView}
@@ -377,10 +440,13 @@ export function App() {
         counts={counts}
         total={entries.length}
         status={statusFilter}
+        view={viewFilter}
+        viewCounts={viewCounts}
         kind={kindFilter}
         sort={sort}
         visibleCount={visible.length}
         onStatus={setStatusFilter}
+        onView={(next) => setViewFilter((current) => (current === next ? '' : next))}
         onKind={setKindFilter}
         onSort={setSort}
         onReset={resetFilters}

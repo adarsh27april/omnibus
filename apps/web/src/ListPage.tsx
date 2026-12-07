@@ -5,11 +5,13 @@ import { Cover } from './Cover'
 import {
   KIND_LABELS,
   KIND_OPTIONS,
+  SHELF_VIEW_LABELS,
   SORT_LABELS,
   STATUS_LABELS,
   mediaCount,
   progressInfo,
   type EntrySort,
+  type ShelfView,
 } from './format'
 import { ArrowRightIcon, GridIcon, ListIcon } from './icons'
 
@@ -21,10 +23,12 @@ type ListPageProps = {
   loading: boolean
   error: string | null
   statusFilter: EntryStatus | ''
+  viewFilter: ShelfView | ''
   kindFilter: WorkKind | ''
   sort: EntrySort
   view: View
   onStatusFilter: (status: EntryStatus | '') => void
+  onClearView: () => void
   onKindFilter: (kind: WorkKind | '') => void
   onSort: (sort: EntrySort) => void
   onView: (view: View) => void
@@ -90,10 +94,12 @@ export function ListPage({
   loading,
   error,
   statusFilter,
+  viewFilter,
   kindFilter,
   sort,
   view,
   onStatusFilter,
+  onClearView,
   onKindFilter,
   onSort,
   onView,
@@ -111,7 +117,11 @@ export function ListPage({
           kinds === 1 ? 'medium' : 'media'
         }. ${counts.completed} finished.`
 
-  const activeLabel = statusFilter ? STATUS_LABELS[statusFilter] : 'All titles'
+  const activeLabel = statusFilter
+    ? STATUS_LABELS[statusFilter]
+    : viewFilter
+      ? SHELF_VIEW_LABELS[viewFilter]
+      : 'All titles'
   const activeDot = statusFilter ? `dot--${statusFilter}` : 'dot--all'
 
   return (
@@ -156,6 +166,16 @@ export function ListPage({
       )}
 
       <div className="filters" aria-label="Filters">
+        {viewFilter && (
+          <button
+            type="button"
+            className="pill pill--view"
+            onClick={onClearView}
+            aria-label={`Clear the ${SHELF_VIEW_LABELS[viewFilter]} view`}
+          >
+            {SHELF_VIEW_LABELS[viewFilter]} <span className="x" aria-hidden="true">×</span>
+          </button>
+        )}
         <button type="button" className="pill" aria-pressed={statusFilter === ''} onClick={() => onStatusFilter('')}>
           All <span className="n">{entries.length}</span>
         </button>
@@ -256,7 +276,7 @@ export function ListPage({
       {!loading && entries.length > 0 && visible.length === 0 && (
         <div className="filter-empty">
           <h3>Nothing matches these filters</h3>
-          <p>Try another status or medium, or reset the filters to see your whole shelf.</p>
+          <p>Try another status, view or medium, or reset the filters to see your whole shelf.</p>
           <button type="button" className="btn" onClick={onResetFilters}>
             Reset filters
           </button>

@@ -442,6 +442,10 @@ or adding a second app (ADR-027).
 - The sidebar's second group is **Views** (Continue, Finished this year, Favourites, Recently
   added) with a **This year** card underneath (finished ring, in progress, rated, pages read).
   **Status filtering lives in the page pills only**, so the sidebar never repeats it.
+- Views also appear at the top of the **mobile filter sheet**, since the sidebar collapses on
+  phones. An active view shows a dismissible chip beside the status pills.
+- Marking a title completed records `finishedAt` (today, date-only); leaving `completed` clears it.
+  A completed row without a date falls back to `updatedAt` for the Finished-this-year count.
 - Theme is **Light, Dark or System**. System follows `prefers-color-scheme` live and says so in the
   dialog; it is not a third look.
 - Five curated accents — Forest, Indigo, Plum, Clay, Ocean — plus Custom. The accent **tints the
@@ -460,8 +464,11 @@ or adding a second app (ADR-027).
 - The design system is `apps/web/src/styles.css` (tokens, accent presets, tinted-surface blocks,
   responsive rules); appearance logic is `apps/web/src/appearance.ts` and
   `apps/web/src/AppearanceProvider.tsx`. `index.html` carries the no-flash script.
-- My list loads all entry pages (cap 20), then filters, sorts and counts on the client so status
-  counts and the continue strip are accurate. Status changes patch in place, so cards never move.
+- My list loads all entry pages (cap 20), then filters (status, view, medium, search), sorts and
+  counts on the client so status counts, views, the year card and the continue strip are accurate.
+  Status changes patch in place, so cards never move.
+- Completed dates are written by the client as `YYYY-MM-DD`; `GET /entries` serialises `startedAt`
+  and `finishedAt` the same way, matching `openapi.yaml`.
 - No UI framework or CSS-in-JS dependency; plain CSS plus data attributes on `<html>`.
 - Account-level syncing of appearance and any server-side saved views stay open (not in v1).
 

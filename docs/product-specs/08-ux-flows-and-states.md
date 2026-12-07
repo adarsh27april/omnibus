@@ -28,8 +28,8 @@ Shelf layout (`apps/web`, ADR-028):
   the sidebar**, so the two never duplicate.
 - Tablet (≤1000px): the sidebar becomes a horizontal bar with the brand and Browse links; Views and
   the This year card hide with it.
-- Mobile (≤760px): a fixed bottom nav (My list, Discover, Wrapped, Appearance); status, medium and
-  sort collapse into a bottom sheet; touch targets are at least 44px.
+- Mobile (≤760px): a fixed bottom nav (My list, Discover, Wrapped, Appearance); Views, status,
+  medium and sort live in the bottom sheet; touch targets are at least 44px.
 - Content is one column; the topline carries the date, the quick shelf filter and the account menu.
 - Footer: attribution (TMDB, AniList, Open Library), privacy, terms.
 - A single toast region for transient feedback.
@@ -148,14 +148,21 @@ Rules:
 
 - "Pick up where you left off": up to three `watching`/`reading` entries, most recently updated
   first. Selecting one clears the filters, scrolls to that card and highlights it.
-- Sidebar **Views** (desktop): Continue (`watching` + `reading`), Finished this year (`completed`
-  with `finishedAt` in the current calendar year), Favourites (`isFavorite`), Recently added
-  (`createdAt` within 30 days). Each shows a count. Favourites stays hidden until at least one title
-  is favourited; the toggle itself is a follow-up, the column exists.
+- Views: **Continue** (`watching` + `reading`), **Finished this year** (`completed` with `finishedAt`
+  in the current calendar year; a completed row without a date falls back to `updatedAt`),
+  **Favourites** (`isFavorite`), **Recently added** (`createdAt` within 30 days). Each shows a count.
+  They sit in the desktop sidebar and, on mobile, at the top of the filter sheet. Favourites can read
+  0 until the favourite toggle ships: the `is_favorite` column already exists, the UI does not yet
+  write it.
+- An active view shows as a dismissible chip before the status pills, so the shelf never looks
+  filtered for no reason.
 - Sidebar **This year** card: finished count with a ring against the whole shelf, then in progress,
-  rated and pages read. All of it is computed from the loaded entries; no extra endpoint.
+  rated and pages read. Pages read sums `progress` for books only; manga progress is chapters. All of
+  it is computed from the loaded entries; no extra endpoint.
 - Status pills: All, Planned, Watching, Reading, Completed, On hold, Dropped, each with a count.
   These are the only status filter; the sidebar never repeats them.
+- Marking an entry `completed` records `finishedAt` as today; moving it out of `completed` clears the
+  date. The PATCH accepts a date-only string (`YYYY-MM-DD`), matching the API contract.
 - Grid card: cover with a kind badge, title, year · country · source badge, status select, rating,
   progress with a bar. Compact density is a single-line row with the same fields.
 - Changing status patches in place, so the card never leaves its position and the shelf does not

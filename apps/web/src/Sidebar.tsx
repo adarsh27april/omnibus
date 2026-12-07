@@ -1,13 +1,28 @@
-import { ENTRY_STATUSES, type EntryStatus } from './contract'
-import { HalfCircleIcon } from './icons'
-import { STATUS_LABELS, initialsFromEmail } from './format'
+import type { CSSProperties } from 'react'
+import {
+  SHELF_VIEWS,
+  SHELF_VIEW_LABELS,
+  initialsFromEmail,
+  type ShelfView,
+  type ShelfViewCounts,
+} from './format'
+import { HalfCircleIcon, ShelfViewIcon } from './icons'
+
+export type ShelfYearStats = {
+  finished: number
+  total: number
+  inProgress: number
+  rated: number
+  pagesRead: number
+}
 
 type SidebarProps = {
   route: string
   email: string
-  counts: Record<EntryStatus, number>
-  statusFilter: EntryStatus | ''
-  onStatus: (status: EntryStatus) => void
+  viewCounts: ShelfViewCounts
+  yearStats: ShelfYearStats
+  viewFilter: ShelfView | ''
+  onView: (view: ShelfView) => void
   onOpenAppearance: () => void
   onLogout: () => void
 }
@@ -17,13 +32,15 @@ const LIST_ROUTE = '#/'
 export function Sidebar({
   route,
   email,
-  counts,
-  statusFilter,
-  onStatus,
+  viewCounts,
+  yearStats,
+  viewFilter,
+  onView,
   onOpenAppearance,
   onLogout,
 }: SidebarProps) {
   const onList = route === LIST_ROUTE || route === ''
+  const percent = yearStats.total > 0 ? Math.round((yearStats.finished / yearStats.total) * 100) : 0
 
   return (
     <aside className="sidebar" aria-label="Primary">
@@ -47,21 +64,52 @@ export function Sidebar({
         </a>
       </div>
 
-      <div className="side-group side-group--status">
-        <h2>Status</h2>
-        {ENTRY_STATUSES.map((status) => (
+      <div className="side-group side-group--views">
+        <h2>Views</h2>
+        {SHELF_VIEWS.map((view) => (
           <button
-            key={status}
+            key={view}
             type="button"
             className="side-link"
-            aria-pressed={statusFilter === status}
-            onClick={() => onStatus(status)}
+            aria-pressed={viewFilter === view}
+            onClick={() => onView(view)}
           >
-            <span className={`dot dot--${status}`} aria-hidden="true" />
-            <span>{STATUS_LABELS[status]}</span>
-            <span className="count">{counts[status]}</span>
+            <ShelfViewIcon view={view} className="side-ico" />
+            <span>{SHELF_VIEW_LABELS[view]}</span>
+            <span className="count">{viewCounts[view]}</span>
           </button>
         ))}
+      </div>
+
+      <div className="side-group side-group--stats">
+        <h2>This year</h2>
+        <div className="side-stat-card">
+          <div
+            className="stat-ring"
+            style={{ '--pct': percent } as CSSProperties}
+            role="img"
+            aria-label={`${yearStats.finished} of ${yearStats.total} titles finished this year`}
+          >
+            <span aria-hidden="true">{yearStats.finished}</span>
+          </div>
+          <p className="stat-title" aria-hidden="true">
+            finished
+          </p>
+          <dl className="stat-list">
+            <div>
+              <dt>In progress</dt>
+              <dd>{yearStats.inProgress}</dd>
+            </div>
+            <div>
+              <dt>Rated</dt>
+              <dd>{yearStats.rated}</dd>
+            </div>
+            <div>
+              <dt>Pages read</dt>
+              <dd>{yearStats.pagesRead.toLocaleString()}</dd>
+            </div>
+          </dl>
+        </div>
       </div>
 
       <div className="side-group side-group--tools">

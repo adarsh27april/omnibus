@@ -27,6 +27,57 @@ export const SORT_LABELS: Record<EntrySort, string> = {
   rating_desc: 'Rating',
 }
 
+export type ShelfView = 'continue' | 'finished_year' | 'favorites' | 'recent'
+
+export const SHELF_VIEWS: ShelfView[] = ['continue', 'finished_year', 'favorites', 'recent']
+
+export const SHELF_VIEW_LABELS: Record<ShelfView, string> = {
+  continue: 'Continue',
+  finished_year: 'Finished this year',
+  favorites: 'Favourites',
+  recent: 'Recently added',
+}
+
+export type ShelfViewCounts = Record<ShelfView, number>
+
+const RECENT_DAYS = 30
+
+/** A local calendar date as `YYYY-MM-DD`, the shape the API's date fields take. */
+export function todayDate(now = new Date()): string {
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
+
+/**
+ * The date a title was finished. `finishedAt` wins; completed entries saved
+ * before the date was recorded fall back to `updatedAt`.
+ */
+export function finishedOn(entry: Entry): Date | null {
+  const raw = entry.finishedAt ?? (entry.status === 'completed' ? entry.updatedAt : null)
+  if (!raw) return null
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw)
+  if (dateOnly) {
+    return new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+  }
+  const date = new Date(raw)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+export function inView(entry: Entry, view: ShelfView, now = new Date()): boolean {
+  if (view === 'continue') return entry.status === 'watching' || entry.status === 'reading'
+  if (view === 'favorites') return entry.isFavorite
+  if (view === 'finished_year') {
+    const finished = finishedOn(entry)
+    return entry.status === 'completed' && finished !== null && finished.getFullYear() === now.getFullYear()
+  }
+  const added = new Date(entry.createdAt)
+  if (Number.isNaN(added.getTime())) return false
+  const days = (now.getTime() - added.getTime()) / 86_400_000
+  return days >= 0 && days <= RECENT_DAYS
+}
+
+
 const COUNTRY_LABELS: Record<string, string> = {
   us: 'US',
   gb: 'UK',

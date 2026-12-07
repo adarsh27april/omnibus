@@ -1,6 +1,17 @@
 import { useEffect, useRef } from 'react'
 import { ENTRY_STATUSES, type EntryStatus, type WorkKind } from './contract'
-import { KIND_LABELS, KIND_OPTIONS, SORT_LABELS, STATUS_LABELS, type EntrySort } from './format'
+import {
+  KIND_LABELS,
+  KIND_OPTIONS,
+  SHELF_VIEWS,
+  SHELF_VIEW_LABELS,
+  SORT_LABELS,
+  STATUS_LABELS,
+  type EntrySort,
+  type ShelfView,
+  type ShelfViewCounts,
+} from './format'
+import { ShelfViewIcon } from './icons'
 
 type FilterSheetProps = {
   open: boolean
@@ -8,10 +19,13 @@ type FilterSheetProps = {
   counts: Record<EntryStatus, number>
   total: number
   status: EntryStatus | ''
+  view: ShelfView | ''
+  viewCounts: ShelfViewCounts
   kind: WorkKind | ''
   sort: EntrySort
   visibleCount: number
   onStatus: (status: EntryStatus | '') => void
+  onView: (view: ShelfView) => void
   onKind: (kind: WorkKind | '') => void
   onSort: (sort: EntrySort) => void
   onReset: () => void
@@ -23,10 +37,13 @@ export function FilterSheet({
   counts,
   total,
   status,
+  view,
+  viewCounts,
   kind,
   sort,
   visibleCount,
   onStatus,
+  onView,
   onKind,
   onSort,
   onReset,
@@ -54,7 +71,7 @@ export function FilterSheet({
       <div className="sheet-head">
         <div>
           <h2 id="filters-title">Filters</h2>
-          <p>Narrow the shelf by status, medium or order.</p>
+          <p>Narrow the shelf by view, status, medium or order.</p>
         </div>
         <button type="button" className="appearance-close" aria-label="Close filters" onClick={onClose}>
           ×
@@ -62,34 +79,50 @@ export function FilterSheet({
       </div>
 
       <div className="sheet-body">
-        <div className="filter-list">
-          <button
-            type="button"
-            aria-pressed={status === ''}
-            onClick={() => {
-              onStatus('')
-              onClose()
-            }}
-          >
-            <span className="dot dot--all" aria-hidden="true" />
-            <span>All titles</span>
-            <span className="n">{total}</span>
-          </button>
-          {ENTRY_STATUSES.map((value) => (
+        <div className="sheet-group">
+          <h3 className="sheet-subhead">Views</h3>
+          <div className="filter-list">
+            {SHELF_VIEWS.map((value) => (
+              <button key={value} type="button" aria-pressed={view === value} onClick={() => onView(value)}>
+                <ShelfViewIcon view={value} className="side-ico" />
+                <span>{SHELF_VIEW_LABELS[value]}</span>
+                <span className="n">{viewCounts[value]}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="sheet-group">
+          <h3 className="sheet-subhead">Status</h3>
+          <div className="filter-list">
             <button
-              key={value}
               type="button"
-              aria-pressed={status === value}
+              aria-pressed={status === ''}
               onClick={() => {
-                onStatus(value)
+                onStatus('')
                 onClose()
               }}
             >
-              <span className={`dot dot--${value}`} aria-hidden="true" />
-              <span>{STATUS_LABELS[value]}</span>
-              <span className="n">{counts[value]}</span>
+              <span className="dot dot--all" aria-hidden="true" />
+              <span>All titles</span>
+              <span className="n">{total}</span>
             </button>
-          ))}
+            {ENTRY_STATUSES.map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={status === value}
+                onClick={() => {
+                  onStatus(value)
+                  onClose()
+                }}
+              >
+                <span className={`dot dot--${value}`} aria-hidden="true" />
+                <span>{STATUS_LABELS[value]}</span>
+                <span className="n">{counts[value]}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="sheet-row">

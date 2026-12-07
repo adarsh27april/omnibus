@@ -1,3 +1,5 @@
+import type { ShelfView } from './format'
+
 type IconProps = { className?: string }
 
 const base = {
@@ -89,4 +91,45 @@ export function ArrowRightIcon({ className }: IconProps) {
       <path d="M13 6l6 6-6 6" />
     </svg>
   )
+}
+
+export function PlayIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M10.4 8.9l4.6 3.1-4.6 3.1z" />
+    </svg>
+  )
+}
+
+export function CheckIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M5 12.6l4.6 4.6L19 7.4" />
+    </svg>
+  )
+}
+
+export function StarIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M12 4.3l2.3 4.8 5.3.8-3.8 3.7.9 5.2-4.7-2.5-4.7 2.5.9-5.2L4.4 9.9l5.3-.8z" />
+    </svg>
+  )
+}
+
+export function ClockIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.6V12l3.1 1.9" />
+    </svg>
+  )
+}
+
+export function ShelfViewIcon({ view, className }: IconProps & { view: ShelfView }) {
+  if (view === 'continue') return <PlayIcon className={className} />
+  if (view === 'finished_year') return <CheckIcon className={className} />
+  if (view === 'favorites') return <StarIcon className={className} />
+  return <ClockIcon className={className} />
 }

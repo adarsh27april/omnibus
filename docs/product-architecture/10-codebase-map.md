@@ -488,8 +488,8 @@ there is no `Authorization` header or JS token.
 | `SignIn.submitCode()` | `POST /api/auth/email/verify` | `{ email, code }` | sets `user`; session lives in the `sid` cookie | shows the problem detail |
 | `logout()` | `POST /api/auth/logout` | — | clears local user | none |
 | `fetchEntries()` | `GET /api/entries` | `status`, `sort`, `limit` (query string; empty filters omitted) | `data.items` → entries | sets error, clears list |
-| `handleStatusChange()` | `PATCH /api/entries/{id}` | `{ status }` | refetch list | sets error |
-| `handleDelete()` | `DELETE /api/entries/{id}` | — | refetch list | sets error |
+| `handleStatusChange()` | `PATCH /api/entries/{id}` | `{ status }`, plus `finishedAt: "YYYY-MM-DD"` when entering `completed` and `finishedAt: null` when leaving it | replace that row (and its date) in place; no refetch | sets error |
+| `handleDelete()` | `DELETE /api/entries/{id}` | — | remove the row locally | sets error |
 | `Search.runSearch()` | `GET /api/search` | `q`, `limit=20` | `data.results`, `data` meta | sets error |
 | `Search.addToList()` | `POST /api/entries` | `{ work, status: "planned" }` | button becomes "Added" | shows the problem detail under the result |
 
@@ -547,14 +547,14 @@ sequenceDiagram
   participant API as API
   participant PG as Postgres
 
-  Note over FE,PG: My list (runs whenever a user is signed in and route is not Discover/Wrapped)
+  Note over FE,PG: My list (runs whenever a user is signed in and route is not Discover/Wrapped/Import)
   FE->>API: GET /api/entries?sort=updated_desc&limit=50 (repeats while nextCursor)
   API->>PG: SELECT user_entries JOIN works (cursor + filters)
   PG-->>API: rows
   API-->>FE: 200 {items, nextCursor}
-  FE->>FE: load every page (cap 20 pages), then filter and count on the client
+  FE->>FE: load every page (cap 20), then filter (view/status/kind/query), sort, count views and year stats on the client
 
-  FE->>API: PATCH /api/entries/{id} {status}
+  FE->>API: PATCH /api/entries/{id} {status, finishedAt?}
   API->>PG: UPDATE user_entries … RETURNING id
   API-->>FE: 200 Entry
   FE->>FE: replace that row in place (no refetch; list order is preserved)
@@ -562,7 +562,7 @@ sequenceDiagram
   FE->>API: DELETE /api/entries/{id}
   API->>PG: DELETE WHERE id AND user_id
   API-->>FE: 204
-  FE->>API: GET /api/entries (refetch)
+  FE->>FE: remove the row locally
 
   Note over FE,PG: Discover (#/search)
   FE->>API: GET /api/search?q=...&limit=20
@@ -601,14 +601,14 @@ The web app is mounted in `main.tsx` as
 
 | File | Job |
 |---|---|
-| `App.tsx` | shell (sidebar + topline + mobile nav), hash routing, entries fetch/filter/count, in-place PATCH, delete |
+| `App.tsx` | shell (sidebar + topline + mobile nav), hash routing, entries fetch, status/view/kind/query filters, counts, view counts, year stats, in-place PATCH, delete |
 | `AppearanceProvider.tsx` | theme/accent/custom/density context + `AppearanceDialog` |
 | `appearance.ts` | accent presets, colour maths, `deriveSurfaces`/`deriveAccent` AA guard, `applyAppearance` |
-| `ListPage.tsx`, `EntryCard.tsx`, `Cover.tsx` | My list: continue strip, status pills, grid/compact cards |
+| `ListPage.tsx`, `EntryCard.tsx`, `Cover.tsx` | My list: continue strip, active-view chip, status pills, grid/compact cards |
 | `Search.tsx` | Discover: hero, searchbar, kind chips, source status, add states |
-| `FilterSheet.tsx` | mobile filters bottom sheet |
-| `Sidebar.tsx`, `icons.tsx` | navigation and inline SVG icons |
-| `format.ts` | status/kind labels, country names, progress, `EntrySort` |
+| `FilterSheet.tsx` | mobile filters bottom sheet: Views then Status, medium, sort |
+| `Sidebar.tsx`, `icons.tsx` | navigation, Views (with counts) and the This year card; inline SVG icons |
+| `format.ts` | status/kind labels, country names, progress, shelf views + date helpers, `EntrySort` |
 | `SignIn.tsx`, `SourceBadge.tsx`, `contract.ts`, `auth.tsx` | auth UI, source badge, type-only contract mirror |
 | `styles.css` | the whole design system (tokens, accents, surfaces, cards, dialogs, responsive rules) |
 
@@ -710,7 +710,7 @@ This section is part of the "mirror the code" promise: it records where the impl
 | 11 | Pagination UI | `GET /entries` returns `nextCursor`; the FE loops pages (cap 20) and then filters/counts on the client. Real infinite scroll or server-driven filters are not implemented |
 | 12 | Entry editing depth | FE can change status, delete, and add as `planned`; progress/rating/notes editing and dedicated filters (kind/country/genre) are not in the UI |
 | 13 | TMDB locally | Without `TMDB_API_KEY`, the TMDB adapter reports `disabled` and video results come only from AniList/Open Library |
-| 14 | Sidebar views | ADR-028 replaces the sidebar status list with Views (Continue, Finished this year, Favourites, Recently added) plus a This year card. `apps/web` still renders status counts in the sidebar, duplicating the page pills |
+| 14 | Sidebar views | Views and the year card are client-side over the loaded pages (cap 20), so a very large shelf shows partial counts until server-side view filters exist. `finishedAt` is written on completion from now on; older completed rows fall back to `updatedAt` |
 
 ---
 
