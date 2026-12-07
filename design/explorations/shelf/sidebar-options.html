@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sidebar options — Omnibus / Shelf</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%232c6448'/%3E%3Ctext x='16' y='23' font-family='Arial,sans-serif' font-size='19' font-weight='700' fill='%23ffffff' text-anchor='middle'%3Eo%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="sidebar-options.css">
+<script>
+  (function () {
+    try {
+      var root = document.documentElement;
+      var q = new URLSearchParams(location.search);
+      var t = q.get("theme") || localStorage.getItem("omnibus-theme") || "system";
+      var a = q.get("accent") || localStorage.getItem("omnibus-accent") || "forest";
+      var dark = t === "dark" || (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      root.setAttribute("data-theme", dark ? "dark" : "light");
+      root.setAttribute("data-accent", a);
+      if (q.get("capture") === "1") root.setAttribute("data-capture", "1");
+    } catch (e) {}
+  })();
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="shell">
+  <aside class="sidebar" aria-label="Library">
+    <a class="brand" href="list.html" aria-label="Omnibus home"><span class="logo" aria-hidden="true">o</span><span class="name">omnibus</span></a>
+
+    <div class="side-group side-group--primary">
+      <h2>Browse</h2>
+      <a class="side-link" href="list.html" aria-current="page">My list</a>
+      <a class="side-link" href="discover.html">Discover</a>
+      <a class="side-link" href="#">Wrapped</a>
+    </div>
+
+    <!-- Sidebar study. Everything below data-option is mutually exclusive;
+         the chosen design (list.html) still shows Status here. -->
+    <div class="side-variant" data-option="a">
+      <!-- A · nothing: status filtering lives in the top pills -->
+    </div>
+
+    <div class="side-variant" data-option="b" hidden>
+      <div class="side-group side-group--views">
+        <h2>Views</h2>
+        <a class="side-link" href="#"><svg class="side-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M10.4 8.9l4.6 3.1-4.6 3.1z"/></svg>Continue<span class="count">4</span></a>
+        <a class="side-link" href="#"><svg class="side-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.6l4.6 4.6L19 7.4"/></svg>Finished this year<span class="count">5</span></a>
+        <a class="side-link" href="#"><svg class="side-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.3l2.3 4.8 5.3.8-3.8 3.7.9 5.2-4.7-2.5-4.7 2.5.9-5.2L4.4 9.9l5.3-.8z"/></svg>Favourites<span class="count">2</span></a>
+        <a class="side-link" href="#"><svg class="side-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.6V12l3.1 1.9"/></svg>Recently added<span class="count">5</span></a>
+      </div>
+    </div>
+
+    <div class="side-variant" data-option="c" hidden>
+      <div class="side-group side-group--medium">
+        <h2>Medium</h2>
+        <a class="side-link" href="#">Film<span class="count">3</span></a>
+        <a class="side-link" href="#">Series<span class="count">1</span></a>
+        <a class="side-link" href="#">Anime<span class="count">3</span></a>
+        <a class="side-link" href="#">Book<span class="count">5</span></a>
+        <a class="side-link" href="#">Manga<span class="count">1</span></a>
+      </div>
+    </div>
+
+    <div class="side-variant" data-option="d" hidden>
+      <div class="side-group side-group--stats">
+        <h2>This year</h2>
+        <div class="side-stat-card">
+          <div class="stat-ring" style="--pct:62"><span>8</span></div>
+          <p class="stat-title">finished</p>
+          <dl class="stat-list">
+            <div><dt>In progress</dt><dd>4</dd></div>
+            <div><dt>Rated</dt><dd>6</dd></div>
+            <div><dt>Pages read</dt><dd>1,240</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-variant" data-option="e" hidden>
+      <div class="side-group side-group--collections">
+        <h2>Collections</h2>
+        <a class="side-link" href="#">Comfort rewatches<span class="count">6</span></a>
+        <a class="side-link" href="#">Autumn horror<span class="count">3</span></a>
+        <a class="side-link" href="#">Book club<span class="count">2</span></a>
+        <button class="side-link side-link--add" type="button">+ New collection</button>
+      </div>
+    </div>
+
+    <div class="side-group side-group--tools">
+      <h2>Tools</h2>
+      <a class="side-link" href="#">Import a list</a>
+    </div>
+
+    <div class="side-foot">
+      <button class="theme-btn" type="button" data-appearance-open aria-haspopup="dialog">Appearance</button>
+      <div class="side-user">
+        <span class="avatar" aria-hidden="true">AD</span>
+        <span class="email">browser-audit@example.com</span>
+        <button type="button">Sign out</button>
+      </div>
+    </div>
+  </aside>
+
+  <main id="main" class="main">
+    <div class="topline">
+      <p class="date">Friday, 4 December</p>
+      <form class="quick-search" role="search" onsubmit="return false">
+        <label class="sr-only" for="quick-q">Search titles</label>
+        <input id="quick-q" type="search" placeholder="Search your shelf or discover">
+        <span class="slash" aria-hidden="true">/</span>
+      </form>
+      <button class="appearance-trigger" type="button" data-appearance-open aria-haspopup="dialog" aria-label="Appearance settings"><span class="half" aria-hidden="true"></span></button>
+      <span class="top-avatar" aria-hidden="true">AD</span>
+    </div>
+
+    <section class="demo-bar" aria-labelledby="demo-title">
+      <div class="demo-copy">
+        <p class="demo-eyebrow">Demo · sidebar study</p>
+        <h2 id="demo-title">What should the sidebar hold?</h2>
+        <p class="demo-sub">The top pills already filter by status and show counts. Give the sidebar a different job, then keep the page unchanged.</p>
+      </div>
+      <div class="demo-opts" role="group" aria-label="Sidebar option">
+        <button class="demo-opt" type="button" data-option="a" aria-pressed="true"><span class="demo-key">A</span>Nothing</button>
+        <button class="demo-opt" type="button" data-option="b" aria-pressed="false"><span class="demo-key">B</span>Views</button>
+        <button class="demo-opt" type="button" data-option="c" aria-pressed="false"><span class="demo-key">C</span>Medium</button>
+        <button class="demo-opt" type="button" data-option="d" aria-pressed="false"><span class="demo-key">D</span>Stats</button>
+        <button class="demo-opt" type="button" data-option="e" aria-pressed="false"><span class="demo-key">E</span>Collections</button>
+      </div>
+      <p class="demo-note" data-demo-note>Status stays in the top pills only. Cheapest change: delete the Status group from the sidebar.</p>
+      <p class="demo-back"><a href="list.html">← Back to the chosen design</a></p>
+    </section>
+
+    <div class="page-head">
+      <div>
+        <p class="hello">Good evening</p>
+        <h1>My list</h1>
+        <p class="sub">13 titles on your shelf, across five media. Four finished.</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn" type="button">Import</button>
+        <button class="btn btn-primary" type="button">+ Add title</button>
+      </div>
+    </div>
+
+    <section class="continue" aria-labelledby="continue-label">
+      <div class="section-head"><h2 id="continue-label">Pick up where you left off</h2><a href="#shelf">See all</a></div>
+      <div class="continue-grid">
+        <a class="continue-card" href="#">
+          <span class="mini-cover"><img src="https://image.tmdb.org/t/p/w500/anFx9aTOOYqgS3v7x3R84Kz67ly.jpg" alt=""></span>
+          <span class="cont"><h3>Breaking Bad</h3><p>38 of 62 episodes</p><span class="track"><span style="width:61%"></span></span></span>
+          <span class="go" aria-hidden="true">→</span>
+        </a>
+        <a class="continue-card" href="#">
+          <span class="mini-cover"><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx101922-WBsBl0ClmgYL.jpg" alt=""></span>
+          <span class="cont"><h3>Demon Slayer: Kimetsu no Yaiba</h3><p>12 of 26 episodes</p><span class="track"><span style="width:46%"></span></span></span>
+          <span class="go" aria-hidden="true">→</span>
+        </a>
+        <a class="continue-card" href="#">
+          <span class="mini-cover is-book"><img src="https://covers.openlibrary.org/b/isbn/9780547928227-L.jpg" alt=""></span>
+          <span class="cont"><h3>The Hobbit</h3><p>120 of 310 pages</p><span class="track"><span style="width:39%"></span></span></span>
+          <span class="go" aria-hidden="true">→</span>
+        </a>
+      </div>
+    </section>
+
+    <section id="shelf" aria-labelledby="shelf-label">
+      <h2 id="shelf-label" class="sr-only">All titles</h2>
+      <div class="filters" role="group" aria-label="Filter by status">
+        <button class="pill" type="button" data-filter="all" aria-pressed="true">All <span class="n">13</span></button>
+        <button class="pill" type="button" data-filter="planned" aria-pressed="false">Planned <span class="n">3</span></button>
+        <button class="pill" type="button" data-filter="watching" aria-pressed="false">Watching <span class="n">2</span></button>
+        <button class="pill" type="button" data-filter="reading" aria-pressed="false">Reading <span class="n">2</span></button>
+        <button class="pill" type="button" data-filter="completed" aria-pressed="false">Completed <span class="n">4</span></button>
+        <button class="pill" type="button" data-filter="on_hold" aria-pressed="false">On hold <span class="n">1</span></button>
+        <button class="pill" type="button" data-filter="dropped" aria-pressed="false">Dropped <span class="n">1</span></button>
+        <span class="shelf-tools">
+          <span class="view-toggle" role="group" aria-label="Layout">
+            <button type="button" data-view="grid" aria-pressed="true" aria-label="Grid view" title="Grid view">▦</button>
+            <button type="button" data-view="compact" aria-pressed="false" aria-label="Compact view" title="Compact view">☰</button>
+          </span>
+          <span class="select-wrap"><label class="sr-only" for="sort">Sort</label><select id="sort"><option>Recently updated</option><option>Title A–Z</option><option>Year, newest</option><option>My rating</option></select></span>
+          <span class="select-wrap"><label class="sr-only" for="kind">Kind</label><select id="kind"><option>All kinds</option><option>Film</option><option>Series</option><option>Anime</option><option>Book</option><option>Manga</option></select></span>
+        </span>
+      </div>
+
+      <div class="mobile-toolbar">
+        <button class="mobile-filter-btn" type="button" data-filters-open aria-haspopup="dialog">
+          <span class="dot dot--all" aria-hidden="true"></span>
+          <span data-filter-label>All titles</span>
+          <span class="count" data-filter-count>13</span>
+        </button>
+        <span class="view-toggle" role="group" aria-label="Layout">
+          <button type="button" data-view="grid" aria-pressed="true" aria-label="Grid view" title="Grid view">▦</button>
+          <button type="button" data-view="compact" aria-pressed="false" aria-label="Compact view" title="Compact view">☰</button>
+        </span>
+      </div>
+
+      <div class="shelf">
+        <article class="card" data-status="watching">
+          <div class="cover"><span class="kind">Series</span><button class="remove" type="button" aria-label="Remove Breaking Bad">×</button><img src="https://image.tmdb.org/t/p/w500/anFx9aTOOYqgS3v7x3R84Kz67ly.jpg" alt=""></div>
+          <div class="card-body">
+            <h3>Breaking Bad</h3>
+            <p class="meta">2008 <span class="sep"></span>US <span class="sep"></span><span class="source">TMDB</span></p>
+            <div class="card-row">
+              <label class="status status--watching"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Breaking Bad</span><select><option>Planned</option><option selected>Watching</option><option>Reading</option><option>Completed</option><option>On hold</option><option>Dropped</option></select></label>
+              <span class="rating">9<small>/10</small></span>
+            </div>
+            <div class="progress"><div class="progress-label"><span>38 / 62 episodes</span><span>61%</span></div><div class="track"><span style="width:61%"></span></div></div>
+          </div>
+        </article>
+
+        <article class="card" data-status="completed">
+          <div class="cover"><span class="kind">Film</span><button class="remove" type="button" aria-label="Remove Dune: Part Two">×</button><img src="https://image.tmdb.org/t/p/w500/6izwz7rsy95ARzTR3poZ8H6c5pp.jpg" alt=""></div>
+          <div class="card-body">
+            <h3>Dune: Part Two</h3>
+            <p class="meta">2024 <span class="sep"></span>US <span class="sep"></span><span class="source">TMDB</span></p>
+            <div class="card-row">
+              <label class="status status--completed"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Dune: Part Two</span><select><option>Planned</option><option>Watching</option><option>Reading</option><option selected>Completed</option><option>On hold</option><option>Dropped</option></select></label>
+              <span class="rating">9<small>/10</small></span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-status="completed">
+          <div class="cover"><span class="kind">Anime</span><button class="remove" type="button" aria-label="Remove Jujutsu Kaisen 0">×</button><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx131573-rpl82vDEDRm6.jpg" alt=""></div>
+          <div class="card-body">
+            <h3>Jujutsu Kaisen 0</h3>
+            <p class="meta">2021 <span class="sep"></span>Japan <span class="sep"></span><span class="source">AniList</span></p>
+            <div class="card-row">
+              <label class="status status--completed"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Jujutsu Kaisen 0</span><select><option>Planned</option><option>Watching</option><option>Reading</option><option selected>Completed</option><option>On hold</option><option>Dropped</option></select></label>
+              <span class="rating">8<small>/10</small></span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-status="watching">
+          <div class="cover"><span class="kind">Anime</span><button class="remove" type="button" aria-label="Remove Demon Slayer: Kimetsu no Yaiba">×</button><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx101922-WBsBl0ClmgYL.jpg" alt=""></div>
+          <div class="card-body">
+            <h3>Demon Slayer: Kimetsu no Yaiba</h3>
+            <p class="meta">2019 <span class="sep"></span>Japan <span class="sep"></span><span class="source">AniList</span></p>
+            <div class="card-row">
+              <label class="status status--watching"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Demon Slayer: Kimetsu no Yaiba</span><select><option>Planned</option><option selected>Watching</option><option>Reading</option><option>Completed</option><option>On hold</option><option>Dropped</option></select></label>
+              <span class="rating">8<small>/10</small></span>
+            </div>
+            <div class="progress"><div class="progress-label"><span>12 / 26 episodes</span><span>46%</span></div><div class="track"><span style="width:46%"></span></div></div>
+          </div>
+        </article>
+
+        <article class="card" data-status="reading">
+          <div class="cover is-book"><span class="kind">Book</span><button class="remove" type="button" aria-label="Remove The Hobbit">×</button><img src="https://covers.openlibrary.org/b/isbn/9780547928227-L.jpg" alt=""></div>
+          <div class="card-body">
+            <h3>The Hobbit</h3>
+            <p class="meta">1937 <span class="sep"></span>UK <span class="sep"></span><span class="source">Open Library</span></p>
+            <div class="card-row">
+              <label class="status status--reading"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for The Hobbit</span><select><option>Planned</option><option>Watching</option><option selected>Reading</option><option>Completed</option><option>On hold</option><option>Dropped</option></select></label>
+              <span class="rating">—</span>
+            </div>
+            <div class="progress"><div class="progress-label"><span>120 / 310 pages</span><span>39%</span></div><div class="track"><span style="width:39%"></span></div></div>
+          </div>
+        </article>
+
+        <article class="card" data-status="reading">
+          <div class="cover"><span class="kind">Manga</span><button class="remove" type="button" aria-label="Remove Jujutsu Kaisen">×</button><img src="https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx101517-H3TdM3g5ZUe9.jpg" alt=""></div>
+          <div class="card-body">
+            <h3>Jujutsu Kaisen</h3>
+            <p class="meta">2018 <span class="sep"></span>Japan <span class="sep"></span><span class="source">AniList</span></p>
+            <div class="card-row">
+              <label class="status status--reading"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Jujutsu Kaisen</span><select><option>Planned</option><option>Watching</option><option selected>Reading</option><option>Completed</option><option>On hold</option><option>Dropped</option></select></label>
+              <span class="rating">—</span>
+            </div>
+            <div class="progress"><div class="progress-label"><span>45 / 271 chapters</span><span>17%</span></div><div class="track"><span style="width:17%"></span></div></div>
+          </div>
+        </article>
+
+        <article class="card" data-status="planned">
+          <div class="cover"><span class="kind">Anime</span><button class="remove" type="button" aria-label="Remove Demon Slayer: Mugen Train Arc">×</button><img src="https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx129874-g6ZKXB94Hui1.jpg" alt=""></div>
+          <div class="card-body">
+            <h3>Demon Slayer: Mugen Train Arc</h3>
+            <p class="meta">2021 <span class="sep"></span>Japan <span class="sep"></span><span class="source">AniList</span></p>
+            <div class="card-row">
+              <label class="status status--planned"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Demon Slayer: Mugen Train Arc</span><select><option selected>Planned</option><option>Watching</option><option>Reading</option><option>Completed</option><option>On hold</option><option>Dropped</option></select></label>
+              <span class="rating">—</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-status="on_hold">
+          <div class="cover"><span class="kind">Film</span><button class="remove" type="button" aria-label="Remove The Hobbit: An Unexpected Journey">×</button><img src="https://image.tmdb.org/t/p/w500/yHA9Fc37VmpUA5UncTxxo3rTGVA.jpg" alt=""></div>
+          <div class="card-body">
+            <h3>The Hobbit: An Unexpected Journey</h3>
+            <p class="meta">2012 <span class="sep"></span>NZ <span class="sep"></span><span class="source">TMDB</span></p>
+            <div class="card-row">
+              <label class="status status--on_hold"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for The Hobbit: An Unexpected Journey</span><select><option>Planned</option><option>Watching</option><option>Reading</option><option>Completed</option><option selected>On hold</option><option>Dropped</option></select></label>
+              <span class="rating">—</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-status="completed">
+          <div class="cover"><span class="kind">Film</span><button class="remove" type="button" aria-label="Remove Bāhubali: The Beginning">×</button><img src="https://image.tmdb.org/t/p/w500/9BAjt8nSSms62uOVYn1t3C3dVto.jpg" alt=""></div>
+          <div class="card-body">
+            <h3>Bāhubali: The Beginning</h3>
+            <p class="meta">2015 <span class="sep"></span>India <span class="sep"></span><span class="source">TMDB</span></p>
+            <div class="card-row">
+              <label class="status status--completed"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Bāhubali: The Beginning</span><select><option>Planned</option><option>Watching</option><option>Reading</option><option selected>Completed</option><option>On hold</option><option>Dropped</option></select></label>
+              <span class="rating">8<small>/10</small></span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-status="completed">
+          <div class="cover is-book"><span class="kind">Book</span><button class="remove" type="button" aria-label="Remove Piranesi">×</button><img src="https://covers.openlibrary.org/b/isbn/9781635575637-L.jpg" alt=""></div>
+          <div class="card-body">
+            <h3>Piranesi</h3>
+            <p class="meta">2020 <span class="sep"></span>UK <span class="sep"></span><span class="source">Open Library</span></p>
+            <div class="card-row">
+              <label class="status status--completed"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Piranesi</span><select><option>Planned</option><option>Watching</option><option>Reading</option><option selected>Completed</option><option>On hold</option><option>Dropped</option></select></label>
+              <span class="rating">9<small>/10</small></span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-status="planned">
+          <div class="cover is-book"><span class="kind">Book</span><button class="remove" type="button" aria-label="Remove Project Hail Mary">×</button><img src="https://covers.openlibrary.org/b/isbn/9780593135204-L.jpg" alt=""></div>
+          <div class="card-body">
+            <h3>Project Hail Mary</h3>
+            <p class="meta">2021 <span class="sep"></span>US <span class="sep"></span><span class="source">Open Library</span></p>
+            <div class="card-row">
+              <label class="status status--planned"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Project Hail Mary</span><select><option selected>Planned</option><option>Watching</option><option>Reading</option><option>Completed</option><option>On hold</option><option>Dropped</option></select></label>
+              <span class="rating">—</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-status="planned">
+          <div class="cover is-book"><span class="kind">Book</span><button class="remove" type="button" aria-label="Remove The Left Hand of Darkness">×</button><img src="https://covers.openlibrary.org/b/isbn/9780441478125-L.jpg" alt=""></div>
+          <div class="card-body">
+            <h3>The Left Hand of Darkness</h3>
+            <p class="meta">1969 <span class="sep"></span>US <span class="sep"></span><span class="source">Open Library</span></p>
+            <div class="card-row">
+              <label class="status status--planned"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for The Left Hand of Darkness</span><select><option selected>Planned</option><option>Watching</option><option>Reading</option><option>Completed</option><option>On hold</option><option>Dropped</option></select></label>
+              <span class="rating">—</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="card" data-status="dropped">
+          <div class="cover is-book"><span class="kind">Book</span><button class="remove" type="button" aria-label="Remove Babel">×</button><img src="https://covers.openlibrary.org/b/isbn/9780063021426-L.jpg" alt=""></div>
+          <div class="card-body">
+            <h3>Babel</h3>
+            <p class="meta">2022 <span class="sep"></span>UK <span class="sep"></span><span class="source">Open Library</span></p>
+            <div class="card-row">
+              <label class="status status--dropped"><span class="dot" aria-hidden="true"></span><span class="sr-only">Status for Babel</span><select><option>Planned</option><option>Watching</option><option>Reading</option><option>Completed</option><option>On hold</option><option selected>Dropped</option></select></label>
+              <span class="rating">6<small>/10</small></span>
+            </div>
+            <div class="progress"><div class="progress-label"><span>Stopped at 112</span><span>21%</span></div><div class="track"><span style="width:21%"></span></div></div>
+          </div>
+        </article>
+      </div>
+      <div class="filter-empty" data-filter-empty hidden>
+        <h3>Nothing in this status.</h3>
+        <p>Try another filter or clear it.</p>
+        <button class="btn" type="button" data-filter-reset>Show all titles</button>
+      </div>
+    </section>
+
+    <section class="states" aria-labelledby="states-label">
+      <div class="states-head"><h2 id="states-label">State samples</h2><p>Rounded surfaces, same voice.</p></div>
+      <div class="state-grid">
+        <div class="state">
+          <p class="state-tag">Loading</p>
+          <div class="sk-row"><span class="sk sk-cover"></span><span class="sk-lines"><span class="sk sk-line"></span><span class="sk sk-line short"></span><span class="sk sk-line"></span></span></div>
+        </div>
+        <div class="state">
+          <p class="state-tag">Empty</p>
+          <h3>Nothing here yet.</h3>
+          <p>Search for something you’ve watched or read.</p>
+          <button class="btn btn-primary" type="button">Search titles</button>
+        </div>
+        <div class="state">
+          <p class="state-tag">Error</p>
+          <h3>We couldn’t load your list.</h3>
+          <p>Your saved entries are safe. Try again in a moment.</p>
+          <button class="btn" type="button">Retry</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog class="filters-sheet" id="filters" aria-labelledby="filters-title">
+  <div class="sheet-head">
+    <div>
+      <h2 id="filters-title">Filters</h2>
+      <p>Status, kind and order.</p>
+    </div>
+    <form method="dialog"><button class="appearance-close" type="submit" aria-label="Close filters">×</button></form>
+  </div>
+  <div class="sheet-body">
+    <fieldset class="field">
+      <legend>Status</legend>
+      <div class="filter-list">
+        <button type="button" data-filter="all" aria-pressed="true"><span class="dot dot--all" aria-hidden="true"></span><span>All titles</span><span class="n">13</span></button>
+        <button type="button" data-filter="planned" aria-pressed="false"><span class="dot dot--planned" aria-hidden="true"></span><span>Planned</span><span class="n">3</span></button>
+        <button type="button" data-filter="watching" aria-pressed="false"><span class="dot dot--watching" aria-hidden="true"></span><span>Watching</span><span class="n">2</span></button>
+        <button type="button" data-filter="reading" aria-pressed="false"><span class="dot dot--reading" aria-hidden="true"></span><span>Reading</span><span class="n">2</span></button>
+        <button type="button" data-filter="completed" aria-pressed="false"><span class="dot dot--completed" aria-hidden="true"></span><span>Completed</span><span class="n">4</span></button>
+        <button type="button" data-filter="on_hold" aria-pressed="false"><span class="dot dot--on_hold" aria-hidden="true"></span><span>On hold</span><span class="n">1</span></button>
+        <button type="button" data-filter="dropped" aria-pressed="false"><span class="dot dot--dropped" aria-hidden="true"></span><span>Dropped</span><span class="n">1</span></button>
+      </div>
+    </fieldset>
+    <div class="sheet-row">
+      <fieldset class="field">
+        <legend>Kind</legend>
+        <span class="select-wrap"><label class="sr-only" for="sheet-kind">Kind</label><select id="sheet-kind"><option>All kinds</option><option>Film</option><option>Series</option><option>Anime</option><option>Book</option><option>Manga</option></select></span>
+      </fieldset>
+      <fieldset class="field">
+        <legend>Sort</legend>
+        <span class="select-wrap"><label class="sr-only" for="sheet-sort">Sort</label><select id="sheet-sort"><option>Recently updated</option><option>Title A–Z</option><option>Year, newest</option><option>My rating</option></select></span>
+      </fieldset>
+    </div>
+  </div>
+  <div class="sheet-foot">
+    <button class="btn" type="button" data-filter-reset>Reset</button>
+    <button class="btn btn-primary" type="button" data-filters-apply>Show 13 titles</button>
+  </div>
+</dialog>
+
+<dialog class="appearance" id="appearance" aria-labelledby="appearance-title">
+  <div class="appearance-head">
+    <div>
+      <h2 id="appearance-title">Appearance</h2>
+      <p>Theme and accent for this device.</p>
+    </div>
+    <form method="dialog"><button class="appearance-close" type="submit" aria-label="Close appearance settings">×</button></form>
+  </div>
+  <div class="appearance-body">
+    <fieldset class="field">
+      <legend>Theme</legend>
+      <div class="seg">
+        <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+        <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+        <label><input type="radio" name="theme" value="system"><span>System</span></label>
+      </div>
+      <p class="theme-note" data-theme-note hidden></p>
+    </fieldset>
+    <fieldset class="field">
+      <legend>Accent</legend>
+      <div class="swatches">
+        <label class="swatch-opt"><input type="radio" name="accent" value="forest"><span class="swatch-dot sw-forest"></span><span class="swatch-name">Forest</span></label>
+        <label class="swatch-opt"><input type="radio" name="accent" value="indigo"><span class="swatch-dot sw-indigo"></span><span class="swatch-name">Indigo</span></label>
+        <label class="swatch-opt"><input type="radio" name="accent" value="plum"><span class="swatch-dot sw-plum"></span><span class="swatch-name">Plum</span></label>
+        <label class="swatch-opt"><input type="radio" name="accent" value="terracotta"><span class="swatch-dot sw-terracotta"></span><span class="swatch-name">Clay</span></label>
+        <label class="swatch-opt"><input type="radio" name="accent" value="ocean"><span class="swatch-dot sw-ocean"></span><span class="swatch-name">Ocean</span></label>
+      </div>
+    </fieldset>
+    <div class="custom-accent" data-custom-row>
+      <span class="custom-label">Custom</span>
+      <input class="custom-color" type="color" id="custom-color" value="#c40069" aria-label="Custom accent colour">
+      <span class="custom-hex" data-custom-hex>#C40069</span>
+      <span class="aa-badge" data-custom-aa>AA</span>
+    </div>
+    <p class="custom-note">Shade is adjusted automatically to keep 4.5:1 contrast.</p>
+    <div class="appearance-preview" aria-hidden="true">
+      <span class="preview-pill">Watching</span>
+      <span class="preview-track"><span></span></span>
+      <span class="preview-add">+ Add title</span>
+    </div>
+    <div class="appearance-foot"><span>Saved on this device.</span><span><kbd>Esc</kbd> to close</span></div>
+  </div>
+</dialog>
+
+<nav class="mobile-nav" aria-label="Mobile primary">
+  <a href="list.html" aria-current="page"><span class="glyph" aria-hidden="true">▤</span>My list</a>
+  <a href="discover.html"><span class="glyph" aria-hidden="true">⌕</span>Discover</a>
+  <a href="#"><span class="glyph" aria-hidden="true">✦</span>Wrapped</a>
+  <a href="#"><span class="glyph" aria-hidden="true">○</span>Account</a>
+</nav>
+
+<script>
+  /* Demo only: swap the sidebar study. The page content never changes. */
+  (function () {
+    var NOTES = {
+      a: "Status stays in the top pills only. Cheapest change: delete the Status group from the sidebar.",
+      b: "Cross-status intents, so nothing repeats. Uses fields you already store: status, updatedAt, finishedAt and isFavorite. Recommended.",
+      c: "The sidebar owns medium and the top bar keeps status. Remove the \u201cAll kinds\u201d select at top-right so the two do not duplicate.",
+      d: "Informational, not a filter. Computed from the entries already on the page; no new endpoint. Pairs with A or B.",
+      e: "User-made shelves. Needs a collections table and membership endpoints; not in v1."
+    };
+    var OPTIONS = ["a", "b", "c", "d", "e"];
+    var note = document.querySelector("[data-demo-note]");
+    var buttons = Array.prototype.slice.call(document.querySelectorAll(".demo-opt"));
+    var variants = Array.prototype.slice.call(document.querySelectorAll(".side-variant"));
+
+    function select(key, remember) {
+      if (OPTIONS.indexOf(key) < 0) key = "a";
+      variants.forEach(function (el) {
+        el.hidden = el.getAttribute("data-option") !== key;
+      });
+      buttons.forEach(function (b) {
+        b.setAttribute("aria-pressed", String(b.getAttribute("data-option") === key));
+      });
+      if (note) note.textContent = NOTES[key];
+      if (remember) history.replaceState(null, "", "#" + key);
+    }
+
+    buttons.forEach(function (b) {
+      b.addEventListener("click", function () { select(b.getAttribute("data-option"), true); });
+    });
+
+    select((location.hash || "").replace("#", ""), false);
+  })();
+</script>
+<script src="app.js?v=8" defer></script>
+</body>
+</html>
