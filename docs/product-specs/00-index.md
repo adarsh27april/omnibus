@@ -28,6 +28,16 @@ If the plan answers *why* and the architecture answers *roughly how*, these spec
 | 11 | Decision log | ADRs for every choice made so far |
 | 12 | Release and cutover | Milestones, promotion, launch checklist, rollback |
 
+## Working plans
+
+Implementation plans that are not yet part of the contract. Each one ends with open decisions; once
+those are settled the behaviour moves into the numbered specs above and the plan becomes the
+delivery checklist.
+
+| Document | Covers |
+|---|---|
+| `docs/plans/search-catalog.md` | Persist source search results in Postgres and search the DB before fanning out |
+
 ## Source of truth order
 
 When documents disagree, the more specific one wins:

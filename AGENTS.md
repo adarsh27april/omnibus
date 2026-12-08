@@ -55,6 +55,7 @@ When in doubt, update the docs first (see §8).
 | `docs/product-specs/` | The build contract: schemas, API, specs | Written |
 | `docs/product-specs/db/` | Executable SQL (`schema.sql`, `seed-sources.sql`) | Written |
 | `docs/product-specs/openapi.yaml` | Machine-readable HTTP contract | Written |
+| `docs/plans/` | Working implementation plans (not yet contract); each ends with open decisions | Draft |
 | `apps/api/` | NestJS on Fastify — health, search, works, auth, entries, imports, config, problem+json, DB pool | Exists (M1–M6) |
 | `apps/api/src/shared/` | Zod schemas and the types inferred from them | Exists (M1) |
 | `apps/api/src/adapters/` | TMDB, AniList, Open Library adapters | Exists (M2) |
