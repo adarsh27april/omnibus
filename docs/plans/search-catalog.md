@@ -30,6 +30,47 @@ Why:
 - Changing the adapter interface or ranking rules beyond what DB-first needs.
 - Local-first/SQLite mode (ADR-011).
 
+### How it fits together
+
+**Figure 1 — request flow: catalog first, live only when needed.**
+
+```mermaid
+flowchart TD
+  U["User searches"] --> API["GET /api/search"]
+  API --> CAT["Catalog search<br/>(Postgres works)"]
+  CAT --> Q{"matches >= 5?"}
+  Q -- "yes" --> STALE{"ledger stale?"}
+  STALE -- "no" --> END1["Return catalog page<br/>no live button"]
+  STALE -- "yes" --> DB2["Return catalog page<br/>Fetch live button"]
+  Q -- "no" --> FRESH{"fetched within TTL?"}
+  FRESH -- "yes" --> DB3["Return catalog page<br/>Fetch live button"]
+  FRESH -- "no" --> LIVE["Live fan-out"]
+  DB2 --> BTN{"User clicks<br/>Fetch live"}
+  DB3 --> BTN
+  BTN -- "yes" --> POST["POST /api/search/live"]
+  POST --> LIVE
+  LIVE --> SRC["TMDB · AniList · Open Library"]
+  SRC --> UP["Upsert works + search_queries"]
+  UP --> MERGE["Return merged page<br/>newCount"]
+```
+
+**Figure 2 — the seams: the same app code, swappable implementations.**
+
+```mermaid
+flowchart LR
+  C["SearchController"] --> S["SearchService"]
+  S --> R["SearchCatalogRepository"]
+  S --> F["LiveFetch executor"]
+  F --> G["SourceGateway"]
+  R --> PG[("Postgres works")]
+  G --> SRC["TMDB · AniList · Open Library"]
+  R -. "later: same interface" .-> MS[("Meilisearch")]
+  F -. "later: same interface" .-> Q[("Queue + worker")]
+  G -. "later: same interface" .-> RL[("Shared Redis limiter")]
+```
+
+The controller and service never change. Scaling replaces the box behind a seam, not the flow.
+
 ---
 
 ## 2. What the code does today
