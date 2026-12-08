@@ -1078,13 +1078,24 @@ h1 {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* The year shrinks and ellipsises first; the separator and source badge are
+   fixed-size so the badge stays whole and keeps clear of the status row. */
 .meta {
+  display: flex;
+  align-items: center;
+  min-width: 0;
   color: var(--muted);
   font-size: var(--type-meta);
   margin-top: 5px;
-  white-space: nowrap;
+}
+.meta-year {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.meta .sep {
+  flex: none;
 }
 .meta .sep::before {
   content: "·";
@@ -1201,6 +1212,7 @@ h1 {
   border: 1px solid var(--line);
   border-radius: 5px;
   padding: 2.5px 5px;
+  flex: none;
 }
 
 /* ---------- compact view ---------- */

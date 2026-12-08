@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { EntryStatus, SearchResponse, WorkCandidate, WorkKind } from './contract'
 import { Cover } from './Cover'
 import { SourceBadge, sourceLabel } from './SourceBadge'
-import { KIND_LABELS, KIND_OPTIONS, countryLabel, formatScore, workLength } from './format'
+import { KIND_LABELS, KIND_OPTIONS, formatScore, workLength } from './format'
 
 type AddState = 'adding' | 'added' | string
 
@@ -203,7 +203,6 @@ export function Search() {
           {visibleResults.map((work) => {
             const key = keyOf(work)
             const state = addState[key]
-            const country = countryLabel(work.countries[0])
             const length = workLength(work)
             const score = formatScore(work.externalRating)
             return (
@@ -213,12 +212,6 @@ export function Search() {
                   <h3>{work.title}</h3>
                   <p className="r-meta">
                     <span>{work.year ?? '—'}</span>
-                    {country && (
-                      <>
-                        <span className="sep" />
-                        <span>{country}</span>
-                      </>
-                    )}
                     {length && (
                       <>
                         <span className="sep" />

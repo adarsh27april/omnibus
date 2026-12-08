@@ -1,7 +1,7 @@
 import { ENTRY_STATUSES, type Entry, type EntryStatus } from './contract'
 import { Cover } from './Cover'
 import { SourceBadge } from './SourceBadge'
-import { STATUS_LABELS, countryLabel, progressInfo } from './format'
+import { STATUS_LABELS, progressInfo } from './format'
 
 type EntryCardProps = {
   entry: Entry
@@ -11,7 +11,6 @@ type EntryCardProps = {
 
 export function EntryCard({ entry, onStatusChange, onDelete }: EntryCardProps) {
   const { work } = entry
-  const country = countryLabel(work.countries[0])
   const progress = progressInfo(entry)
 
   return (
@@ -30,13 +29,7 @@ export function EntryCard({ entry, onStatusChange, onDelete }: EntryCardProps) {
       <div className="card-body">
         <h3 title={work.title}>{work.title}</h3>
         <p className="meta">
-          <span>{work.year ?? '—'}</span>
-          {country && (
-            <>
-              <span className="sep" />
-              <span>{country}</span>
-            </>
-          )}
+          <span className="meta-year">{work.year ?? '—'}</span>
           <span className="sep" />
           <SourceBadge source={work.source} />
         </p>

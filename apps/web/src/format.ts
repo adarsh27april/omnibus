@@ -77,48 +77,12 @@ export function inView(entry: Entry, view: ShelfView, now = new Date()): boolean
   return days >= 0 && days <= RECENT_DAYS
 }
 
-
-const COUNTRY_LABELS: Record<string, string> = {
-  us: 'US',
-  gb: 'UK',
-  jp: 'Japan',
-  kr: 'Korea',
-  cn: 'China',
-  tw: 'Taiwan',
-  hk: 'Hong Kong',
-  in: 'India',
-  fr: 'France',
-  de: 'Germany',
-  es: 'Spain',
-  it: 'Italy',
-  ca: 'Canada',
-  au: 'Australia',
-  nz: 'New Zealand',
-  br: 'Brazil',
-  mx: 'Mexico',
-  ar: 'Argentina',
-  tr: 'Türkiye',
-  th: 'Thailand',
-  ru: 'Russia',
-  se: 'Sweden',
-  no: 'Norway',
-  dk: 'Denmark',
-  nl: 'Netherlands',
-  ie: 'Ireland',
-  za: 'South Africa',
-}
-
 export function kindLabel(kind: string): string {
   return KIND_LABELS[kind as WorkKind] ?? kind
 }
 
 export function statusLabel(status: EntryStatus): string {
   return STATUS_LABELS[status]
-}
-
-export function countryLabel(code: string | null | undefined): string {
-  if (!code) return ''
-  return COUNTRY_LABELS[code.toLowerCase()] ?? code.toUpperCase()
 }
 
 export function initials(title: string): string {
