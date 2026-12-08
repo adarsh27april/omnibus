@@ -467,8 +467,9 @@ LIMIT $limit + 1 OFFSET …
 
 ### 5.4 Concurrency
 
-Two users searching a brand-new query at once must not both fan out. Guard `live()` with a Redis
-`SET search:lock:{query_key} NX PX 30000`:
+Two users searching a brand-new query at once must not both fan out. Guard `live()` with a
+single-flight key per query (in-process `Map` for one instance, `pg_try_advisory_lock` or Redis
+`SET NX` once there are several — see §5.7):
 
 - Lock acquired → run the fetch, write, release in `finally`.
 - Lock held → wait up to ~1.5 s for the cache/ledger to appear, then return the catalog with
@@ -510,7 +511,8 @@ per-user cost:
    calls are a small fraction of listing calls and can sit behind a queue.
 4. **Async refresh** — stale rows are served immediately (stale-while-revalidate) and a worker
    re-fetches in the background. No request waits on TMDB/AniList/OL.
-5. **Shared token buckets** — one limiter per source across all workers (Redis), not per process.
+5. **Per-source limiters** — one limiter per source; per process now, shared (Redis) once several
+   workers exist.
 6. **Circuit breaker** — on repeated 429/5xx, stop calling that source for a cooldown, serve the
    catalog, and surface `partial: true`.
 7. **Coalesce** — single-flight per query key (§5.4) and dedupe hydration jobs by
@@ -597,6 +599,39 @@ The patterns are consistent across media trackers and catalog apps:
 
 So the recommendation is not "scale now" — it is "persist now, stay DB-first, and keep the
 provider calls behind seams that can move to a queue or a bulk loader later".
+
+### 5.7 Postgres-only: is Redis worth it?
+
+Checked in the code, Redis does exactly two jobs:
+
+| Use | Where | If Redis is absent |
+|---|---|---|
+| Search response cache, 5 min | `CacheService` | Falls back to live calls — already optional |
+| Auth rate limits (sliding window) | `RateLimitService` | Auth writes return 503 (fail closed) |
+
+Sessions, email codes, entries and works are already in Postgres.
+
+**Recommendation for this stage: run Postgres-only.** Redis is an extra service, backup and failure
+mode for two small jobs, and DB-first search makes the response cache largely redundant.
+
+| Redis job | Postgres replacement |
+|---|---|
+| Search response cache | Drop it — the catalog *is* the cache |
+| Rate-limit counter | `rate_limits(key, window_start, count)` with `INSERT … ON CONFLICT DO UPDATE … RETURNING count` |
+| Single-flight lock | In-process `Map<queryKey, Promise>` for one instance; `pg_try_advisory_lock` when you run several |
+| Shared token bucket | Per-process limiter now; move to Redis only when several workers share one quota |
+
+Trade-offs:
+
+- **Pro:** one datastore, one backup, transactional consistency, simpler local dev, and no 503 just
+  because a cache is down.
+- **Con:** rate-limit writes hit the primary (negligible at your volume); a hot counter becomes a
+  bottleneck at high QPS; advisory locks hold a pooled connection, so take them only around the
+  fan-out, never for a whole request.
+
+Keep the `CacheService` / `RateLimitService` interfaces. When a second instance or real auth traffic
+arrives, Redis returns as an implementation swap, not a rewrite. Until then it is infrastructure
+you do not need.
 
 ---
 
