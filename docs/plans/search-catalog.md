@@ -31,7 +31,7 @@ flowchart TD
   L -- "no" --> LIVE["Call TMDB · AniList · Open Library"]
   LIVE --> SAVE["Upsert into works<br/>record the query"]
   SAVE --> R2["Merged results + newCount"]
-  R1 -. "user clicks Fetch live" .-> LIVE
+  R1 -. "GET ?mode=live" .-> LIVE
 ```
 
 Two modes, one response shape: **catalog** (DB only) and **live** (fan-out, save, return).
@@ -156,6 +156,9 @@ auto:
   ledger fresh         -> catalog
   otherwise            -> live()
 
+mode=db    -> catalog only
+mode=live  -> live(), always
+
 live:
   run adapters (existing timeout / partial logic)
   upsert candidates, refresh ledger
@@ -248,11 +251,17 @@ second instance or real auth traffic exists.
 
 | Change | Detail |
 |---|---|
-| `GET /api/search` | same params, plus optional `mode=auto\|db` |
+| `GET /api/search` | same params, plus `mode=auto\|db\|live` (default `auto`) |
+| `mode=live` | forces a fan-out, upserts, returns `newCount`; quota + `429` |
 | New response fields | `mode`, `canFetchLive`, `stale`, `fetchedAt`, `dbCount` |
-| `POST /api/search/live` | same body; always fans out, returns `newCount`; quota + `429` |
 
-`POST` is deliberate: only the button can spend upstream quota; a URL cannot.
+**No second endpoint.** `mode=live` is the button; the web app calls the same URL with one extra
+parameter. `mode=db` exists for tests and debugging.
+
+Trade-off to accept: this is a `GET` that writes (metadata upsert). That is fine here because the
+write is an idempotent refresh, the response is `Cache-Control: no-store`, and the quota (10/hour
+signed-in, 3/hour anonymous) stops crawlers or link prefetchers from spending upstream calls. If
+abuse ever shows up, the quota is the lever — not a second verb.
 
 | UI state | What the user sees |
 |---|---|
@@ -273,7 +282,7 @@ Copy is provisional (`Fetch live` vs `Search live sources`). Mobile: full-width 
 |---|---|
 | DB read fails | fall back to live; `partial: true` |
 | DB write fails | return live results; log `catalog_write_failed` |
-| Redis down | skip cache/lock; still DB-first + live |
+| Lock unavailable | skip single-flight; duplicate fan-out is harmless |
 | One source times out | existing partial behaviour |
 | All sources fail, catalog empty | `503 source_unavailable` |
 | All sources fail, catalog hits | `200` + `partial: true` |
@@ -290,7 +299,7 @@ source per fetch. No query text in analytics.
 |---|---|---|
 | 1 | migration + batch `upsertWorks`, called from the live path | catalog fills, no latency regression |
 | 2 | catalog repository + `auto` + ledger, behind `SEARCH_DB_FIRST` | repeat search makes 0 upstream calls |
-| 3 | `POST /search/live` + quota + single-flight | button works, 429 verified |
+| 3 | `mode=live` + quota + single-flight | button works, 429 verified |
 | 4 | Discover button, append, empty/rate-limit copy, a11y | 390 / 900 / 1440 px |
 | 5 | specs, OpenAPI, codebase map, `pnpm api:postman` | diff is only the new fields |
 | 6 | prune job, coverage dashboard, tune thresholds | one week of metrics |
@@ -311,6 +320,9 @@ Do not start phase 2 until the contract decisions below are settled.
 | Q6 | Button copy | product-voice call before merge |
 | Q7 | Raw upstream JSON | not now; separate table if re-normalisation needs it |
 | Q8 | Cross-source merging | stay deferred (Option C later) |
+
+**Decided:** the live fetch is `GET /api/search?mode=live` on the existing endpoint — no
+`POST /search/live`. One URL, one contract.
 
 Defaults that need no discussion: queries kept 180 days, `pg_trgm` until DB p95 > 100 ms,
 empty-result ledger 60 s, live fetch refreshes stored metadata.
