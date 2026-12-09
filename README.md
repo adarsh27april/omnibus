@@ -80,4 +80,5 @@ Start at `docs/product-plan/00-index.md`, `docs/product-architecture/00-index.md
 
 TMDB (films and series), AniList (anime and manga) and Open Library (books). Each adapter returns the
 same normalised `TitleCandidate`, and failures are reported per source instead of failing the whole
-search.
+search. Live results are written through to the Postgres `titles` catalog (ADR-031); DB-first reads
+are the next phase in `docs/plans/search-catalog.md`.

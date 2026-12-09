@@ -547,6 +547,37 @@ copy). The mismatch made the schema and the product speak different languages.
 
 ---
 
+## ADR-031 · Persist live search results write-through into `titles`
+
+**Status:** accepted · phase 1 of `docs/plans/search-catalog.md`
+
+**Context:** Every search calls TMDB, AniList and Open Library, then throws the normalised results
+away. The same query pays the same upstream cost next time, and the catalog only grows when a user
+adds a title. The plan keeps one `titles` table and makes it durable rather than a cache.
+
+**Decision:**
+
+- The live path **writes through**: `SearchService` dedupes the candidates and calls
+  `TitlesRepository.upsertMany()` in one transaction (title rows + facets + freshness).
+- Persist **before filters**, so a title returned by a source but excluded from this request still
+  enters the catalog.
+- Upserts are idempotent on `(source_id, external_id)`; facets are replaced, not merged; images stay
+  hotlinked.
+- `titles.fetched_at` and `titles.last_seen_at` land now, with a `search_queries` ledger, so phase 2
+  can decide freshness without another migration.
+- A failed write is logged as `catalog_write_failed` and the live results are still returned.
+- There is no age-based deletion. Rows are removed only for upstream removal, merge/moderation.
+
+**Consequences:**
+
+- The catalog grows from real traffic without a worker or seeded dump.
+- Every search now has one extra batch write; acceptable at the current scale, measured before any
+  read path swaps in.
+- Search still always fans out. DB-first reads, `mode`, quota and the ledger writes remain phase 2.
+- `entries.upsertTitle()` stays as the single-candidate path used when adding from search.
+
+---
+
 ## Accepted decisions
 
 | ID | Title | Status | Blocking? |

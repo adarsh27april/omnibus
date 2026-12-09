@@ -26,6 +26,7 @@ async function createApp(options: {
       options.title && options.title.id === titleId ? options.title : null,
     ),
     findStoredIds: vi.fn(async () => new Map<string, string>()),
+    upsertMany: vi.fn(async () => new Map<string, string>()),
   };
 
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })

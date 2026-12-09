@@ -74,6 +74,19 @@ erDiagram
     int total_pages
     numeric rating_external
     jsonb raw
+    timestamptz fetched_at
+    timestamptz last_seen_at
+  }
+
+  SEARCH_QUERIES {
+    bigint id PK
+    text query_key UK
+    text q
+    jsonb filters
+    int result_count
+    jsonb sources
+    timestamptz fetched_at
+    int fetch_count
   }
 
   USER_ENTRIES {
@@ -190,6 +203,8 @@ which kinds each source serves, so the search service can fan out only to releva
 | `rating_external` | numeric(3,1) | Normalised to 0–10 |
 | `popularity` | numeric | Source-specific; used for ranking only |
 | `raw` | jsonb | Original payload for debugging |
+| `fetched_at` | timestamptz | Last write from a source |
+| `last_seen_at` | timestamptz | Last time a search returned it |
 | `created_at`, `updated_at` | timestamptz | App-managed |
 
 `UNIQUE (source_id, external_id)` is the dedupe rule within a source. Cross-source merging is
@@ -205,6 +220,23 @@ Join tables instead of arrays. This is portable to SQLite, indexable, and makes 
 | `title_genres` | `title_id`, `genre` (PK both) | `genre` |
 | `title_countries` | `title_id`, `country` (PK both) | `country` |
 | `title_platforms` | `title_id`, `platform` (PK both) | `platform` |
+
+### `search_queries`
+
+A ledger of what has been asked upstream, separate from the catalog. It answers "did we already
+search this?" and is pruned after 180 days; it is not user-facing and never stores analytics
+identity.
+
+| Column | Type | Rules |
+|---|---|---|
+| `id` | bigint identity | PK |
+| `query_key` | text | Unique; `sha256(normalised q + filters)` |
+| `q` | text | Normalised query text (ops only) |
+| `filters` | jsonb | Normalised kinds/countries/genres/years |
+| `result_count` | integer | Results returned by the last fetch |
+| `sources` | jsonb | Per-source status and counts |
+| `fetched_at` | timestamptz | Last upstream fetch |
+| `fetch_count` | integer | Number of fetches |
 
 ### `user_entries`
 
@@ -242,6 +274,9 @@ rows is acceptable after 90 days.
 | `titles(source_id, external_id)` (unique) | Upsert and import matching |
 | `titles_kind_year_idx` | Browse and filters |
 | `titles_title_trgm_idx` | Fuzzy title search |
+| `titles_last_seen_idx` | Catalog freshness and ordering |
+| `titles_original_title_trgm_idx` | Fuzzy original-title search |
+| `search_queries_fetched_at_idx` | Ledger prune and freshness checks |
 | `title_*_idx` | Genre/country/platform filters |
 | `user_entries(user_id, status)` | My List tabs |
 | `user_entries(user_id, updated_at)` | Recent activity |

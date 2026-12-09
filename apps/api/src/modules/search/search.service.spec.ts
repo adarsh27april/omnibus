@@ -56,6 +56,7 @@ function emptyRepository(): TitlesRepository {
   return {
     findById: vi.fn(async () => null),
     findStoredIds: vi.fn(async () => new Map<string, string>()),
+    upsertMany: vi.fn(async () => new Map<string, string>()),
   } as unknown as TitlesRepository;
 }
 
@@ -174,24 +175,52 @@ describe("SearchService", () => {
     ]);
   });
 
-  it("fills the id of titles that are already stored", async () => {
+  it("persists live candidates and annotates their stored ids", async () => {
     const tmdb = fakeAdapter("tmdb", ["movie"], { candidates: [candidate()] });
     repository = {
       findById: vi.fn(async () => null),
-      findStoredIds: vi.fn(async () => new Map([["tmdb:1", "42"]])),
+      findStoredIds: vi.fn(async () => new Map<string, string>()),
+      upsertMany: vi.fn(async () => new Map([["tmdb:1", "42"]])),
     } as unknown as TitlesRepository;
     const service = new SearchService([tmdb], repository);
 
     const response = await service.search(query);
 
+    expect(repository.upsertMany).toHaveBeenCalledWith([
+      expect.objectContaining({ source: "tmdb", externalId: "1" }),
+    ]);
+    expect(repository.findStoredIds).not.toHaveBeenCalled();
     expect(response.results[0]?.id).toBe("42");
   });
 
-  it("survives a database failure while annotating", async () => {
+  it("persists filtered-out candidates so the catalog keeps growing", async () => {
+    const tmdb = fakeAdapter("tmdb", ["movie"], {
+      candidates: [
+        candidate({ externalId: "1", title: "Dune", countries: ["us"], year: 2021 }),
+        candidate({ externalId: "2", title: "Dune Drifter", countries: ["gb"], year: 2020 }),
+      ],
+    });
+    const service = new SearchService([tmdb], repository);
+
+    const response = await service.search({ ...query, countries: ["US"] });
+
+    expect(response.results.map((result) => result.externalId)).toEqual(["1"]);
+    expect(repository.upsertMany).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({ externalId: "1" }),
+        expect.objectContaining({ externalId: "2" }),
+      ]),
+    );
+  });
+
+  it("survives a database failure while writing and annotating", async () => {
     const tmdb = fakeAdapter("tmdb", ["movie"], { candidates: [candidate()] });
     repository = {
       findById: vi.fn(async () => null),
       findStoredIds: vi.fn(async () => {
+        throw new Error("database down");
+      }),
+      upsertMany: vi.fn(async () => {
         throw new Error("database down");
       }),
     } as unknown as TitlesRepository;

@@ -63,8 +63,8 @@ flowchart TB
 ## 3. Database
 
 Authoritative DDL: `docs/product-specs/db/schema.sql`, applied as
-`apps/api/db/migrations/0001_init.sql` and `0003_rate_limits.sql` (each in a transaction by
-`apps/api/scripts/migrate.ts`; `0002` belongs to the search-catalog plan and is not applied here).
+`apps/api/db/migrations/0001_init.sql`, `0003_rate_limits.sql`, `0004_rename_works_to_titles.sql`
+and `0005_search_catalog.sql` (each in a transaction by `apps/api/scripts/migrate.ts`).
 All
 queries are parameterised (`$1, $2, …`) through `DbService`; repositories own SQL, services never
 do. `updated_at` is app-managed — no triggers (deliberate, for a future SQLite port).
@@ -135,8 +135,20 @@ erDiagram
     numeric rating_external "normalised 0-10"
     numeric popularity
     jsonb raw
+    timestamptz fetched_at "last source write"
+    timestamptz last_seen_at "last search hit"
     timestamptz created_at
     timestamptz updated_at
+  }
+  SEARCH_QUERIES {
+    bigint id PK
+    text query_key UK "sha256(q + filters)"
+    text q "normalised, ops only"
+    jsonb filters
+    integer result_count
+    jsonb sources
+    timestamptz fetched_at
+    integer fetch_count
   }
   TITLE_GENRES {
     bigint title_id PK "also FK → titles"
@@ -212,6 +224,7 @@ Notes on the diagram:
 
 - `EMAIL_CODES` is deliberately **not** related to `users` — a code is keyed by email before an
   account exists. `SCHEMA_MIGRATIONS` is standalone (created by the migration runner).
+  `SEARCH_QUERIES` is a standalone ledger: it records upstream fetches, not user activity.
 - Composite primary keys: `source_kinds(source_id,kind)`, `title_genres(title_id,genre)`,
   `title_countries(title_id,country)`, `title_platforms(title_id,platform)`.
 - `UNIQUE` constraints: `lower(email)`, `sessions.token_hash`, `titles(source_id, external_id)`,
@@ -227,6 +240,7 @@ Notes on the diagram:
 |---|---|---|
 | Auth | `users`, `sessions`, `email_codes`, `rate_limits` | Users, cookie sessions (hashed token), one-time sign-in codes, fixed-window counters |
 | Catalog | `sources`, `source_kinds`, `titles`, `title_genres`, `title_countries`, `title_platforms` | Source registry + normalised titles and facets |
+| Search | `search_queries` | Ledger of upstream fetches; not written yet (phase 2) |
 | Personal | `user_entries` | A user's status/progress/rating per title |
 | Imports | `imports`, `import_rows` | Import jobs + per-row audit/match confidence |
 | Ops | `schema_migrations` | Applied migration names, checksums, timestamps |
@@ -243,7 +257,8 @@ googlebooks→book.
 | `sessions` | `user_id`; `expires_at` |
 | `email_codes` | `lower(email), created_at DESC`; `expires_at` |
 | `rate_limits` | primary key `(key, window_start)`; `window_start` for cleanup |
-| `titles` | `kind, year`; `popularity DESC`; GIN trigram on `title` (`pg_trgm`) |
+| `titles` | `kind, year`; `popularity DESC`; GIN trigram on `title` and `original_title` (`pg_trgm`); `last_seen_at DESC` |
+| `search_queries` | unique `query_key`; `fetched_at` for prune/freshness |
 | `title_genres` / `title_countries` / `title_platforms` | one on the facet column |
 | `user_entries` | `user_id, status`; `title_id`; `user_id, updated_at DESC` |
 | `imports` | `user_id, created_at DESC` |
@@ -254,8 +269,8 @@ googlebooks→book.
 | Module | Tables read / written |
 |---|---|
 | auth | `email_codes`, `users` (upsert on `lower(email)`), `sessions` (30-day sliding expiry), `rate_limits` (fixed-window upsert + opportunistic cleanup) |
-| titles | `titles` + facet subqueries; `findStoredIds` joins `sources` (used by search) |
-| search | **no direct writes**; calls `titles.findStoredIds` to annotate stored IDs; no response cache (ADR-029) |
+| titles | `titles` + facet subqueries; `findStoredIds` joins `sources`; `upsertMany` batch-writes titles and facets |
+| search | writes `titles` + facets through `titles.upsertMany` on every live fetch (errors logged, never fatal); annotates stored IDs from the write result; no response cache (ADR-029) |
 | entries | `user_entries`; reads `titles` + facets; writes `titles`/facets in a transaction (`upsertTitle`) |
 | imports | `imports` only in code (see gaps — `import_rows` is declared but unused) |
 | health | none; `DbService.status()` runs `select 1` |
@@ -346,7 +361,7 @@ sequenceDiagram
   AL-->>AD: AniListPage
   OL-->>AD: OpenLibraryResponse
   AD-->>SVC: AdapterResult[] (candidates/failure/total)
-  Note over SVC: build SourceReport · filters → dedupe → rank → DB id annotation
+  Note over SVC: SourceReport · dedupe → upsertMany (Postgres) → filters → rank → attach ids
   SVC-->>API: SearchResponse
   API-->>FE: 200 application/json
 ```
@@ -392,7 +407,7 @@ reports a number; otherwise `total` is `null`.
 ## 5. Response processing (the search pipeline)
 
 `SearchService.search()` — constants: `SOURCE_TIMEOUT_MS=2000`, `REQUEST_BUDGET_MS=3000`. There is
-no response cache: every call fans out.
+no response cache: every call fans out and writes through to `titles`.
 
 ```mermaid
 flowchart TD
@@ -402,13 +417,20 @@ flowchart TD
   E --> F[Build SourceReport + merged candidates<br/>count failures vs successes]
   F --> G{no successes<br/>but failures exist?}
   G -->|yes| Z3[503 problem+json<br/>source_unavailable]
-  G -->|no| H[applyFilters<br/>countries · genres · year range]
-  H --> I[dedupeCandidates<br/>key source:externalId, keep first]
-  I --> J[rankCandidates]
-  J --> K[annotateStoredIds<br/>DB lookup, errors swallowed]
+  G -->|no| I[dedupeCandidates<br/>key source:externalId, keep first]
+  I --> W["upsertMany<br/>titles + facets, one transaction<br/>fetched_at/last_seen_at = now()"]
+  W -->|write failed| X[log catalog_write_failed<br/>fall back to findStoredIds]
+  W -->|ok| Y[ids from RETURNING]
+  X --> H
+  Y --> H[applyFilters<br/>countries · genres · year range]
+  H --> J[rankCandidates]
+  J --> K[attach stored ids<br/>errors swallowed]
   K --> L[Assemble SearchResponse<br/>total, partial, tookMs]
   L --> Z4[200 SearchResponse]
 ```
+
+The write happens **before** filters, so candidates this query filters out still enter the catalog.
+Rows are durable: nothing deletes them by age, and images stay hotlinked.
 
 ### 5.1 Ranking — deterministic comparator chain
 
@@ -691,7 +713,7 @@ This section is part of the "mirror the code" promise: it records where the impl
 
 | # | Gap | Reality in code |
 |---|---|---|
-| 1 | Search caching | **No** response cache at all (Redis removed, ADR-029). a response cache and filter cache remain spec-only ideas; DB-first search is the planned replacement |
+| 1 | Search catalog read path | Live fetches **do** write through to `titles` (ADR-031), but search still always fans out. The DB-first query, `mode=auto\|db\|live`, freshness gate and `search_queries` writes are phase 2 of `docs/plans/search-catalog.md`; no response cache (ADR-029) |
 | 2 | `GET /titles/{id}` | DB-only; no response cache and no adapter `get()` enrichment as the spec describes |
 | 3 | Upstream 429 | Surfaced as `source.status="rate_limited"` but not retried; no HTTP `Retry-After` propagated |
 | 4 | AniList GraphQL errors | `AniListPage.errors` is declared but ignored → a 200-with-errors looks like `ok` with zero candidates |

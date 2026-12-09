@@ -54,7 +54,7 @@ export interface SearchInput {
 Rules:
 
 - Adapters return **normalised** candidates, never raw upstream payloads.
-- Adapters never write to the database.
+- Adapters never write to the database. The search service owns the write-through upsert.
 - Adapters never throw for expected upstream failures; return a typed failure the service can
   report.
 - Every adapter receives an `AbortSignal` and must respect it.
@@ -106,7 +106,9 @@ sequenceDiagram
   and
     S->>O: search
   end
-  S->>S: normalise + merge + filter + rank
+  S->>S: normalise + dedupe
+  S->>PG: upsert every candidate (one batch) + facets
+  S->>S: filter + rank + attach stored ids
   S-->>S: results + source status
 ```
 
@@ -114,16 +116,25 @@ sequenceDiagram
 - Each source gets a 2-second timeout; the overall request budget is 3 seconds.
 - Partial results are returned with `partial: true`.
 - If **all** sources fail, return `503 source_unavailable`.
+- Candidates are persisted **before filters**; a title that does not match this request is still
+  useful catalog data for a later one.
 - One retry only for idempotent GETs on network errors, with jitter. Never retry a 4xx.
 
-## Response cache
+## Response cache and catalog
 
-There is **no response cache** in v1. The Redis cache was removed with ADR-029, so every search
-calls the adapters directly. The DB-first catalog (`docs/plans/search-catalog.md`) is the planned
-replacement: it answers from Postgres and only fans out when it must.
+There is **no response cache**. The Redis cache was removed with ADR-029.
 
-If a cache returns, it must stay a cache: never a source of truth, failures degrade to live calls,
-empty results are short-lived, and the key carries a schema version.
+Search does **write through** to the `titles` catalog: every live fetch upserts its candidates in
+one batch (`upsertMany`) and refreshes `fetched_at` / `last_seen_at`. This is storage, not caching:
+rows are durable and survive the response. A failed write is logged as `catalog_write_failed` and
+the live results are still returned.
+
+The **read** path is still live fan-out in phase 1. Phase 2 of `docs/plans/search-catalog.md` adds
+the catalog query and answers from Postgres first, behind `SEARCH_DB_FIRST`, so repeat searches stop
+calling upstream. `search_queries` will then record what was already fetched.
+
+If a response cache returns later, it must stay a cache: never a source of truth, failures degrade
+to live calls, empty results are short-lived, and the key carries a schema version.
 
 ## Ranking
 
@@ -153,7 +164,7 @@ The UI must not depend on cross-source score comparability. Show source badges.
 | One source 5xx | Return others, status `error` |
 | One source not configured | Report status `disabled`; not a partial result |
 | All sources fail | `503 source_unavailable` (a disabled-only request returns an empty 200) |
-| Database down | Search still answers from live adapters; stored-ID annotation and entry writes fail |
+| Database down | Search still answers from live adapters; catalog write and stored-ID annotation fail, ids are omitted |
 | Invalid upstream payload | Drop that item, log a warning, never 500 |
 | Query too short | `400 validation_failed` (min 1 non-space char) |
 
@@ -182,7 +193,7 @@ The UI must not depend on cross-source score comparability. Show source badges.
 2. `kinds=anime` only calls AniList.
 3. A source timeout yields partial results, not an error.
 4. All sources failing yields 503.
-5. The same query twice hits the cache the second time.
+5. The same query twice persists one row per `(source, externalId)`; the upsert is idempotent.
 6. Duplicate `(source, externalId)` results are collapsed.
 7. AniList scores are normalised to 0–10.
 8. Empty/whitespace query is rejected.
@@ -191,8 +202,8 @@ The UI must not depend on cross-source score comparability. Show source badges.
 
 ## Open questions
 
-- Exact cache TTL (5 minutes proposed) versus freshness expectations.
+- Freshness window per source once the catalog read path lands (TMDB/AniList 24 h, Open Library 7 d
+  proposed).
 - Whether to merge cross-source duplicates earlier than planned.
 - Whether to expose `total` when sources disagree.
-- Whether search should include a local database lookup before external fan-out (proposed: yes,
-  after v1, to surface already-stored titles instantly).
+- When `search_queries` is pruned (180 days proposed) and whether empty results get a shorter TTL.

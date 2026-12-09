@@ -26,7 +26,8 @@ The rewrite replaces the application, so the old app is not maintained or run fr
 - ✅ Done (M1): pnpm monorepo, shared Zod schemas, NestJS-on-Fastify API, `GET /api/health`,
   Postgres migration + seed, CI workflow.
 - ✅ Done (M2): `apps/api/src/adapters` (TMDB, AniList, Open Library), `GET /api/search` with
-  fan-out, dedupe, filters, ranking and partial results (no response cache), `GET /api/titles/{id}`.
+  fan-out, dedupe, filters, ranking, partial results and write-through persistence into `titles`
+  (ADR-031), `GET /api/titles/{id}`. DB-first reads are phase 2 of `docs/plans/search-catalog.md`.
 - ✅ Done (M3): passwordless email auth — request/verify/logout/me, HMAC-hashed codes, cookie
   sessions, Postgres fixed-window rate limits (fail closed), Origin checks, console email transport.
 - ✅ Done (M4): entries CRUD — list/create/get/update/delete, cursor pagination, candidate upsert.

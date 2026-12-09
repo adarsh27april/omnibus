@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import type { Title, TitleKind } from "../../shared";
+import type { Title, TitleCandidate, TitleKind } from "../../shared";
 import { DbService } from "../db/db.service";
 
 export interface TitleRow {
@@ -95,6 +95,121 @@ export class TitlesRepository {
     );
     const row = rows[0];
     return row ? toTitle(row) : null;
+  }
+
+  /**
+   * Persists every candidate a live fetch returned in one batch: title rows, facets and
+   * freshness in one transaction. Returns the stored ids keyed by `source:externalId`.
+   *
+   * This is write-through, not caching: a row stays after the search response is gone.
+   */
+  async upsertMany(candidates: readonly TitleCandidate[]): Promise<Map<string, string>> {
+    const stored = new Map<string, string>();
+    if (!this.db.configured || candidates.length === 0) return stored;
+
+    // A batch insert cannot touch the same row twice, so keep the last candidate per key.
+    const unique = new Map<string, TitleCandidate>();
+    for (const candidate of candidates) {
+      unique.set(`${candidate.source}:${candidate.externalId}`, candidate);
+    }
+    const rowsToWrite = [...unique.values()];
+
+    await this.db.transaction(async (query) => {
+      const rows = await query<{ id: string; source_id: string; external_id: string }>(
+        `INSERT INTO titles
+           (source_id, external_id, kind, title, original_title, year, poster_url,
+            overview, original_language, runtime_min, episodes, total_pages,
+            rating_external, popularity)
+         SELECT source_id, external_id, kind, title, original_title, year, poster_url,
+                overview, original_language, runtime_min, episodes, total_pages,
+                rating_external, popularity
+           FROM unnest(
+             $1::text[], $2::text[], $3::text[], $4::text[], $5::text[], $6::int[],
+             $7::text[], $8::text[], $9::text[], $10::int[], $11::int[], $12::int[],
+             $13::numeric[], $14::numeric[]
+           ) AS t(source_id, external_id, kind, title, original_title, year, poster_url,
+                  overview, original_language, runtime_min, episodes, total_pages,
+                  rating_external, popularity)
+         ON CONFLICT (source_id, external_id) DO UPDATE SET
+           kind = excluded.kind,
+           title = excluded.title,
+           original_title = excluded.original_title,
+           year = excluded.year,
+           poster_url = excluded.poster_url,
+           overview = excluded.overview,
+           original_language = excluded.original_language,
+           runtime_min = excluded.runtime_min,
+           episodes = excluded.episodes,
+           total_pages = excluded.total_pages,
+           rating_external = excluded.rating_external,
+           popularity = excluded.popularity,
+           fetched_at = now(),
+           last_seen_at = now(),
+           updated_at = now()
+         RETURNING id, source_id, external_id`,
+        [
+          rowsToWrite.map((candidate) => candidate.source),
+          rowsToWrite.map((candidate) => candidate.externalId),
+          rowsToWrite.map((candidate) => candidate.kind),
+          rowsToWrite.map((candidate) => candidate.title),
+          rowsToWrite.map((candidate) => candidate.originalTitle ?? null),
+          rowsToWrite.map((candidate) => candidate.year ?? null),
+          rowsToWrite.map((candidate) => candidate.posterUrl ?? null),
+          rowsToWrite.map((candidate) => candidate.overview ?? null),
+          rowsToWrite.map((candidate) => candidate.originalLanguage ?? null),
+          rowsToWrite.map((candidate) => candidate.runtimeMinutes ?? null),
+          rowsToWrite.map((candidate) => candidate.episodes ?? null),
+          rowsToWrite.map((candidate) => candidate.totalPages ?? null),
+          rowsToWrite.map((candidate) => candidate.externalRating ?? null),
+          rowsToWrite.map((candidate) => candidate.popularity ?? null),
+        ],
+      );
+
+      for (const row of rows) {
+        stored.set(`${row.source_id}:${row.external_id}`, String(row.id));
+      }
+
+      const ids = rows.map((row) => String(row.id));
+      if (ids.length === 0) return;
+
+      // Upstream is the source of truth for facets, so replace rather than merge.
+      await query(`DELETE FROM title_genres WHERE title_id = ANY($1::bigint[])`, [ids]);
+      await query(`DELETE FROM title_countries WHERE title_id = ANY($1::bigint[])`, [ids]);
+      await query(`DELETE FROM title_platforms WHERE title_id = ANY($1::bigint[])`, [ids]);
+
+      const facetValues = (
+        field: "genres" | "countries" | "platforms",
+      ): { ids: string[]; values: string[] } => {
+        const facetIds: string[] = [];
+        const values: string[] = [];
+        for (const candidate of rowsToWrite) {
+          const id = stored.get(`${candidate.source}:${candidate.externalId}`);
+          if (!id) continue;
+          for (const value of candidate[field]) {
+            facetIds.push(id);
+            values.push(value);
+          }
+        }
+        return { ids: facetIds, values };
+      };
+
+      for (const [table, column, field] of [
+        ["title_genres", "genre", "genres"],
+        ["title_countries", "country", "countries"],
+        ["title_platforms", "platform", "platforms"],
+      ] as const) {
+        const facets = facetValues(field);
+        if (facets.ids.length === 0) continue;
+        await query(
+          `INSERT INTO ${table} (title_id, ${column})
+           SELECT * FROM unnest($1::bigint[], $2::text[])
+           ON CONFLICT DO NOTHING`,
+          [facets.ids, facets.values],
+        );
+      }
+    });
+
+    return stored;
   }
 
   /**

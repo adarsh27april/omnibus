@@ -1,7 +1,7 @@
 # Search catalog — persist once, search Postgres first
 
-**Status:** draft for review · **Scope:** search only (M2) · **Date:** 2026-12-07
-**Related:** `05-search-and-sources.md`, `db/schema.sql`, `openapi.yaml`, ADR-005 (ranking), ADR-010 (cache).
+**Status:** phase 1 shipped (ADR-031); phases 2–6 draft · **Scope:** search only (M2) · **Updated:** 2026-12-09
+**Related:** `05-search-and-sources.md`, `db/schema.sql`, `openapi.yaml`, ADR-005 (ranking), ADR-010 (cache), ADR-031 (write-through).
 
 > **In one line:** every title a search returns is saved to Postgres, so the next search answers
 > from our own database and only calls TMDB / AniList / Open Library when it has to.
@@ -297,7 +297,7 @@ source per fetch. No query text in analytics.
 
 | Phase | Change | Gate |
 |---|---|---|
-| 1 | migration + batch `upsertTitles`, called from the live path | catalog fills, no latency regression |
+| 1 ✅ | migration + batch `upsertMany`, called from the live path (ADR-031) | catalog fills, no latency regression |
 | 2 | catalog repository + `auto` + ledger, behind `SEARCH_DB_FIRST` | repeat search makes 0 upstream calls |
 | 3 | `mode=live` + quota + single-flight | button works, 429 verified |
 | 4 | Discover button, append, empty/rate-limit copy, a11y | 390 / 900 / 1440 px |

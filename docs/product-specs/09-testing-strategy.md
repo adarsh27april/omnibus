@@ -39,6 +39,8 @@ flowchart TB
 - `POST /auth/email/request` → row created, email sender called (fake), generic 202.
 - `POST /auth/email/verify` → happy path, wrong code, expired, consumed, attempts exhausted.
 - Session cookie set/cleared; protected route rejects missing/expired sessions.
+- `GET /search` persists candidates: repeated queries leave one row per `(source, externalId)`,
+  facets are replaced, and a database write failure still returns live results.
 - `POST /entries` with `titleId` and with inline `title`; idempotent retry.
 - `PATCH /entries/{id}` partial updates; validation failures.
 - `DELETE /entries/{id}` idempotent.

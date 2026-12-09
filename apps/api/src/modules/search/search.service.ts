@@ -1,4 +1,4 @@
-import { Inject, Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { Inject, Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { intersectKinds, type SourceAdapter } from "../../adapters";
 import type {
   SearchQuery,
@@ -15,6 +15,8 @@ const REQUEST_BUDGET_MS = 3_000;
 
 @Injectable()
 export class SearchService {
+  private readonly logger = new Logger(SearchService.name);
+
   constructor(
     @Inject(ADAPTERS) private readonly adapters: SourceAdapter[],
     private readonly titles: TitlesRepository,
@@ -92,8 +94,13 @@ export class SearchService {
       });
     }
 
-    const ranked = rankCandidates(dedupeCandidates(applyFilters(merged, input)), input.q);
-    const results = await this.annotateStoredIds(ranked);
+    // Persist everything the sources returned, before filters, so the catalog keeps growing.
+    const candidates = dedupeCandidates(merged);
+    const storedIds = await this.persist(candidates);
+    const ranked = rankCandidates(applyFilters(candidates, input), input.q);
+    const results = storedIds
+      ? this.applyStoredIds(ranked, storedIds)
+      : await this.annotateStoredIds(ranked);
 
     const response: SearchResponse = {
       query: input.q,
@@ -112,6 +119,37 @@ export class SearchService {
     return response;
   }
 
+  /**
+   * Writes the live candidates to the catalog (phase 1 of docs/plans/search-catalog.md).
+   * A failed write is logged and never fails the search; `null` means the caller should
+   * fall back to reading existing ids.
+   */
+  private async persist(candidates: TitleCandidate[]): Promise<Map<string, string> | null> {
+    if (candidates.length === 0) return new Map();
+
+    try {
+      return await this.titles.upsertMany(candidates);
+    } catch (error) {
+      this.logger.warn(
+        `catalog_write_failed: ${error instanceof Error ? error.message : "unknown"} ` +
+          `(${candidates.length} candidates)`,
+      );
+      return null;
+    }
+  }
+
+  private applyStoredIds(
+    candidates: TitleCandidate[],
+    stored: Map<string, string>,
+  ): TitleCandidate[] {
+    if (stored.size === 0) return candidates;
+
+    return candidates.map((candidate) => {
+      const id = stored.get(`${candidate.source}:${candidate.externalId}`);
+      return id ? { ...candidate, id } : candidate;
+    });
+  }
+
   /** Fills `id` for titles that are already stored. A database hiccup must not fail a search. */
   private async annotateStoredIds(candidates: TitleCandidate[]): Promise<TitleCandidate[]> {
     if (candidates.length === 0) return candidates;
@@ -120,12 +158,7 @@ export class SearchService {
       const stored = await this.titles.findStoredIds(
         candidates.map(({ source, externalId }) => ({ source, externalId })),
       );
-      if (stored.size === 0) return candidates;
-
-      return candidates.map((candidate) => {
-        const id = stored.get(`${candidate.source}:${candidate.externalId}`);
-        return id ? { ...candidate, id } : candidate;
-      });
+      return this.applyStoredIds(candidates, stored);
     } catch {
       return candidates;
     }
