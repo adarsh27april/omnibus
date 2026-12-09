@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SourceAdapter } from "../../adapters";
-import type { SearchQuery, WorkCandidate } from "../../shared";
-import type { WorksRepository } from "../works/works.repository";
+import type { SearchQuery, TitleCandidate } from "../../shared";
+import type { TitlesRepository } from "../titles/titles.repository";
 import { SearchService } from "./search.service";
 
 const query: SearchQuery = {
@@ -13,7 +13,7 @@ const query: SearchQuery = {
   limit: 20,
 };
 
-function candidate(overrides: Partial<WorkCandidate> = {}): WorkCandidate {
+function candidate(overrides: Partial<TitleCandidate> = {}): TitleCandidate {
   return {
     source: "tmdb",
     externalId: "1",
@@ -52,15 +52,15 @@ function fakeAdapter(
   return adapter;
 }
 
-function emptyRepository(): WorksRepository {
+function emptyRepository(): TitlesRepository {
   return {
     findById: vi.fn(async () => null),
     findStoredIds: vi.fn(async () => new Map<string, string>()),
-  } as unknown as WorksRepository;
+  } as unknown as TitlesRepository;
 }
 
 describe("SearchService", () => {
-  let repository: WorksRepository;
+  let repository: TitlesRepository;
 
   beforeEach(() => {
     repository = emptyRepository();
@@ -174,12 +174,12 @@ describe("SearchService", () => {
     ]);
   });
 
-  it("fills the id of works that are already stored", async () => {
+  it("fills the id of titles that are already stored", async () => {
     const tmdb = fakeAdapter("tmdb", ["movie"], { candidates: [candidate()] });
     repository = {
       findById: vi.fn(async () => null),
       findStoredIds: vi.fn(async () => new Map([["tmdb:1", "42"]])),
-    } as unknown as WorksRepository;
+    } as unknown as TitlesRepository;
     const service = new SearchService([tmdb], repository);
 
     const response = await service.search(query);
@@ -194,7 +194,7 @@ describe("SearchService", () => {
       findStoredIds: vi.fn(async () => {
         throw new Error("database down");
       }),
-    } as unknown as WorksRepository;
+    } as unknown as TitlesRepository;
     const service = new SearchService([tmdb], repository);
 
     const response = await service.search(query);

@@ -1,4 +1,4 @@
-/** Where a work's metadata came from, as returned by the search API. */
+/** Where a title's metadata came from, as returned by the search API. */
 const SOURCE_LABELS: Record<string, string> = {
   tmdb: 'TMDB',
   anilist: 'AniList',

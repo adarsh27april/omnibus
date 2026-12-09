@@ -15,7 +15,7 @@ conventions the schema cannot express well.
 ## Authentication
 
 - A single `sid` cookie, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, 30-day sliding expiry.
-- Public endpoints: `/auth/email/request`, `/auth/email/verify`, `/search`, `/works/{id}`,
+- Public endpoints: `/auth/email/request`, `/auth/email/verify`, `/search`, `/titles/{id}`,
   `/filters`, `/health`.
 - Everything else requires a valid session.
 - The server never trusts a user id from the client. Identity is resolved from the session on every
@@ -40,7 +40,7 @@ conventions the schema cannot express well.
 | 400 | `invalid_request`, `validation_failed` | Malformed body or query |
 | 401 | `unauthorized`, `code_invalid`, `code_expired`, `session_expired` | Not authenticated or code rejected |
 | 403 | `forbidden` | Authenticated but not allowed |
-| 404 | `not_found` | Missing work, entry or import |
+| 404 | `not_found` | Missing title, entry or import |
 | 409 | `conflict`, `already_exists` | Duplicate or incompatible state |
 | 422 | `validation_failed` | Semantic validation failure |
 | 429 | `rate_limited` | Too many requests; see `Retry-After` |
@@ -68,8 +68,8 @@ must not be constructed by clients.
 
 ## Idempotency
 
-- `POST /entries` is safe to retry. The server upserts the work by `(source, externalId)` and the
-  entry by `(userId, workId)`.
+- `POST /entries` is safe to retry. The server upserts the title by `(source, externalId)` and the
+  entry by `(userId, titleId)`.
 - `POST /auth/email/request` is safe to retry but rate limited; a new request invalidates the old
   code.
 - `POST /imports` creates a job from a JSON body (`{ source, username? }`); repeating creates a new
@@ -112,7 +112,7 @@ All input is validated with Zod schemas in `apps/api/src/shared`. Rules that mat
 | POST | `/auth/logout` | session | Destroy session |
 | GET | `/auth/me` | session | Current user |
 | GET | `/search` | public | Fan-out search |
-| GET | `/works/{id}` | public | Work detail |
+| GET | `/titles/{id}` | public | Title detail |
 | GET | `/entries` | session | List entries |
 | POST | `/entries` | session | Add entry |
 | GET | `/entries/{id}` | session | Entry detail |
@@ -169,7 +169,7 @@ Content-Type: application/json
 Cookie: sid=...
 
 {
-  "work": {
+  "title": {
     "source": "tmdb",
     "externalId": "1396",
     "kind": "series",

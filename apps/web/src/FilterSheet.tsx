@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { ENTRY_STATUSES, type EntryStatus, type WorkKind } from './contract'
+import { ENTRY_STATUSES, type EntryStatus, type TitleKind } from './contract'
 import {
   KIND_LABELS,
   KIND_OPTIONS,
@@ -21,12 +21,12 @@ type FilterSheetProps = {
   status: EntryStatus | ''
   view: ShelfView | ''
   viewCounts: ShelfViewCounts
-  kind: WorkKind | ''
+  kind: TitleKind | ''
   sort: EntrySort
   visibleCount: number
   onStatus: (status: EntryStatus | '') => void
   onView: (view: ShelfView) => void
-  onKind: (kind: WorkKind | '') => void
+  onKind: (kind: TitleKind | '') => void
   onSort: (sort: EntrySort) => void
   onReset: () => void
 }
@@ -128,7 +128,7 @@ export function FilterSheet({
         <div className="sheet-row">
           <label className="select-wrap">
             <span className="sr-only">Medium</span>
-            <select value={kind} onChange={(event) => onKind(event.target.value as WorkKind | '')}>
+            <select value={kind} onChange={(event) => onKind(event.target.value as TitleKind | '')}>
               <option value="">All kinds</option>
               {KIND_OPTIONS.map((value) => (
                 <option key={value} value={value}>

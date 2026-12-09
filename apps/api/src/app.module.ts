@@ -6,7 +6,7 @@ import { ConfigModule } from "./config/config.module";
 import { DbModule } from "./modules/db/db.module";
 import { HealthModule } from "./modules/health/health.module";
 import { SearchModule } from "./modules/search/search.module";
-import { WorksModule } from "./modules/works/works.module";
+import { TitlesModule } from "./modules/titles/titles.module";
 import { EntriesModule } from "./modules/entries/entries.module";
 import { ImportsModule } from "./modules/imports/imports.module";
 
@@ -17,7 +17,7 @@ import { ImportsModule } from "./modules/imports/imports.module";
     AuthModule,
     HealthModule,
     SearchModule,
-    WorksModule,
+    TitlesModule,
     EntriesModule,
     ImportsModule,
   ],

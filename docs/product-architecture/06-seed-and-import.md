@@ -9,7 +9,7 @@ the database, then expose an idempotent import for new users.
 flowchart LR
   EXP[MyAnimeList export] --> PY[Node.js parser<br/>ported scripts]
   PY --> SEED[Seed script]
-  SEED --> PG[(Postgres<br/>works + entries)]
+  SEED --> PG[(Postgres<br/>titles + entries)]
   USER[New user] --> IMP[Import endpoint]
   IMP --> MATCH[Matcher]
   MATCH --> ADP[Source adapters]
@@ -33,16 +33,16 @@ sequenceDiagram
   I->>P: parse rows
   P-->>I: raw entries
   loop each row
-    I->>M: match to a work
+    I->>M: match to a title
     M->>D: lookup source + external_id
     alt found
-      D-->>M: work
+      D-->>M: title
     else not found
       M->>A: search by title + year
       A-->>M: candidate
-      M->>D: insert work
+      M->>D: insert title
     end
-    I->>D: upsert entry (user_id, work_id)
+    I->>D: upsert entry (user_id, title_id)
   end
   I-->>W: import summary
 ```
@@ -64,7 +64,7 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-  IN[Row] --> UP[Upsert works<br/>unique source+external_id]
-  UP --> UE[Upsert entries<br/>unique user+work]
+  IN[Row] --> UP[Upsert titles<br/>unique source+external_id]
+  UP --> UE[Upsert entries<br/>unique user+title]
   UE --> OK[No duplicates on re-run]
 ```

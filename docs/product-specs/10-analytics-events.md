@@ -29,13 +29,13 @@ session. Events are first-party, server-authoritative where possible, and contai
 | `search_submitted` | Query sent | `query_length`, `kinds`, `has_filters` |
 | `search_completed` | Response rendered | `result_count`, `partial`, `took_ms`, `source_statuses` |
 | `search_failed` | All sources failed | `reason` |
-| `work_viewed` | Detail page | `work_id`, `source`, `kind` |
-| `add_clicked` | Add button | `work_id`, `kind`, `signed_in` |
-| `signin_gate_shown` | Guest hits Add | `work_id` |
+| `title_viewed` | Detail page | `title_id`, `source`, `kind` |
+| `add_clicked` | Add button | `title_id`, `kind`, `signed_in` |
+| `signin_gate_shown` | Guest hits Add | `title_id` |
 | `signin_code_requested` | Request accepted | `is_new_email_guess` (never the email) |
 | `signin_completed` | Verify success | `is_new_user` |
 | `signin_failed` | Verify failure | `reason` (`invalid`, `expired`, `rate_limited`) |
-| `entry_created` | Entry written | `work_id`, `kind`, `status`, `from_search` |
+| `entry_created` | Entry written | `title_id`, `kind`, `status`, `from_search` |
 | `entry_updated` | Patch applied | `entry_id`, `changed_fields` |
 | `entry_deleted` | Delete | `entry_id` |
 | `list_viewed` | My list render | `status_filter`, `count` |
@@ -55,7 +55,7 @@ session. Events are first-party, server-authoritative where possible, and contai
 ```mermaid
 flowchart LR
   A[page_viewed /] --> B[search_submitted]
-  B --> C[work_viewed]
+  B --> C[title_viewed]
   C --> D[add_clicked guest]
   D --> E[signin_completed]
   E --> F[entry_created]
@@ -103,7 +103,7 @@ flowchart LR
 
 - [ ] No email, notes, review text, or raw query over 100 chars.
 - [ ] No IP, user agent, or device fingerprint.
-- [ ] `work_id`/`entry_id` are internal ids, not personal data.
+- [ ] `title_id`/`entry_id` are internal ids, not personal data.
 - [ ] Guest events carry no persistent identifier.
 
 ## Open questions

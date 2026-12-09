@@ -1,12 +1,12 @@
 import { Injectable } from "@nestjs/common";
-import type { Work, WorkKind } from "../../shared";
+import type { Title, TitleKind } from "../../shared";
 import { DbService } from "../db/db.service";
 
-export interface WorkRow {
+export interface TitleRow {
   id: string;
   source_id: string;
   external_id: string;
-  kind: WorkKind;
+  kind: TitleKind;
   title: string;
   original_title: string | null;
   year: number | null;
@@ -25,7 +25,7 @@ export interface WorkRow {
   platforms: string[] | null;
 }
 
-export const WORK_COLUMNS = `
+export const TITLE_COLUMNS = `
   w.id,
   w.source_id,
   w.external_id,
@@ -44,11 +44,11 @@ export const WORK_COLUMNS = `
   w.popularity,
   w.updated_at,
   (SELECT coalesce(json_agg(g.genre ORDER BY g.genre), '[]'::json)
-     FROM work_genres g WHERE g.work_id = w.id) AS genres,
+     FROM title_genres g WHERE g.title_id = w.id) AS genres,
   (SELECT coalesce(json_agg(c.country ORDER BY c.country), '[]'::json)
-     FROM work_countries c WHERE c.work_id = w.id) AS countries,
+     FROM title_countries c WHERE c.title_id = w.id) AS countries,
   (SELECT coalesce(json_agg(p.platform ORDER BY p.platform), '[]'::json)
-     FROM work_platforms p WHERE p.work_id = w.id) AS platforms
+     FROM title_platforms p WHERE p.title_id = w.id) AS platforms
 `;
 
 function numeric(value: string | null): number | null {
@@ -57,7 +57,7 @@ function numeric(value: string | null): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-export function toWork(row: WorkRow): Work {
+export function toTitle(row: TitleRow): Title {
   return {
     id: String(row.id),
     source: row.source_id,
@@ -83,22 +83,22 @@ export function toWork(row: WorkRow): Work {
 }
 
 @Injectable()
-export class WorksRepository {
+export class TitlesRepository {
   constructor(private readonly db: DbService) {}
 
-  async findById(workId: string): Promise<Work | null> {
+  async findById(titleId: string): Promise<Title | null> {
     if (!this.db.configured) return null;
 
-    const rows = await this.db.query<WorkRow>(
-      `SELECT ${WORK_COLUMNS} FROM works w WHERE w.id = $1`,
-      [workId],
+    const rows = await this.db.query<TitleRow>(
+      `SELECT ${TITLE_COLUMNS} FROM titles w WHERE w.id = $1`,
+      [titleId],
     );
     const row = rows[0];
-    return row ? toWork(row) : null;
+    return row ? toTitle(row) : null;
   }
 
   /**
-   * Search results are upstream candidates; `id` is filled only for works that are
+   * Search results are upstream candidates; `id` is filled only for titles that are
    * already stored, keyed by `source:externalId`.
    */
   async findStoredIds(
@@ -112,7 +112,7 @@ export class WorksRepository {
 
     const rows = await this.db.query<{ source: string; external_id: string; id: string }>(
       `SELECT s.id AS source, w.external_id, w.id
-         FROM works w
+         FROM titles w
          JOIN sources s ON s.id = w.source_id
         WHERE (s.id, w.external_id) IN (SELECT * FROM unnest($1::text[], $2::text[]))`,
       [sources, externalIds],

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from './auth'
 import { useAppearance } from './AppearanceProvider'
 import { AppearanceDialog } from './AppearanceProvider'
-import { type Entry, type EntryStatus, type WorkKind } from './contract'
+import { type Entry, type EntryStatus, type TitleKind } from './contract'
 import { FilterSheet } from './FilterSheet'
 import { ListPage } from './ListPage'
 import { Search } from './Search'
@@ -92,7 +92,7 @@ export function App() {
   const [error, setError] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState<EntryStatus | ''>('')
   const [viewFilter, setViewFilter] = useState<ShelfView | ''>('')
-  const [kindFilter, setKindFilter] = useState<WorkKind | ''>('')
+  const [kindFilter, setKindFilter] = useState<TitleKind | ''>('')
   const [sort, setSort] = useState<EntrySort>('updated_desc')
   const [query, setQuery] = useState('')
   const [route, setRoute] = useState(() => window.location.hash || LIST_ROUTE)
@@ -201,7 +201,7 @@ export function App() {
       }
       if (entry.status === 'watching' || entry.status === 'reading') inProgress += 1
       if (entry.rating !== null) rated += 1
-      if (entry.work.kind === 'book') pagesRead += entry.progress
+      if (entry.title.kind === 'book') pagesRead += entry.progress
     }
     return { finished, total: entries.length, inProgress, rated, pagesRead }
   }, [entries])
@@ -212,14 +212,14 @@ export function App() {
     const filtered = entries.filter((entry) => {
       if (statusFilter && entry.status !== statusFilter) return false
       if (viewFilter && !inView(entry, viewFilter, now)) return false
-      if (kindFilter && entry.work.kind !== kindFilter) return false
-      if (needle && !entry.work.title.toLowerCase().includes(needle)) return false
+      if (kindFilter && entry.title.kind !== kindFilter) return false
+      if (needle && !entry.title.title.toLowerCase().includes(needle)) return false
       return true
     })
     return filtered.sort((a, b) => {
-      if (sort === 'title_asc') return a.work.title.localeCompare(b.work.title)
+      if (sort === 'title_asc') return a.title.title.localeCompare(b.title.title)
       if (sort === 'rating_desc') {
-        return (b.rating ?? 0) - (a.rating ?? 0) || a.work.title.localeCompare(b.work.title)
+        return (b.rating ?? 0) - (a.rating ?? 0) || a.title.title.localeCompare(b.title.title)
       }
       return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
     })

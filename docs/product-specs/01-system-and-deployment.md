@@ -93,7 +93,7 @@ Feature modules under `apps/api/src/modules/`:
 |---|---|
 | `auth` | code request/verify, sessions, logout, me |
 | `users` | profile, export, delete |
-| `works` | work detail, upsert |
+| `titles` | title detail, upsert |
 | `search` | fan-out, ranking, partial results |
 | `entries` | CRUD over user entries |
 | `imports` | job intake and status |
@@ -213,7 +213,7 @@ Redis is not part of the stack (ADR-029), so there is no cache tier to back up o
 | Dimension | Assumption |
 |---|---|
 | Monthly active users | 1,000 |
-| Stored works | 100,000 |
+| Stored titles | 100,000 |
 | Stored entries | 500,000 |
 | Peak API requests | 50 req/s |
 | Postgres size | < 5 GB |

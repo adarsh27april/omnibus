@@ -1,4 +1,4 @@
-import { ENTRY_STATUSES, type Entry, type EntryStatus, type WorkKind } from './contract'
+import { ENTRY_STATUSES, type Entry, type EntryStatus, type TitleKind } from './contract'
 import type { View } from './appearance'
 import { EntryCard } from './EntryCard'
 import { Cover } from './Cover'
@@ -24,12 +24,12 @@ type ListPageProps = {
   error: string | null
   statusFilter: EntryStatus | ''
   viewFilter: ShelfView | ''
-  kindFilter: WorkKind | ''
+  kindFilter: TitleKind | ''
   sort: EntrySort
   view: View
   onStatusFilter: (status: EntryStatus | '') => void
   onClearView: () => void
-  onKindFilter: (kind: WorkKind | '') => void
+  onKindFilter: (kind: TitleKind | '') => void
   onSort: (sort: EntrySort) => void
   onView: (view: View) => void
   onStatusChange: (id: string, status: EntryStatus) => void
@@ -50,9 +50,9 @@ function ContinueCard({ entry, onFocus }: { entry: Entry; onFocus: (id: string) 
   const progress = progressInfo(entry)
   return (
     <button type="button" className="continue-card" onClick={() => onFocus(entry.id)}>
-      <Cover work={entry.work} size="mini" />
+      <Cover title={entry.title} size="mini" />
       <span className="cont">
-        <span className="cont-title">{entry.work.title}</span>
+        <span className="cont-title">{entry.title.title}</span>
         <span className="cont-meta">{progress.label}</span>
         {progress.percent !== null && (
           <span className="track" aria-hidden="true">
@@ -222,7 +222,7 @@ export function ListPage({
           </label>
           <label className="select-wrap">
             <span className="sr-only">Medium</span>
-            <select value={kindFilter} onChange={(event) => onKindFilter(event.target.value as WorkKind | '')}>
+            <select value={kindFilter} onChange={(event) => onKindFilter(event.target.value as TitleKind | '')}>
               <option value="">All kinds</option>
               {KIND_OPTIONS.map((value) => (
                 <option key={value} value={value}>

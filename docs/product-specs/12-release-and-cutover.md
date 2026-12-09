@@ -21,7 +21,7 @@ flowchart LR
 |---|---|
 | M0 Docs frozen | This spec pack reviewed; P0 ADRs accepted |
 | M1 Skeleton | Monorepo builds; CI green; health endpoint; DB migrates |
-| M2 Catalog + search | Adapters + `/search` + `/works/{id}`; partial-result handling |
+| M2 Catalog + search | Adapters + `/search` + `/titles/{id}`; partial-result handling |
 | M3 Auth | Request/verify/logout/me; cookie sessions; rate limits; tests |
 | M4 Entries + list | CRUD, list UI, guest gate, entry editor |
 | M5 Seed + import | Existing list seeded; MAL import end to end |
@@ -32,7 +32,7 @@ flowchart LR
 **Status (2026-11-29):** M0 frozen. M1 complete. **M2 complete and verified locally:** the three
 source adapters (TMDB, AniList, Open Library), `GET /api/search` with fan-out, dedupe, filtering,
 ranking and partial results (no response cache; Redis deferred, ADR-029), plus
-`GET /api/works/{id}`. Search was checked against the live sources; every search fans out until
+`GET /api/titles/{id}`. Search was checked against the live sources; every search fans out until
 DB-first search lands. TMDB reports `disabled` until `TMDB_API_KEY` is set.
 
 **M3 complete and verified locally:** request/verify/logout/me, HMAC-hashed six-digit codes with a
@@ -73,7 +73,7 @@ Rules:
 ### Blocking
 
 - [ ] Privacy policy and terms published.
-- [ ] Account export and deletion work.
+- [ ] Account export and deletion title.
 - [ ] Email deliverability: SPF, DKIM, DMARC pass; sending domain warmed.
 - [ ] Backups configured and a restore actually performed.
 - [ ] Rollback rehearsed (deploy previous build; migrations are compatible).

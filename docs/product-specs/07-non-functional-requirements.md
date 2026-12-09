@@ -46,7 +46,7 @@ Failure policy:
 | Dimension | v1 planning number | First revisit |
 |---|---|---|
 | MAU | 1,000 | 10,000 |
-| Works stored | 100,000 | 1,000,000 |
+| Titles stored | 100,000 | 1,000,000 |
 | Entries stored | 500,000 | 5,000,000 |
 | Peak API RPS | 50 | 500 |
 | Concurrent imports | 5 | 50 |

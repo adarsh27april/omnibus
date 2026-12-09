@@ -2,11 +2,11 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Test } from "@nestjs/testing";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
 import type { SourceAdapter } from "../src/adapters";
-import type { Work } from "../src/shared";
+import type { Title } from "../src/shared";
 import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/app.config";
 import { ADAPTERS } from "../src/modules/search/adapters.provider";
-import { WorksRepository } from "../src/modules/works/works.repository";
+import { TitlesRepository } from "../src/modules/titles/titles.repository";
 
 function adapter(
   id: string,
@@ -19,11 +19,11 @@ function adapter(
 
 async function createApp(options: {
   adapters: SourceAdapter[];
-  work?: Work | null;
+  title?: Title | null;
 }): Promise<NestFastifyApplication> {
   const repository = {
-    findById: vi.fn(async (workId: string) =>
-      options.work && options.work.id === workId ? options.work : null,
+    findById: vi.fn(async (titleId: string) =>
+      options.title && options.title.id === titleId ? options.title : null,
     ),
     findStoredIds: vi.fn(async () => new Map<string, string>()),
   };
@@ -31,7 +31,7 @@ async function createApp(options: {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(ADAPTERS)
     .useValue(options.adapters)
-    .overrideProvider(WorksRepository)
+    .overrideProvider(TitlesRepository)
     .useValue(repository)
     .compile();
 
@@ -64,7 +64,7 @@ const frieren = {
   platforms: [],
 };
 
-const work: Work = {
+const title: Title = {
   ...dune,
   id: "42",
   originalTitle: null,
@@ -182,26 +182,26 @@ describe("GET /api/search with failing sources", () => {
   });
 });
 
-describe("GET /api/works/{id}", () => {
+describe("GET /api/titles/{id}", () => {
   let app: NestFastifyApplication;
 
   beforeAll(async () => {
-    app = await createApp({ adapters: [], work });
+    app = await createApp({ adapters: [], title });
   });
 
   afterAll(async () => {
     await app.close();
   });
 
-  it("returns a stored work", async () => {
-    const response = await app.inject({ method: "GET", url: "/api/works/42" });
+  it("returns a stored title", async () => {
+    const response = await app.inject({ method: "GET", url: "/api/titles/42" });
 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toMatchObject({ id: "42", title: "Dune", kind: "movie" });
   });
 
-  it("returns problem+json 404 for a missing work", async () => {
-    const response = await app.inject({ method: "GET", url: "/api/works/999" });
+  it("returns problem+json 404 for a missing title", async () => {
+    const response = await app.inject({ method: "GET", url: "/api/titles/999" });
 
     expect(response.statusCode).toBe(404);
     expect(response.headers["content-type"]).toContain("application/problem+json");
@@ -209,7 +209,7 @@ describe("GET /api/works/{id}", () => {
   });
 
   it("returns 404 for a non-numeric id instead of touching the database", async () => {
-    const response = await app.inject({ method: "GET", url: "/api/works/abc" });
+    const response = await app.inject({ method: "GET", url: "/api/titles/abc" });
     expect(response.statusCode).toBe(404);
   });
 });

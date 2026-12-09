@@ -1,4 +1,4 @@
-import type { WorkCandidate } from "../shared";
+import type { TitleCandidate } from "../shared";
 import { failureFrom, getJson } from "./http";
 import {
   clean,
@@ -60,7 +60,7 @@ function pickSubjects(subjects: readonly string[] | undefined): string[] {
   return cleanArray(usable).slice(0, 8);
 }
 
-export function mapOpenLibraryDoc(doc: OpenLibraryDoc): WorkCandidate | null {
+export function mapOpenLibraryDoc(doc: OpenLibraryDoc): TitleCandidate | null {
   const title = clean(doc.title);
   const key = clean(doc.key);
   if (!title || !key) return null;
@@ -113,7 +113,7 @@ export class OpenLibraryAdapter implements SourceAdapter {
       const docs = payload.docs ?? [];
       const candidates = docs
         .map((doc) => (doc ? mapOpenLibraryDoc(doc) : null))
-        .filter((item): item is WorkCandidate => item !== null);
+        .filter((item): item is TitleCandidate => item !== null);
 
       return { candidates, total: nonNegativeInt(payload.numFound) };
     } catch (error) {
@@ -121,7 +121,7 @@ export class OpenLibraryAdapter implements SourceAdapter {
     }
   }
 
-  async get(externalId: string, signal: AbortSignal): Promise<WorkCandidate | null> {
+  async get(externalId: string, signal: AbortSignal): Promise<TitleCandidate | null> {
     const key = externalId.startsWith("/") ? externalId : `/works/${externalId}`;
     const payload = await getJson<OpenLibraryDoc>(
       `https://openlibrary.org${key}.json`,

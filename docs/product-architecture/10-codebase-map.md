@@ -117,7 +117,7 @@ erDiagram
     text source_id PK "also FK → sources"
     text kind PK "movie/series/anime/book/manga"
   }
-  WORKS {
+  TITLES {
     bigint id PK "identity, string in JSON"
     text source_id FK
     text external_id
@@ -138,22 +138,22 @@ erDiagram
     timestamptz created_at
     timestamptz updated_at
   }
-  WORK_GENRES {
-    bigint work_id PK "also FK → works"
+  TITLE_GENRES {
+    bigint title_id PK "also FK → titles"
     text genre PK
   }
-  WORK_COUNTRIES {
-    bigint work_id PK "also FK → works"
+  TITLE_COUNTRIES {
+    bigint title_id PK "also FK → titles"
     text country PK
   }
-  WORK_PLATFORMS {
-    bigint work_id PK "also FK → works"
+  TITLE_PLATFORMS {
+    bigint title_id PK "also FK → titles"
     text platform PK
   }
   USER_ENTRIES {
     bigint id PK
     uuid user_id FK
-    bigint work_id FK
+    bigint title_id FK
     text status "planned/watching/reading/completed/on_hold/dropped"
     integer progress
     smallint rating "1-10"
@@ -185,7 +185,7 @@ erDiagram
     text status
     integer progress
     smallint rating
-    bigint matched_work_id FK
+    bigint matched_title_id FK
     numeric match_confidence
     text error
   }
@@ -199,12 +199,12 @@ erDiagram
   USERS ||--o{ USER_ENTRIES : has
   USERS ||--o{ IMPORTS : runs
   SOURCES ||--o{ SOURCE_KINDS : serves
-  SOURCES ||--o{ WORKS : provides
-  WORKS ||--o{ WORK_GENRES : tagged
-  WORKS ||--o{ WORK_COUNTRIES : originates_in
-  WORKS ||--o{ WORK_PLATFORMS : available_on
-  WORKS ||--o{ USER_ENTRIES : referenced_by
-  WORKS ||--o{ IMPORT_ROWS : matched_by
+  SOURCES ||--o{ TITLES : provides
+  TITLES ||--o{ TITLE_GENRES : tagged
+  TITLES ||--o{ TITLE_COUNTRIES : originates_in
+  TITLES ||--o{ TITLE_PLATFORMS : available_on
+  TITLES ||--o{ USER_ENTRIES : referenced_by
+  TITLES ||--o{ IMPORT_ROWS : matched_by
   IMPORTS ||--o{ IMPORT_ROWS : contains
 ```
 
@@ -212,22 +212,22 @@ Notes on the diagram:
 
 - `EMAIL_CODES` is deliberately **not** related to `users` — a code is keyed by email before an
   account exists. `SCHEMA_MIGRATIONS` is standalone (created by the migration runner).
-- Composite primary keys: `source_kinds(source_id,kind)`, `work_genres(work_id,genre)`,
-  `work_countries(work_id,country)`, `work_platforms(work_id,platform)`.
-- `UNIQUE` constraints: `lower(email)`, `sessions.token_hash`, `works(source_id, external_id)`,
-  `user_entries(user_id, work_id)`. The last two are what make entry creation and work upserts
+- Composite primary keys: `source_kinds(source_id,kind)`, `title_genres(title_id,genre)`,
+  `title_countries(title_id,country)`, `title_platforms(title_id,platform)`.
+- `UNIQUE` constraints: `lower(email)`, `sessions.token_hash`, `titles(source_id, external_id)`,
+  `user_entries(user_id, title_id)`. The last two are what make entry creation and title upserts
   idempotent.
-- `works.source_id` has **no `ON DELETE CASCADE`**; deleting a source row is blocked while works
-  reference it. The three `work_*` facet tables and `user_entries` cascade; `import_rows` uses
-  `SET NULL` for a deleted matched work.
+- `titles.source_id` has **no `ON DELETE CASCADE`**; deleting a source row is blocked while titles
+  reference it. The three `title_*` facet tables and `user_entries` cascade; `import_rows` uses
+  `SET NULL` for a deleted matched title.
 
 ### 3.2 Table inventory by purpose
 
 | Group | Tables | Role |
 |---|---|---|
 | Auth | `users`, `sessions`, `email_codes`, `rate_limits` | Users, cookie sessions (hashed token), one-time sign-in codes, fixed-window counters |
-| Catalog | `sources`, `source_kinds`, `works`, `work_genres`, `work_countries`, `work_platforms` | Source registry + normalised works and facets |
-| Personal | `user_entries` | A user's status/progress/rating per work |
+| Catalog | `sources`, `source_kinds`, `titles`, `title_genres`, `title_countries`, `title_platforms` | Source registry + normalised titles and facets |
+| Personal | `user_entries` | A user's status/progress/rating per title |
 | Imports | `imports`, `import_rows` | Import jobs + per-row audit/match confidence |
 | Ops | `schema_migrations` | Applied migration names, checksums, timestamps |
 
@@ -243,20 +243,20 @@ googlebooks→book.
 | `sessions` | `user_id`; `expires_at` |
 | `email_codes` | `lower(email), created_at DESC`; `expires_at` |
 | `rate_limits` | primary key `(key, window_start)`; `window_start` for cleanup |
-| `works` | `kind, year`; `popularity DESC`; GIN trigram on `title` (`pg_trgm`) |
-| `work_genres` / `work_countries` / `work_platforms` | one on the facet column |
-| `user_entries` | `user_id, status`; `work_id`; `user_id, updated_at DESC` |
+| `titles` | `kind, year`; `popularity DESC`; GIN trigram on `title` (`pg_trgm`) |
+| `title_genres` / `title_countries` / `title_platforms` | one on the facet column |
+| `user_entries` | `user_id, status`; `title_id`; `user_id, updated_at DESC` |
 | `imports` | `user_id, created_at DESC` |
-| `import_rows` | `import_id`; `matched_work_id` |
+| `import_rows` | `import_id`; `matched_title_id` |
 
 ### 3.4 Feature → table matrix
 
 | Module | Tables read / written |
 |---|---|
 | auth | `email_codes`, `users` (upsert on `lower(email)`), `sessions` (30-day sliding expiry), `rate_limits` (fixed-window upsert + opportunistic cleanup) |
-| works | `works` + facet subqueries; `findStoredIds` joins `sources` (used by search) |
-| search | **no direct writes**; calls `works.findStoredIds` to annotate stored IDs; no response cache (ADR-029) |
-| entries | `user_entries`; reads `works` + facets; writes `works`/facets in a transaction (`upsertWork`) |
+| titles | `titles` + facet subqueries; `findStoredIds` joins `sources` (used by search) |
+| search | **no direct writes**; calls `titles.findStoredIds` to annotate stored IDs; no response cache (ADR-029) |
+| entries | `user_entries`; reads `titles` + facets; writes `titles`/facets in a transaction (`upsertTitle`) |
 | imports | `imports` only in code (see gaps — `import_rows` is declared but unused) |
 | health | none; `DbService.status()` runs `select 1` |
 
@@ -269,15 +269,15 @@ flowchart LR
   R --> D[DbService<br/>global module]
   D --> P[(pg.Pool<br/>max 10, connect 2s)]
   P --> DB[(Postgres)]
-  D -. transaction .-> TX["BEGIN → work() → COMMIT<br/>ROLLBACK on error"]
+  D -. transaction .-> TX["BEGIN → run() → COMMIT<br/>ROLLBACK on error"]
   TX --> DB
 ```
 
 - `DbService.query<T>(text, params): Promise<T[]>` — parameterised reads/writes; returns rows only.
-- `DbService.transaction(work)` — one client, `BEGIN`/`COMMIT`/`ROLLBACK`.
+- `DbService.transaction(run)` — one client, `BEGIN`/`COMMIT`/`ROLLBACK`.
 - `status()` → `ok | down | not_configured`; health endpoint maps non-`ok` to `degraded`.
 - All JSON is camelCase, all SQL is snake_case; mapping happens in repositories. IDs are strings
-  in JSON (works/user_entries bigint → `String(row.id)`).
+  in JSON (titles/user_entries bigint → `String(row.id)`).
 
 ---
 
@@ -351,14 +351,14 @@ sequenceDiagram
   API-->>FE: 200 application/json
 ```
 
-### 4.4 Normalisation to `WorkCandidate`
+### 4.4 Normalisation to `TitleCandidate`
 
-All three mappers return the shared strict `WorkCandidate` schema (`apps/api/src/shared/work.ts`).
+All three mappers return the shared strict `TitleCandidate` schema (`apps/api/src/shared/title.ts`).
 Shared helpers in `normalise.ts`: `clean` (collapse whitespace), `cleanArray` (dedupe, drop empty),
 `cleanCountries` (lower-case), `toYear`/`yearFromDate` (1800–2200), `rating10` (normalise to 0–10,
 1 dp), `positiveInt`, `safeUrl` (http/https only), `stripHtml` (strip tags, decode entities).
 
-| WorkCandidate field | TMDB | AniList | Open Library |
+| TitleCandidate field | TMDB | AniList | Open Library |
 |---|---|---|---|
 | `source` | `"tmdb"` | `"anilist"` | `"openlibrary"` |
 | `externalId` | `id` | `id` | `key` (`/works/OL…W`) |
@@ -487,7 +487,7 @@ there is no `Authorization` header or JS token.
 | `handleStatusChange()` | `PATCH /api/entries/{id}` | `{ status }`, plus `finishedAt: "YYYY-MM-DD"` when entering `completed` and `finishedAt: null` when leaving it | replace that row (and its date) in place; no refetch | sets error |
 | `handleDelete()` | `DELETE /api/entries/{id}` | — | remove the row locally | sets error |
 | `Search.runSearch()` | `GET /api/search` | `q`, `limit=20` | `data.results`, `data` meta | sets error |
-| `Search.addToList()` | `POST /api/entries` | `{ work, status: "planned" }` | button becomes "Added" | shows the problem detail under the result |
+| `Search.addToList()` | `POST /api/entries` | `{ title, status: "planned" }` | button becomes "Added" | shows the problem detail under the result |
 
 ### 6.3 Auth sequence (implemented flow)
 
@@ -544,7 +544,7 @@ sequenceDiagram
 
   Note over FE,PG: My list (runs whenever a user is signed in and route is not Discover/Wrapped/Import)
   FE->>API: GET /api/entries?sort=updated_desc&limit=50 (repeats while nextCursor)
-  API->>PG: SELECT user_entries JOIN works (cursor + filters)
+  API->>PG: SELECT user_entries JOIN titles (cursor + filters)
   PG-->>API: rows
   API-->>FE: 200 {items, nextCursor}
   FE->>FE: load every page (cap 20), then filter (view/status/kind/query), sort, count views and year stats on the client
@@ -563,8 +563,8 @@ sequenceDiagram
   FE->>API: GET /api/search?q=...&limit=20
   API-->>FE: 200 SearchResponse
   FE->>FE: render results with a per-result source badge (TMDB / AniList / Open Library), total, tookMs, partial, source statuses
-  FE->>API: POST /api/entries {work, status:"planned"}
-  API->>PG: upsert works (source, external_id) → upsert user_entries
+  FE->>API: POST /api/entries {title, status:"planned"}
+  API->>PG: upsert titles (source, external_id) → upsert user_entries
   API-->>FE: 201 Entry
   FE->>FE: button becomes "Added"
 ```
@@ -619,13 +619,13 @@ System theme follows `prefers-color-scheme` live through a `matchMedia` listener
 |---|---|---|---|---|
 | `GET /api/health` | none | — | 200 / 503 | `{status, version, checks:{database}}`; database down → 503, not configured → degraded |
 | `GET /api/search` | none (OriginGuard safe) | `SearchQueryDto` (Zod) | 200 / 400 / 503 | public |
-| `GET /api/works/{id}` | none | numeric id check | 200 / 404 | DB-only; no cache/adapter lookup |
+| `GET /api/titles/{id}` | none | numeric id check | 200 / 404 | DB-only; no cache/adapter lookup |
 | `POST /api/auth/email/request` | OriginGuard | `EmailRequestDto` | 202 / 429 / 503 | console email |
 | `POST /api/auth/email/verify` | OriginGuard | `EmailVerifyDto` | 200 / 401 / 429 | sets `sid` cookie |
 | `GET /api/auth/me` | SessionGuard | — | 200 / 401 | returns bare `User` |
 | `POST /api/auth/logout` | SessionGuard | — | 204 | clears cookie + session |
 | `GET /api/entries` | SessionGuard | `EntryListQueryDto` (Zod) | 200 / 400 / 401 | query-string filters |
-| `POST /api/entries` | SessionGuard | `EntryCreateDto` (Zod) | 201 new / 200 existing / 400 / 401 | accepts `workId` or `work`; upserts candidate |
+| `POST /api/entries` | SessionGuard | `EntryCreateDto` (Zod) | 201 new / 200 existing / 400 / 401 | accepts `titleId` or `title`; upserts candidate |
 | `GET /api/entries/{id}` | SessionGuard | path id | 200 / 401 / 404 | owner-scoped |
 | `PATCH /api/entries/{id}` | SessionGuard | `EntryUpdateDto` (Zod) | 200 / 400 / 401 / 404 | returns updated `Entry` |
 | `DELETE /api/entries/{id}` | SessionGuard | — | 204 / 401 / 404 | owner-scoped |
@@ -691,8 +691,8 @@ This section is part of the "mirror the code" promise: it records where the impl
 
 | # | Gap | Reality in code |
 |---|---|---|
-| 1 | Search caching | **No** response cache at all (Redis removed, ADR-029). `work:v1` and `filters:v1` remain spec-only ideas; DB-first search is the planned replacement |
-| 2 | `GET /works/{id}` | DB-only; no response cache and no adapter `get()` enrichment as the spec describes |
+| 1 | Search caching | **No** response cache at all (Redis removed, ADR-029). a response cache and filter cache remain spec-only ideas; DB-first search is the planned replacement |
+| 2 | `GET /titles/{id}` | DB-only; no response cache and no adapter `get()` enrichment as the spec describes |
 | 3 | Upstream 429 | Surfaced as `source.status="rate_limited"` but not retried; no HTTP `Retry-After` propagated |
 | 4 | AniList GraphQL errors | `AniListPage.errors` is declared but ignored → a 200-with-errors looks like `ok` with zero candidates |
 | 5 | TMDB platforms / backdrop | `platforms` is always `[]`; `backdrop_url` is never populated from adapters |

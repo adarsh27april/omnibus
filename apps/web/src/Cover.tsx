@@ -1,26 +1,26 @@
 import { useState } from 'react'
-import type { WorkCandidate } from './contract'
+import type { TitleCandidate } from './contract'
 import { initials, isBookKind, kindLabel } from './format'
 
-type CoverWork = Pick<WorkCandidate, 'title' | 'posterUrl' | 'kind'>
+type CoverTitle = Pick<TitleCandidate, 'title' | 'posterUrl' | 'kind'>
 
 type CoverProps = {
-  work: CoverWork
+  title: CoverTitle
   size?: 'card' | 'result' | 'mini'
 }
 
-export function Cover({ work, size = 'card' }: CoverProps) {
+export function Cover({ title: item, size = 'card' }: CoverProps) {
   const [failed, setFailed] = useState(false)
   const [loaded, setLoaded] = useState(false)
-  const book = isBookKind(work.kind)
+  const book = isBookKind(item.kind)
   const base = size === 'result' ? 'res-cover' : size === 'mini' ? 'mini-cover' : 'cover'
-  const showImage = Boolean(work.posterUrl) && !failed
+  const showImage = Boolean(item.posterUrl) && !failed
 
   return (
     <div className={`${base}${book ? ' is-book' : ''}`}>
       {showImage ? (
         <img
-          src={work.posterUrl ?? undefined}
+          src={item.posterUrl ?? undefined}
           alt=""
           loading="lazy"
           className={loaded ? 'is-loaded' : undefined}
@@ -29,10 +29,10 @@ export function Cover({ work, size = 'card' }: CoverProps) {
         />
       ) : (
         <span className="cover-fallback" aria-hidden="true">
-          {initials(work.title)}
+          {initials(item.title)}
         </span>
       )}
-      {size !== 'mini' && <span className="kind">{kindLabel(work.kind)}</span>}
+      {size !== 'mini' && <span className="kind">{kindLabel(item.kind)}</span>}
     </div>
   )
 }

@@ -8,7 +8,7 @@ error, partial, success. If a state is missing here, it is not designed.
 ```mermaid
 flowchart LR
   HOME[/ Home /] --> SEARCH[/ Search /]
-  SEARCH --> DETAIL[/ Work detail /]
+  SEARCH --> DETAIL[/ Title detail /]
   DETAIL --> SIGNIN[/ Sign in /]
   SIGNIN --> LIST[/ My list /]
   DETAIL --> LIST
@@ -70,17 +70,17 @@ stateDiagram-v2
 | Results | Cards with poster, title, year, kind badge, source badge, "Add" button |
 | Partial | Banner: "Some sources didn't respond. Results may be incomplete." with source list |
 | Empty | "No matches for '<query>'. Try a shorter title or remove filters." with filter reset |
-| Error | "We couldn't reach any source." with retry and a link to browse stored works |
+| Error | "We couldn't reach any source." with retry and a link to browse stored titles |
 | Rate limited | "Slow down a moment." with countdown from `Retry-After` |
 
 Rules:
 
 - Debounce input 300 ms; cancel in-flight requests with `AbortController`.
-- Filters are URL state so a search is shareable and back/forward works.
+- Filters are URL state so a search is shareable and back/forward titles.
 - Source badges are always visible; no silent merging.
 - Attribution is rendered under the results.
 
-## Work detail (guest)
+## Title detail (guest)
 
 | State | UI |
 |---|---|
@@ -102,7 +102,7 @@ sequenceDiagram
   participant M as Inbox
 
   U->>W: click Add (guest)
-  W->>W: store pending work in memory + return URL
+  W->>W: store pending title in memory + return URL
   W->>U: sign-in sheet
   U->>W: email
   W->>A: POST /auth/email/request
@@ -112,7 +112,7 @@ sequenceDiagram
   U->>W: enter code
   W->>A: POST /auth/email/verify
   A-->>W: 200 + cookie
-  W->>W: resume pending work
+  W->>W: resume pending title
   W->>A: POST /entries
   A-->>W: 201 entry
   W->>U: entry editor with saved status
@@ -120,7 +120,7 @@ sequenceDiagram
 
 Rules:
 
-- The pending work lives in memory only; if the user reloads, they return to the work detail and
+- The pending title lives in memory only; if the user reloads, they return to the title detail and
   re-add. No `localStorage` draft (deliberate decision).
 - The code screen shows a countdown, a resend button disabled for 60 s, and "Wrong email?".
 - After sign-in, land exactly where the user was going.

@@ -1,4 +1,4 @@
-import type { Entry, EntryStatus, WorkCandidate, WorkKind } from './contract'
+import type { Entry, EntryStatus, TitleCandidate, TitleKind } from './contract'
 
 export const STATUS_LABELS: Record<EntryStatus, string> = {
   planned: 'Planned',
@@ -9,7 +9,7 @@ export const STATUS_LABELS: Record<EntryStatus, string> = {
   dropped: 'Dropped',
 }
 
-export const KIND_LABELS: Record<WorkKind, string> = {
+export const KIND_LABELS: Record<TitleKind, string> = {
   movie: 'Film',
   series: 'Series',
   anime: 'Anime',
@@ -17,7 +17,7 @@ export const KIND_LABELS: Record<WorkKind, string> = {
   manga: 'Manga',
 }
 
-export const KIND_OPTIONS: WorkKind[] = ['movie', 'series', 'anime', 'book', 'manga']
+export const KIND_OPTIONS: TitleKind[] = ['movie', 'series', 'anime', 'book', 'manga']
 
 export type EntrySort = 'updated_desc' | 'title_asc' | 'rating_desc'
 
@@ -78,7 +78,7 @@ export function inView(entry: Entry, view: ShelfView, now = new Date()): boolean
 }
 
 export function kindLabel(kind: string): string {
-  return KIND_LABELS[kind as WorkKind] ?? kind
+  return KIND_LABELS[kind as TitleKind] ?? kind
 }
 
 export function statusLabel(status: EntryStatus): string {
@@ -98,26 +98,26 @@ export function initialsFromEmail(email: string): string {
   return (letters.slice(0, 2) || '?').toUpperCase()
 }
 
-export function isBookKind(kind: WorkKind): boolean {
+export function isBookKind(kind: TitleKind): boolean {
   return kind === 'book' || kind === 'manga'
 }
 
-export function workLength(work: WorkCandidate): string | null {
-  if (work.episodes && work.episodes > 0) {
-    return `${work.episodes} ${work.episodes === 1 ? 'episode' : 'episodes'}`
+export function titleLength(item: TitleCandidate): string | null {
+  if (item.episodes && item.episodes > 0) {
+    return `${item.episodes} ${item.episodes === 1 ? 'episode' : 'episodes'}`
   }
-  if (work.totalPages && work.totalPages > 0) {
-    return `${work.totalPages} pages`
+  if (item.totalPages && item.totalPages > 0) {
+    return `${item.totalPages} pages`
   }
-  if (work.runtimeMinutes && work.runtimeMinutes > 0) {
-    return `${work.runtimeMinutes} min`
+  if (item.runtimeMinutes && item.runtimeMinutes > 0) {
+    return `${item.runtimeMinutes} min`
   }
   return null
 }
 
 export function progressInfo(entry: Entry): { label: string; percent: number | null } {
-  const kind = entry.work.kind
-  const total = isBookKind(kind) ? entry.work.totalPages : entry.work.episodes
+  const kind = entry.title.kind
+  const total = isBookKind(kind) ? entry.title.totalPages : entry.title.episodes
   if (total && total > 0) {
     const percent = Math.min(100, Math.round((entry.progress / total) * 100))
     const unit = isBookKind(kind) ? 'pages' : 'episodes'
@@ -138,5 +138,5 @@ export function formatScore(value: number | null | undefined): string | null {
 }
 
 export function mediaCount(entries: Entry[]): number {
-  return new Set(entries.map((entry) => entry.work.kind)).size
+  return new Set(entries.map((entry) => entry.title.kind)).size
 }

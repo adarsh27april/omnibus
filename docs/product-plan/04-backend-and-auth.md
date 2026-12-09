@@ -2,7 +2,7 @@
 
 ## The idea
 
-A small, boring backend that does four things well: accounts, search, entries, and serving work
+A small, boring backend that does four things well: accounts, search, entries, and serving title
 details. Everything else (caching, ranking) is an implementation detail behind those four.
 
 ## Technology
@@ -18,7 +18,7 @@ environment variables on the server, never in the repo or the browser.
   sources.
 - Entries: list my entries, add an entry from a candidate, update status, progress, rating and
   notes, and delete an entry.
-- Works: fetch the full detail of one work, and optionally refresh its metadata from the source.
+- Titles: fetch the full detail of one title, and optionally refresh its metadata from the source.
 
 ## Auth approach for v1
 
@@ -39,7 +39,7 @@ entries.
 
 ## Guest access (read-only)
 
-Search and work detail are public endpoints, so a visitor can browse without an account. Every
+Search and title detail are public endpoints, so a visitor can browse without an account. Every
 write requires a session: the add action prompts sign-in first, then posts the entry and saves it
 directly to Postgres. There is no browser-side draft to merge, so no import-draft endpoint and no
 reconciliation step.
@@ -58,7 +58,7 @@ reconciliation step.
 - Scaffold the Node.js API and database connection.
 - Implement passwordless email auth: request code, verify code, session, logout.
 - Add a transactional email provider and the verification email template.
-- Implement search, entries CRUD and work detail endpoints.
+- Implement search, entries CRUD and title detail endpoints.
 - Add validation, rate limiting and a health check.
 - Wire the read-only public endpoints and the auth gate on writes.
 

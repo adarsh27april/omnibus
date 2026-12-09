@@ -15,14 +15,14 @@ v1 ships MyAnimeList first, then Goodreads, then Letterboxd.
 
 ## Field mapping
 
-### MyAnimeList XML → work + entry
+### MyAnimeList XML → title + entry
 
 | MAL field | Target |
 |---|---|
-| `series_animedb_id` | `works.external_id` (source `anilist` after matching, or MAL id stored in `raw`) |
-| `series_title` | `works.title` |
-| `series_type` | `works.kind` (`TV` → series/anime, `Movie` → anime, `Manga` → manga) |
-| `series_episodes` | `works.episodes` |
+| `series_animedb_id` | `titles.external_id` (source `anilist` after matching, or MAL id stored in `raw`) |
+| `series_title` | `titles.title` |
+| `series_type` | `titles.kind` (`TV` → series/anime, `Movie` → anime, `Manga` → manga) |
+| `series_episodes` | `titles.episodes` |
 | `my_watched_episodes` | `user_entries.progress` |
 | `my_score` | `user_entries.rating` (0 means unrated) |
 | `my_status` | `user_entries.status` |
@@ -40,15 +40,15 @@ Status mapping:
 | Dropped | `dropped` |
 | Plan to Watch | `planned` |
 
-### Goodreads CSV → work + entry
+### Goodreads CSV → title + entry
 
 | Goodreads column | Target |
 |---|---|
 | `Book Id` | provenance in `import_rows.external_id` |
-| `Title` | `works.title` |
-| `Author` | `works.raw.author` (search hint) |
-| `Original Publication Year` | `works.year` |
-| `Number of Pages` | `works.total_pages` |
+| `Title` | `titles.title` |
+| `Author` | `titles.raw.author` (search hint) |
+| `Original Publication Year` | `titles.year` |
+| `Number of Pages` | `titles.total_pages` |
 | `My Rating` | `user_entries.rating` |
 | `Exclusive Shelf` | `user_entries.status` |
 | `Date Read` | `user_entries.finished_at` |
@@ -56,12 +56,12 @@ Status mapping:
 
 Goodreads shelves: `read` → `completed`, `currently-reading` → `reading`, `to-read` → `planned`.
 
-### Letterboxd CSV → work + entry
+### Letterboxd CSV → title + entry
 
 | Letterboxd column | Target |
 |---|---|
-| `Name` | `works.title` |
-| `Year` | `works.year` |
+| `Name` | `titles.title` |
+| `Year` | `titles.year` |
 | `Letterboxd URI` | provenance in `import_rows.external_id` |
 | `Rating` | `user_entries.rating` (×2 to reach 1–10) |
 | `Watched Date` | `user_entries.finished_at` |
@@ -76,10 +76,10 @@ For each row, in order:
 1. **Exact external id** — if the import provides a source id we can map directly, look up
    `(source, external_id)`.
 2. **Title + year exact** — normalise title (lowercase, strip punctuation, collapse whitespace) and
-   match `works.title` with `works.year`.
+   match `titles.title` with `titles.year`.
 3. **Adapter search** — query the relevant adapters with `title` (+ year), take the top candidate
    when confidence is high.
-4. **Manual review** — store the row in `import_rows` with no `matched_work_id` and let the user
+4. **Manual review** — store the row in `import_rows` with no `matched_title_id` and let the user
    pick.
 
 Confidence scoring:
@@ -98,8 +98,8 @@ punctuation, collapse whitespace. Never fuzzy-match across kinds.
 
 ## Idempotency
 
-- `works` upsert by `(source_id, external_id)`.
-- `user_entries` upsert by `(user_id, work_id)`.
+- `titles` upsert by `(source_id, external_id)`.
+- `user_entries` upsert by `(user_id, title_id)`.
 - Re-running an import updates progress/rating/notes but never duplicates rows.
 - `import_rows` is an audit log; a new import creates a new job.
 - If a row was manually matched, a later re-import keeps the manual match unless the user resets it.
@@ -156,7 +156,7 @@ The seed is a one-off operator task, not a user-facing feature:
 
 1. Read an uploaded MAL export.
 2. Map rows using the same importer.
-3. Upsert works and entries for the owner account.
+3. Upsert titles and entries for the owner account.
 4. Print a summary: total, matched, unmatched, skipped.
 5. Be re-runnable without duplicates.
 
@@ -176,7 +176,7 @@ Do not hardcode the owner's user id in code; take it from an environment variabl
 
 ## Open questions
 
-- Do we store the MAL id as a separate `works` source, or only as import provenance?
+- Do we store the MAL id as a separate `titles` source, or only as import provenance?
 - How much manual match-fixing ships in v1?
 - Do we support Goodreads/Letterboxd in v1, or MAL only?
 - Should the seed script be a CLI, a worker job, or both?

@@ -7,7 +7,7 @@ for any user and any mix of media, and is the main shareable growth loop.
 
 ```mermaid
 flowchart LR
-  DB[(Postgres<br/>entries + works)] --> STATS[Stats aggregator]
+  DB[(Postgres<br/>entries + titles)] --> STATS[Stats aggregator]
   STATS --> WR[Wrapped generator]
   WR --> IMG[Share image renderer]
   IMG --> SHARE[Share card + link]

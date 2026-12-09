@@ -43,7 +43,7 @@ flowchart TB
   subgraph api[apps/api]
     H[HTTP routes]
     MW[Middleware<br/>auth · validation · rate limit]
-    SVC[Services<br/>auth · search · entries · works]
+    SVC[Services<br/>auth · search · entries · titles]
     REPO[Repositories]
     AD[Adapters]
     SCH[Zod schemas + types<br/>src/shared]

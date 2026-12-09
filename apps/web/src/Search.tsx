@@ -1,21 +1,21 @@
 import { useMemo, useState } from 'react'
-import type { EntryStatus, SearchResponse, WorkCandidate, WorkKind } from './contract'
+import type { EntryStatus, SearchResponse, TitleCandidate, TitleKind } from './contract'
 import { Cover } from './Cover'
 import { SourceBadge, sourceLabel } from './SourceBadge'
-import { KIND_LABELS, KIND_OPTIONS, formatScore, workLength } from './format'
+import { KIND_LABELS, KIND_OPTIONS, formatScore, titleLength } from './format'
 
 type AddState = 'adding' | 'added' | string
 
-const keyOf = (work: WorkCandidate) => `${work.source}:${work.externalId}`
+const keyOf = (candidate: TitleCandidate) => `${candidate.source}:${candidate.externalId}`
 
 export function Search() {
   const [q, setQ] = useState('')
-  const [results, setResults] = useState<WorkCandidate[]>([])
+  const [results, setResults] = useState<TitleCandidate[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [meta, setMeta] = useState<SearchResponse | null>(null)
   const [addState, setAddState] = useState<Record<string, AddState>>({})
-  const [kindFilter, setKindFilter] = useState<WorkKind | ''>('')
+  const [kindFilter, setKindFilter] = useState<TitleKind | ''>('')
 
   async function runSearch(query: string) {
     if (!query.trim()) {
@@ -47,8 +47,8 @@ export function Search() {
     void runSearch(q)
   }
 
-  async function addToList(work: WorkCandidate) {
-    const key = keyOf(work)
+  async function addToList(candidate: TitleCandidate) {
+    const key = keyOf(candidate)
     setAddState((prev) => ({ ...prev, [key]: 'adding' }))
     const status: EntryStatus = 'planned'
     try {
@@ -56,7 +56,7 @@ export function Search() {
         method: 'POST',
         credentials: 'include',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ work, status }),
+        body: JSON.stringify({ title: candidate, status }),
       })
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as
@@ -74,7 +74,7 @@ export function Search() {
   }
 
   const kindCounts = useMemo(() => {
-    const counts: Partial<Record<WorkKind, number>> = {}
+    const counts: Partial<Record<TitleKind, number>> = {}
     for (const result of results) {
       counts[result.kind] = (counts[result.kind] ?? 0) + 1
     }
@@ -200,18 +200,18 @@ export function Search() {
 
       {meta && !loading && visibleResults.length > 0 && (
         <ul className="result-grid">
-          {visibleResults.map((work) => {
-            const key = keyOf(work)
+          {visibleResults.map((candidate) => {
+            const key = keyOf(candidate)
             const state = addState[key]
-            const length = workLength(work)
-            const score = formatScore(work.externalRating)
+            const length = titleLength(candidate)
+            const score = formatScore(candidate.externalRating)
             return (
               <li key={key} className="res">
-                <Cover work={work} size="result" />
+                <Cover title={candidate} size="result" />
                 <div className="res-body">
-                  <h3>{work.title}</h3>
+                  <h3>{candidate.title}</h3>
                   <p className="r-meta">
-                    <span>{work.year ?? '—'}</span>
+                    <span>{candidate.year ?? '—'}</span>
                     {length && (
                       <>
                         <span className="sep" />
@@ -219,14 +219,14 @@ export function Search() {
                       </>
                     )}
                     <span className="sep" />
-                    <SourceBadge source={work.source} />
+                    <SourceBadge source={candidate.source} />
                   </p>
-                  {work.overview && <p className="overview">{work.overview}</p>}
+                  {candidate.overview && <p className="overview">{candidate.overview}</p>}
                   <div className="res-foot">
                     {score ? (
                       <span className="score">
                         {score}
-                        <small>{sourceLabel(work.source)} score</small>
+                        <small>{sourceLabel(candidate.source)} score</small>
                       </span>
                     ) : (
                       <span />
@@ -236,7 +236,7 @@ export function Search() {
                       className="add"
                       data-state={state === 'adding' ? 'adding' : state === 'added' ? 'added' : undefined}
                       disabled={state === 'adding' || state === 'added'}
-                      onClick={() => void addToList(work)}
+                      onClick={() => void addToList(candidate)}
                     >
                       {state === 'adding' ? 'Adding…' : state === 'added' ? '✓ Added' : '+ Add'}
                     </button>

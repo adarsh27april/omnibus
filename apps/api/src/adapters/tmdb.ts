@@ -1,4 +1,4 @@
-import type { WorkCandidate, WorkKind } from "../shared";
+import type { TitleCandidate, TitleKind } from "../shared";
 import { failureFrom, getJson } from "./http";
 import {
   clean,
@@ -82,7 +82,7 @@ interface TmdbSearchResponse {
   results?: (TmdbItem | null)[];
 }
 
-export function mapTmdbItem(item: TmdbItem): WorkCandidate | null {
+export function mapTmdbItem(item: TmdbItem): TitleCandidate | null {
   const isSeries = item.media_type === "tv" || (item.media_type === undefined && item.name);
   const isMovie = item.media_type === "movie" || (item.media_type === undefined && item.title);
   if (!isSeries && !isMovie) return null;
@@ -90,7 +90,7 @@ export function mapTmdbItem(item: TmdbItem): WorkCandidate | null {
   const title = clean(isSeries ? item.name : item.title);
   if (!title || typeof item.id !== "number") return null;
 
-  const kind: WorkKind = isSeries ? "series" : "movie";
+  const kind: TitleKind = isSeries ? "series" : "movie";
   const posterPath = clean(item.poster_path);
   const backdropPath = clean(item.backdrop_path);
   const runtime = positiveInt(item.runtime) ?? positiveInt(item.episode_run_time?.[0]);
@@ -150,7 +150,7 @@ export class TmdbAdapter implements SourceAdapter {
       const candidates = items
         .map((item) => (item ? mapTmdbItem(item) : null))
         .filter(
-          (item): item is WorkCandidate => item !== null && wanted.includes(item.kind),
+          (item): item is TitleCandidate => item !== null && wanted.includes(item.kind),
         );
 
       return { candidates, total: nonNegativeInt(payload.total_results) };
@@ -159,7 +159,7 @@ export class TmdbAdapter implements SourceAdapter {
     }
   }
 
-  async get(externalId: string, signal: AbortSignal): Promise<WorkCandidate | null> {
+  async get(externalId: string, signal: AbortSignal): Promise<TitleCandidate | null> {
     if (!this.enabled) return null;
     const id = Number.parseInt(externalId, 10);
     if (!Number.isFinite(id)) return null;

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { WorkCandidate } from "../../shared";
+import type { TitleCandidate } from "../../shared";
 import { applyFilters, dedupeCandidates, rankCandidates } from "./ranking";
 
-function candidate(overrides: Partial<WorkCandidate> & Pick<WorkCandidate, "title">): WorkCandidate {
+function candidate(overrides: Partial<TitleCandidate> & Pick<TitleCandidate, "title">): TitleCandidate {
   return {
     source: "tmdb",
     externalId: overrides.title,

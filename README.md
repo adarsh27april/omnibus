@@ -20,7 +20,7 @@ not built yet. The living status is in `docs/product-architecture/10-codebase-ma
 
 | Path | What it is |
 |---|---|
-| `apps/api` | NestJS on the Fastify adapter — auth, search, works, entries, imports, health |
+| `apps/api` | NestJS on the Fastify adapter — auth, search, titles, entries, imports, health |
 | `apps/api/src/shared` | Zod schemas and the types inferred from them (the API contract) |
 | `apps/api/src/adapters` | TMDB, AniList and Open Library adapters |
 | `apps/api/db` | Applied SQL migrations and the source seed |
@@ -79,5 +79,5 @@ Start at `docs/product-plan/00-index.md`, `docs/product-architecture/00-index.md
 ## Data sources
 
 TMDB (films and series), AniList (anime and manga) and Open Library (books). Each adapter returns the
-same normalised `WorkCandidate`, and failures are reported per source instead of failing the whole
+same normalised `TitleCandidate`, and failures are reported per source instead of failing the whole
 search.

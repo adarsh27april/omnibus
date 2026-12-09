@@ -29,7 +29,7 @@ flowchart TD
   C -- "no" --> L{"Asked upstream<br/>recently?"}
   L -- "yes" --> R1
   L -- "no" --> LIVE["Call TMDB · AniList · Open Library"]
-  LIVE --> SAVE["Upsert into works<br/>record the query"]
+  LIVE --> SAVE["Upsert into titles<br/>record the query"]
   SAVE --> R2["Merged results + newCount"]
   R1 -. "GET ?mode=live" .-> LIVE
 ```
@@ -41,22 +41,22 @@ Two modes, one response shape: **catalog** (DB only) and **live** (fan-out, save
 
 ## 2. Data model
 
-**Keep the single `works` table** (Option A). One row per `(source, external_id)`, tagged with
+**Keep the single `titles` table** (Option A). One row per `(source, external_id)`, tagged with
 `source_id` and `kind`.
 
 | Option | Verdict |
 |---|---|
-| **A. one `works` table** | ✅ recommended — existing IDs, index, facets and ranking all work unchanged |
+| **A. one `titles` table** | ✅ recommended — existing IDs, index, facets and ranking all work unchanged |
 | B. one table per source | ❌ three upsert paths, `UNION` search, polymorphic entries |
-| C. `works` + `work_sources` | ⏸ only when cross-source merging is scheduled; migration is additive |
+| C. `titles` + `title_sources` | ⏸ only when cross-source merging is scheduled; migration is additive |
 
 ```mermaid
 erDiagram
-  works ||--o{ work_genres : has
-  works ||--o{ work_countries : has
-  works ||--o{ work_platforms : has
-  works ||--o{ user_entries : "listed in"
-  works {
+  titles ||--o{ title_genres : has
+  titles ||--o{ title_countries : has
+  titles ||--o{ title_platforms : has
+  titles ||--o{ user_entries : "listed in"
+  titles {
     bigint id PK
     text source_id
     text external_id
@@ -72,18 +72,18 @@ erDiagram
   }
 ```
 
-Two new columns on `works`: `fetched_at` (last write from a source) and `last_seen_at` (last time a
+Two new columns on `titles`: `fetched_at` (last write from a source) and `last_seen_at` (last time a
 search returned it). One new table, `search_queries`, records "did we already ask upstream this?".
 
 ```sql
--- 0002_search_catalog.sql
-ALTER TABLE works
+-- 0005_search_catalog.sql
+ALTER TABLE titles
   ADD COLUMN fetched_at   timestamptz NOT NULL DEFAULT now(),
   ADD COLUMN last_seen_at timestamptz NOT NULL DEFAULT now();
 
-CREATE INDEX works_last_seen_idx ON works (last_seen_at DESC);
-CREATE INDEX works_original_title_trgm_idx
-  ON works USING gin (original_title gin_trgm_ops);
+CREATE INDEX titles_last_seen_idx ON titles (last_seen_at DESC);
+CREATE INDEX titles_original_title_trgm_idx
+  ON titles USING gin (original_title gin_trgm_ops);
 
 CREATE TABLE search_queries (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -98,7 +98,7 @@ CREATE TABLE search_queries (
 ```
 
 Results are written in one batch (`INSERT … ON CONFLICT DO UPDATE`), facets replaced in bulk, never
-one transaction per work. A failed write is logged and never fails the search response.
+one transaction per title. A failed write is logged and never fails the search response.
 
 ---
 
@@ -126,9 +126,9 @@ not an archive of payloads.
 | Full TMDB + AniList | 1.4 M | ~1.9 GB | ~3.4 GB |
 | **All Open Library** | **41 M** | **~56 GB** | **~100 GB** |
 
-- ~1.2 KB per work, ~1.35 KB with the new indexes. About 60% is Postgres structure and indexes,
+- ~1.2 KB per title, ~1.35 KB with the new indexes. About 60% is Postgres structure and indexes,
   not prose.
-- Images are **hotlinked** (~60 B URL/work); the browser fetches bytes from the provider CDN.
+- Images are **hotlinked** (~60 B URL/title); the browser fetches bytes from the provider CDN.
 - **Never mirror all of Open Library.** Store what a search returned, a user added, or a curated
   warm-up pulled.
 
@@ -136,11 +136,11 @@ not an archive of payloads.
 
 | Store | Job | Lifetime |
 |---|---|---|
-| Postgres `works` | durable metadata for every title seen | **no age-based TTL**, refresh in place |
+| Postgres `titles` | durable metadata for every title seen | **no age-based TTL**, refresh in place |
 | Postgres `search_queries` | did we already ask upstream? | 180 days |
 | Redis (if kept) | hot responses, locks, limits | minutes |
 
-Delete a work only when upstream says it is gone (keep it while entries reference it), when it was
+Delete a title only when upstream says it is gone (keep it while entries reference it), when it was
 merged/duplicated, or for moderation. Age is the wrong axis: a 2019 film is still valid in 2027.
 
 ---
@@ -199,7 +199,7 @@ flowchart LR
   C["SearchController"] --> S["SearchService"]
   S --> R["Catalog repository"]
   S --> F["Live fetch"]
-  R --> PG[("Postgres works")]
+  R --> PG[("Postgres titles")]
   F --> G["Source gateway"] --> SRC["TMDB · AniList · Open Library"]
   R -. "later, same interface" .-> MS[("Meilisearch")]
   F -. "later, same interface" .-> Q[("Queue + worker")]
@@ -221,8 +221,8 @@ flowchart LR
 | TMDB ID-export seed | catalog < ~10k and users report misses |
 | AniList sweep | 429s > ~1% of live calls |
 | Open Library dump | real book demand |
-| Search engine | > 500k works **and** DB p95 > 100 ms |
-| Partition `works` | > 5M works |
+| Search engine | > 500k titles **and** DB p95 > 100 ms |
+| Partition `titles` | > 5M titles |
 | Read replica | sustained DB CPU > 60% |
 
 ### Why per-search fan-out does not scale
@@ -297,7 +297,7 @@ source per fetch. No query text in analytics.
 
 | Phase | Change | Gate |
 |---|---|---|
-| 1 | migration + batch `upsertWorks`, called from the live path | catalog fills, no latency regression |
+| 1 | migration + batch `upsertTitles`, called from the live path | catalog fills, no latency regression |
 | 2 | catalog repository + `auto` + ledger, behind `SEARCH_DB_FIRST` | repeat search makes 0 upstream calls |
 | 3 | `mode=live` + quota + single-flight | button works, 429 verified |
 | 4 | Discover button, append, empty/rate-limit copy, a11y | 390 / 900 / 1440 px |

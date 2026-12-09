@@ -1,7 +1,7 @@
 # 04 — Architecture: Backend and Auth
 
 Companion to `docs/product-plan/04-backend-and-auth.md`. A small API with four responsibilities:
-auth, search, entries, works.
+auth, search, entries, titles.
 
 ## High-level architecture — API components
 
@@ -11,12 +11,12 @@ flowchart TB
   GW --> AUTH[Auth module]
   GW --> SEARCH[Search module]
   GW --> ENT[Entries module]
-  GW --> WORKS[Works module]
+  GW --> TITLES[Titles module]
   GW --> IMP[Imports module]
   GW --> WRAP[Wrapped module]
   AUTH --> DB[(Postgres)]
   ENT --> DB
-  WORKS --> DB
+  TITLES --> DB
   IMP --> DB
   WRAP --> DB
   SEARCH --> ADP[Adapter layer]
@@ -31,7 +31,7 @@ flowchart LR
     p1["POST /auth/email/request"]
     p2["POST /auth/email/verify"]
     p3["GET /search"]
-    p4["GET /works/:id"]
+    p4["GET /titles/:id"]
   end
   subgraph Authenticated
     a1["GET /auth/me"]
@@ -65,7 +65,7 @@ flowchart TB
   subgraph API[apps/api]
     AM[AppModule] --> AUTH[AuthModule]
     AM --> USERS[UsersModule]
-    AM --> WORKS[WorksModule]
+    AM --> TITLES[WorksModule]
     AM --> SEARCH[SearchModule]
     AM --> ENT[EntriesModule]
     AM --> IMP[ImportsModule]
@@ -132,8 +132,8 @@ sequenceDiagram
   M->>M: resolve user from session
   M->>E: userId + payload
   E->>E: validate rating/progress/notes
-  E->>D: upsert work
-  E->>D: upsert entry (user_id, work_id)
+  E->>D: upsert title
+  E->>D: upsert entry (user_id, title_id)
   D-->>E: saved
   E-->>C: entry
 ```

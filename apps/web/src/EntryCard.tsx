@@ -10,16 +10,16 @@ type EntryCardProps = {
 }
 
 export function EntryCard({ entry, onStatusChange, onDelete }: EntryCardProps) {
-  const { work } = entry
+  const item = entry.title
   const progress = progressInfo(entry)
 
   return (
     <article className="card" id={`entry-${entry.id}`}>
-      <Cover work={work} />
+      <Cover title={item} />
       <button
         type="button"
         className="remove"
-        aria-label={`Remove ${work.title} from my list`}
+        aria-label={`Remove ${item.title} from my list`}
         title="Remove from my list"
         onClick={() => onDelete(entry.id)}
       >
@@ -27,18 +27,18 @@ export function EntryCard({ entry, onStatusChange, onDelete }: EntryCardProps) {
       </button>
 
       <div className="card-body">
-        <h3 title={work.title}>{work.title}</h3>
+        <h3 title={item.title}>{item.title}</h3>
         <p className="meta">
-          <span className="meta-year">{work.year ?? '—'}</span>
+          <span className="meta-year">{item.year ?? '—'}</span>
           <span className="sep" />
-          <SourceBadge source={work.source} />
+          <SourceBadge source={item.source} />
         </p>
 
         <div className="card-row">
           <span className={`status status--${entry.status}`}>
             <span className="dot" aria-hidden="true" />
             <select
-              aria-label={`Status for ${work.title}`}
+              aria-label={`Status for ${item.title}`}
               value={entry.status}
               onChange={(event) => onStatusChange(entry.id, event.target.value as EntryStatus)}
             >
@@ -73,7 +73,7 @@ export function EntryCard({ entry, onStatusChange, onDelete }: EntryCardProps) {
               aria-valuenow={progress.percent}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-label={`Progress for ${work.title}`}
+              aria-label={`Progress for ${item.title}`}
             >
               <span style={{ width: `${progress.percent}%` }} />
             </div>

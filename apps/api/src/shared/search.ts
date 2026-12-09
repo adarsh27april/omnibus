@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { workKindSchema } from "./enums";
-import { workCandidateSchema } from "./work";
+import { titleKindSchema } from "./enums";
+import { titleCandidateSchema } from "./title";
 
 /**
  * `?kinds=anime,manga` is one parameter, comma-separated (OpenAPI `explode: false`).
@@ -24,7 +24,7 @@ const csvArray = <T extends z.ZodTypeAny>(item: T) =>
 export const searchQuerySchema = z
   .object({
     q: z.string().trim().min(1).max(100),
-    kinds: csvArray(workKindSchema),
+    kinds: csvArray(titleKindSchema),
     countries: csvArray(z.string().trim().min(1).max(8)),
     genres: csvArray(z.string().trim().min(1).max(40)),
     yearFrom: z.coerce.number().int().min(1800).max(2200).optional(),
@@ -67,7 +67,7 @@ export const searchResponseSchema = z
     partial: z.boolean(),
     tookMs: z.number().int().nonnegative(),
     sources: z.array(sourceReportSchema),
-    results: z.array(workCandidateSchema),
+    results: z.array(titleCandidateSchema),
   })
   .strict();
 

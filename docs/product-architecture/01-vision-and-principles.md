@@ -42,7 +42,7 @@ flowchart LR
   subgraph Server
     A[(accounts)]
     E[(user entries)]
-    W[(works catalog)]
+    W[(titles catalog)]
   end
   S --> A
   A --> E

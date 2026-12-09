@@ -9,12 +9,12 @@ Every source implements the same interface. The rest of the app never imports a 
 type.
 
 ```ts
-export type WorkKind = "movie" | "series" | "anime" | "book" | "manga";
+export type TitleKind = "movie" | "series" | "anime" | "book" | "manga";
 
-export interface WorkCandidate {
+export interface TitleCandidate {
   source: string;
   externalId: string;
-  kind: WorkKind;
+  kind: TitleKind;
   title: string;
   originalTitle?: string;
   year?: number;
@@ -34,14 +34,14 @@ export interface WorkCandidate {
 
 export interface SourceAdapter {
   readonly id: string;
-  readonly kinds: readonly WorkKind[];
-  search(input: SearchInput, signal: AbortSignal): Promise<WorkCandidate[]>;
-  get(externalId: string, signal: AbortSignal): Promise<WorkCandidate | null>;
+  readonly kinds: readonly TitleKind[];
+  search(input: SearchInput, signal: AbortSignal): Promise<TitleCandidate[]>;
+  get(externalId: string, signal: AbortSignal): Promise<TitleCandidate | null>;
 }
 
 export interface SearchInput {
   query: string;
-  kinds: WorkKind[];
+  kinds: TitleKind[];
   countries: string[];
   genres: string[];
   yearFrom?: number;
@@ -84,7 +84,7 @@ Normalisation rules:
 
 - Trim whitespace, collapse internal runs, keep original casing.
 - AniList titles are shown in English when available, then romaji, then native. The native title is
-  always kept in `originalTitle`, and stored works can be refreshed with `pnpm db:backfill-anilist`.
+  always kept in `originalTitle`, and stored titles can be refreshed with `pnpm db:backfill-anilist`.
 - Lowercase country codes to ISO 3166-1 alpha-2; uppercase for display.
 - Deduplicate arrays and drop empty strings.
 - Ratings are always 0–10; AniList's 0–100 is divided by 10.
@@ -142,7 +142,7 @@ The UI must not depend on cross-source score comparability. Show source badges.
 - Within a response, dedupe by `(source, externalId)`.
 - Cross-source duplicates (same film on TMDB and AniList) are **not** merged in v1. They appear as
   separate results with source badges. The plan explicitly defers merging.
-- When an entry is added, the work is upserted by `(source, externalId)`.
+- When an entry is added, the title is upserted by `(source, externalId)`.
 
 ## Failure modes
 
@@ -195,4 +195,4 @@ The UI must not depend on cross-source score comparability. Show source badges.
 - Whether to merge cross-source duplicates earlier than planned.
 - Whether to expose `total` when sources disagree.
 - Whether search should include a local database lookup before external fan-out (proposed: yes,
-  after v1, to surface already-stored works instantly).
+  after v1, to surface already-stored titles instantly).

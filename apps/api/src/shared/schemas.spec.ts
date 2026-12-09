@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { emailRequestSchema, emailVerifySchema } from "./auth";
 import { entryCreateSchema, entryUpdateSchema } from "./entry";
-import { workKindSchema } from "./enums";
-import { workCandidateSchema } from "./work";
+import { titleKindSchema } from "./enums";
+import { titleCandidateSchema } from "./title";
 
-describe("workKindSchema", () => {
+describe("titleKindSchema", () => {
   it("accepts the five kinds", () => {
     for (const kind of ["movie", "series", "anime", "book", "manga"]) {
-      expect(workKindSchema.parse(kind)).toBe(kind);
+      expect(titleKindSchema.parse(kind)).toBe(kind);
     }
   });
 
   it("rejects anything else", () => {
-    expect(workKindSchema.safeParse("podcast").success).toBe(false);
+    expect(titleKindSchema.safeParse("podcast").success).toBe(false);
   });
 });
 
@@ -41,7 +41,7 @@ describe("emailVerifySchema", () => {
   });
 });
 
-describe("workCandidateSchema", () => {
+describe("titleCandidateSchema", () => {
   const candidate = {
     source: "tmdb",
     externalId: "1396",
@@ -51,13 +51,13 @@ describe("workCandidateSchema", () => {
   };
 
   it("fills array defaults", () => {
-    const parsed = workCandidateSchema.parse(candidate);
+    const parsed = titleCandidateSchema.parse(candidate);
     expect(parsed.countries).toEqual([]);
     expect(parsed.genres).toEqual([]);
   });
 
   it("rejects an out-of-range rating", () => {
-    expect(workCandidateSchema.safeParse({ ...candidate, externalRating: 11 }).success).toBe(false);
+    expect(titleCandidateSchema.safeParse({ ...candidate, externalRating: 11 }).success).toBe(false);
   });
 });
 
@@ -69,12 +69,12 @@ describe("entryCreateSchema", () => {
     title: "Breaking Bad",
   };
 
-  it("accepts workId", () => {
-    expect(entryCreateSchema.safeParse({ workId: "42", status: "watching" }).success).toBe(true);
+  it("accepts titleId", () => {
+    expect(entryCreateSchema.safeParse({ titleId: "42", status: "watching" }).success).toBe(true);
   });
 
-  it("accepts an inline work", () => {
-    expect(entryCreateSchema.safeParse({ work: candidate, status: "planned" }).success).toBe(true);
+  it("accepts an inline title", () => {
+    expect(entryCreateSchema.safeParse({ title: candidate, status: "planned" }).success).toBe(true);
   });
 
   it("rejects neither", () => {
@@ -83,12 +83,12 @@ describe("entryCreateSchema", () => {
 
   it("rejects both", () => {
     expect(
-      entryCreateSchema.safeParse({ workId: "42", work: candidate, status: "planned" }).success,
+      entryCreateSchema.safeParse({ titleId: "42", title: candidate, status: "planned" }).success,
     ).toBe(false);
   });
 
   it("rejects a rating of 0", () => {
-    expect(entryCreateSchema.safeParse({ workId: "42", status: "planned", rating: 0 }).success).toBe(
+    expect(entryCreateSchema.safeParse({ titleId: "42", status: "planned", rating: 0 }).success).toBe(
       false,
     );
   });

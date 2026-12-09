@@ -1,4 +1,4 @@
-import type { WorkKind } from "../shared";
+import type { TitleKind } from "../shared";
 
 /**
  * Normalisation rules from docs/product-specs/05-search-and-sources.md:
@@ -97,7 +97,7 @@ export function stripHtml(value: unknown): string | undefined {
   return clean(plain);
 }
 
-export const KIND_LABEL: Record<WorkKind, string> = {
+export const KIND_LABEL: Record<TitleKind, string> = {
   movie: "Movie",
   series: "Series",
   anime: "Anime",

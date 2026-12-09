@@ -41,7 +41,7 @@ export class DbService implements OnModuleDestroy {
 
   /** Multi-statement writes that must all land or none. */
   async transaction<T>(
-    work: (
+    run: (
       query: <R extends QueryResultRow>(text: string, params?: readonly unknown[]) => Promise<R[]>,
     ) => Promise<T>,
   ): Promise<T> {
@@ -50,7 +50,7 @@ export class DbService implements OnModuleDestroy {
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN");
-      const result = await work(async <R extends QueryResultRow>(
+      const result = await run(async <R extends QueryResultRow>(
         text: string,
         params: readonly unknown[] = [],
       ) => (await client.query<R>(text, params as unknown[])).rows);

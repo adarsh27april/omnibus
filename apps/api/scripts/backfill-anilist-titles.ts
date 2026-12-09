@@ -2,10 +2,10 @@ import "dotenv/config";
 import { Client } from "pg";
 
 /**
- * Refreshes stored AniList works with the current display-title preference:
+ * Refreshes stored AniList titles with the current display-title preference:
  * English → romaji → native (native stays in `original_title`).
  *
- * Adapter changes only affect new searches; works already saved keep the old title.
+ * Adapter changes only affect new searches; titles already saved keep the old title.
  * Run this after the preference changes or when you want fresh metadata:
  *
  *   pnpm db:backfill-anilist
@@ -79,11 +79,11 @@ async function main(): Promise<void> {
 
   try {
     const { rows } = await client.query<{ id: string; external_id: string; title: string }>(
-      "SELECT id, external_id, title FROM works WHERE source_id = 'anilist' ORDER BY id",
+      "SELECT id, external_id, title FROM titles WHERE source_id = 'anilist' ORDER BY id",
     );
 
     if (rows.length === 0) {
-      console.log("no stored AniList works");
+      console.log("no stored AniList titles");
       return;
     }
 
@@ -111,7 +111,7 @@ async function main(): Promise<void> {
         if (!title) continue;
 
         const result = await client.query(
-          `UPDATE works
+          `UPDATE titles
               SET title = $1,
                   original_title = COALESCE($2, original_title),
                   updated_at = now()
@@ -137,7 +137,7 @@ async function main(): Promise<void> {
 
     console.log(
       `done: ${updated} updated, ${unchanged} unchanged, ${missing.length} missing ` +
-        `(${rows.length} stored AniList work(s))`,
+        `(${rows.length} stored AniList title(s))`,
     );
   } finally {
     await client.end();

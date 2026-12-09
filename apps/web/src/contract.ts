@@ -6,7 +6,7 @@
  * and in `docs/product-specs/openapi.yaml`. Keep this file in step with them.
  */
 
-export type WorkKind = 'movie' | 'series' | 'anime' | 'book' | 'manga'
+export type TitleKind = 'movie' | 'series' | 'anime' | 'book' | 'manga'
 
 export const ENTRY_STATUSES = [
   'planned',
@@ -29,11 +29,11 @@ export type User = {
 }
 
 /** The normalised shape every search source returns. */
-export type WorkCandidate = {
+export type TitleCandidate = {
   id?: string | null
   source: string
   externalId: string
-  kind: WorkKind
+  kind: TitleKind
   title: string
   originalTitle?: string | null
   year?: number | null
@@ -50,8 +50,8 @@ export type WorkCandidate = {
   popularity?: number | null
 }
 
-/** A stored work: a candidate plus its database identity. */
-export type Work = WorkCandidate & {
+/** A stored title: a candidate plus its database identity. */
+export type Title = TitleCandidate & {
   id: string
   backdropUrl?: string | null
   updatedAt: string
@@ -59,7 +59,7 @@ export type Work = WorkCandidate & {
 
 export type Entry = {
   id: string
-  work: Work
+  title: Title
   status: EntryStatus
   progress: number
   rating: number | null
@@ -88,5 +88,5 @@ export type SearchResponse = {
   partial: boolean
   tookMs: number
   sources: SourceReport[]
-  results: WorkCandidate[]
+  results: TitleCandidate[]
 }

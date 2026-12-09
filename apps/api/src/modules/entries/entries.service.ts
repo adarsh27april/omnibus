@@ -6,8 +6,8 @@ import { EntriesRepository } from "./entries.repository";
 export class EntriesService {
   constructor(private readonly repository: EntriesRepository) {}
 
-  async findByUserAndWork(userId: string, workId: string): Promise<Entry | null> {
-    return this.repository.findById(userId, workId);
+  async findByUserAndTitle(userId: string, titleId: string): Promise<Entry | null> {
+    return this.repository.findById(userId, titleId);
   }
 
   async get(userId: string, entryId: string): Promise<Entry | null> {
@@ -22,25 +22,25 @@ export class EntriesService {
   }
 
   /**
-   * Accepts either an existing `workId` or a search-result `work` candidate.
+   * Accepts either an existing `titleId` or a search-result `title` candidate.
    * Candidates are upserted by `(source, externalId)` before the entry is written,
-   * so a user can add something they just found without a separate create-work call.
+   * so a user can add something they just found without a separate create-title call.
    */
   async createForUser(
     userId: string,
     input: EntryCreate,
   ): Promise<{ entry: Entry; created: boolean }> {
-    let workId = input.workId;
-    if (!workId && input.work) {
-      workId = await this.repository.upsertWork(input.work);
+    let titleId = input.titleId;
+    if (!titleId && input.title) {
+      titleId = await this.repository.upsertTitle(input.title);
     }
-    if (!workId) {
+    if (!titleId) {
       throw new BadRequestException({
         code: "validation_error",
-        message: "Provide exactly one of workId or work.",
+        message: "Provide exactly one of titleId or title.",
       });
     }
-    return this.repository.create(userId, workId, input);
+    return this.repository.create(userId, titleId, input);
   }
 
   async update(userId: string, entryId: string, patch: EntryUpdate): Promise<Entry | null> {

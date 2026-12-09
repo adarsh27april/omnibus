@@ -30,7 +30,7 @@ This keeps filters composable and the schema small.
 There are three core tables, in plain language:
 
 - Sources: where data came from (TMDB, AniList, Open Library).
-- Works: the shared catalog. One row per title per source, holding the external id and all the
+- Titles: the shared catalog. One row per title per source, holding the external id and all the
   descriptive metadata (title, year, poster, countries, genres, runtime or episode count).
 - User entries: the personal layer. One row per person per title, holding status, progress,
   rating, notes and dates.
@@ -38,17 +38,17 @@ There are three core tables, in plain language:
 The catalog is shared and cacheable. The personal layer is small and cheap.
 
 Auth adds three small tables: users, sessions and email codes. They are separate from the media
-model and can be replaced without touching works or entries.
+model and can be replaced without touching titles or entries.
 
 ## Statuses
 
 One vocabulary for every medium: planned, watching, reading, completed, on hold, dropped.
-Progress means episodes, chapters or pages depending on the kind of work.
+Progress means episodes, chapters or pages depending on the kind of title.
 
 ## Dedupe strategy
 
 - Unique per source and external id, so no duplicates within a source.
-- Unique per user and work, so one entry per person per title.
+- Unique per user and title, so one entry per person per title.
 - Cross-source duplicates (the same film on TMDB and IMDB) are a later problem, solved with a
   future merge table, not in v1.
 
@@ -59,7 +59,7 @@ what makes the draw.io-style local-file mode in chunk 08 realistic.
 
 ## Execution plan hooks
 
-- Write the schema for users, sessions, email codes, sources, works and user entries.
+- Write the schema for users, sessions, email codes, sources, titles and user entries.
 - Choose a migration tool and seed the sources table.
 - Add indexes for kind and year, and searchable indexes for genres, countries and title.
 - Agree the shared candidate shape used by the source adapters in chunk 03.

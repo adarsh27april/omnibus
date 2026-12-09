@@ -9,7 +9,7 @@ almost free.
 ## Two jobs
 
 Seed: load the existing personal anime collection into the new database so the site has real data
-from day one. Port the current export-reading logic to Node.js scripts and write into the works
+from day one. Port the current export-reading logic to Node.js scripts and write into the titles
 and user entries tables instead of the static JavaScript files.
 
 Import: let any new user bring their list from a service. Start with MyAnimeList, then Goodreads,
@@ -21,17 +21,17 @@ The user picks a source, provides their public username or an export file, sees 
 what was found (how many titles, which statuses), confirms, and the list appears. It should be
 idempotent: running it twice must not create duplicates.
 
-## Matching imported titles to works
+## Matching imported titles to the catalog
 
-Each imported row needs to become a work plus an entry. Match on source and external id where the
+Each imported row needs to become a title plus an entry. Match on source and external id where the
 import gives us ids. Where it only gives a title, search the adapters, take the best match, and
 let the user fix mismatches later. Store the import provenance so a re-import can reconcile.
 
 ## Execution plan hooks
 
-- Write a seeding script that reads the existing export and inserts works plus one user's entries.
-- Define an import format per source and a mapping into works and entries.
-- Make imports idempotent with upserts keyed by source, external id, user and work.
+- Write a seeding script that reads the existing export and inserts titles plus one user's entries.
+- Define an import format per source and a mapping into titles and entries.
+- Make imports idempotent with upserts keyed by source, external id, user and title.
 - Add an import summary screen and a review step for ambiguous matches.
 
 ## Definition of done

@@ -11,13 +11,13 @@ erDiagram
   USERS ||--o{ USER_ENTRIES : has
   USERS ||--o{ IMPORTS : runs
   SOURCES ||--o{ SOURCE_KINDS : serves
-  SOURCES ||--o{ WORKS : provides
-  WORKS ||--o{ USER_ENTRIES : "referenced by"
-  WORKS ||--o{ WORK_GENRES : tagged
-  WORKS ||--o{ WORK_COUNTRIES : "originates in"
-  WORKS ||--o{ WORK_PLATFORMS : "available on"
+  SOURCES ||--o{ TITLES : provides
+  TITLES ||--o{ USER_ENTRIES : "referenced by"
+  TITLES ||--o{ TITLE_GENRES : tagged
+  TITLES ||--o{ TITLE_COUNTRIES : "originates in"
+  TITLES ||--o{ TITLE_PLATFORMS : "available on"
   IMPORTS ||--o{ IMPORT_ROWS : contains
-  WORKS ||--o{ IMPORT_ROWS : "matched by"
+  TITLES ||--o{ IMPORT_ROWS : "matched by"
 
   USERS {
     uuid id PK
@@ -60,7 +60,7 @@ erDiagram
     bool enabled
   }
 
-  WORKS {
+  TITLES {
     bigint id PK
     text source_id FK
     text external_id
@@ -79,7 +79,7 @@ erDiagram
   USER_ENTRIES {
     bigint id PK
     uuid user_id FK
-    bigint work_id FK
+    bigint title_id FK
     text status
     int progress
     smallint rating
@@ -97,7 +97,7 @@ verified, so the table is keyed by email.
 
 | Field | Values |
 |---|---|
-| `works.kind` | `movie`, `series`, `anime`, `book`, `manga` |
+| `titles.kind` | `movie`, `series`, `anime`, `book`, `manga` |
 | `user_entries.status` | `planned`, `watching`, `reading`, `completed`, `on_hold`, `dropped` |
 | `imports.source` | `mal`, `goodreads`, `letterboxd` |
 | `imports.status` | `pending`, `running`, `completed`, `failed` |
@@ -170,7 +170,7 @@ opportunistically by the service. Postgres is the only store (ADR-029).
 `sources` is the registry (`tmdb`, `anilist`, `openlibrary`, `googlebooks`). `source_kinds` records
 which kinds each source serves, so the search service can fan out only to relevant adapters.
 
-### `works`
+### `titles`
 
 | Column | Type | Rules |
 |---|---|---|
@@ -195,16 +195,16 @@ which kinds each source serves, so the search service can fan out only to releva
 `UNIQUE (source_id, external_id)` is the dedupe rule within a source. Cross-source merging is
 explicitly out of scope for v1.
 
-### `work_genres`, `work_countries`, `work_platforms`
+### `title_genres`, `title_countries`, `title_platforms`
 
 Join tables instead of arrays. This is portable to SQLite, indexable, and makes filters
 (`genre = drama`, `country = KR`) straightforward.
 
 | Table | Columns | Index |
 |---|---|---|
-| `work_genres` | `work_id`, `genre` (PK both) | `genre` |
-| `work_countries` | `work_id`, `country` (PK both) | `country` |
-| `work_platforms` | `work_id`, `platform` (PK both) | `platform` |
+| `title_genres` | `title_id`, `genre` (PK both) | `genre` |
+| `title_countries` | `title_id`, `country` (PK both) | `country` |
+| `title_platforms` | `title_id`, `platform` (PK both) | `platform` |
 
 ### `user_entries`
 
@@ -212,7 +212,7 @@ Join tables instead of arrays. This is portable to SQLite, indexable, and makes 
 |---|---|---|
 | `id` | bigint identity | PK |
 | `user_id` | uuid | FK → users, cascade |
-| `work_id` | bigint | FK → works, cascade |
+| `title_id` | bigint | FK → titles, cascade |
 | `status` | text | CHECK enum |
 | `progress` | integer | `>= 0`; episodes, chapters or pages by kind |
 | `rating` | smallint | 1–10 or null |
@@ -221,7 +221,7 @@ Join tables instead of arrays. This is portable to SQLite, indexable, and makes 
 | `started_at`, `finished_at` | date | Optional |
 | `created_at`, `updated_at` | timestamptz | App-managed |
 
-`UNIQUE (user_id, work_id)` means one entry per person per title, which makes add/import idempotent.
+`UNIQUE (user_id, title_id)` means one entry per person per title, which makes add/import idempotent.
 
 ### `imports` and `import_rows`
 
@@ -239,13 +239,13 @@ rows is acceptable after 90 days.
 | `email_codes_email_idx` | Active code lookup and request throttling |
 | `rate_limits(key, window_start)` (PK) | Atomic fixed-window counter upsert |
 | `rate_limits_window_start_idx` | Opportunistic cleanup of old windows |
-| `works(source_id, external_id)` (unique) | Upsert and import matching |
-| `works_kind_year_idx` | Browse and filters |
-| `works_title_trgm_idx` | Fuzzy title search |
-| `work_*_idx` | Genre/country/platform filters |
+| `titles(source_id, external_id)` (unique) | Upsert and import matching |
+| `titles_kind_year_idx` | Browse and filters |
+| `titles_title_trgm_idx` | Fuzzy title search |
+| `title_*_idx` | Genre/country/platform filters |
 | `user_entries(user_id, status)` | My List tabs |
 | `user_entries(user_id, updated_at)` | Recent activity |
-| `user_entries(work_id)` | "Who else has this" later |
+| `user_entries(title_id)` | "Who else has this" later |
 
 ## Portability to SQLite (future local-first)
 
@@ -271,9 +271,9 @@ Rules that keep the port realistic:
 
 ## Search strategy
 
-- **Postgres:** `pg_trgm` on `works.title`, plus join filters on the attribute tables.
+- **Postgres:** `pg_trgm` on `titles.title`, plus join filters on the attribute tables.
 - **SQLite (later):** FTS5 virtual table over title, plus `LIKE` fallback.
-- The API never exposes SQL; `SearchRepository` returns ranked `Work` rows.
+- The API never exposes SQL; `SearchRepository` returns ranked `Title` rows.
 
 ## Retention and cleanup jobs
 
@@ -302,26 +302,26 @@ These queries must pass after a fresh migrate + seed:
 -- 1. Sources seeded
 SELECT count(*) FROM sources;              -- 4
 
--- 2. One entry per user/work
-INSERT INTO user_entries (user_id, work_id, status)
+-- 2. One entry per user/title
+INSERT INTO user_entries (user_id, title_id, status)
 VALUES ('00000000-0000-0000-0000-000000000000', 1, 'planned');
 -- second insert must fail with unique violation
 
 -- 3. Kind and status are constrained
-INSERT INTO works (source_id, external_id, kind, title)
+INSERT INTO titles (source_id, external_id, kind, title)
 VALUES ('tmdb', 'x', 'podcast', 'Nope');   -- must fail
 
 -- 4. Attribute filters
 SELECT w.title
-FROM works w
-JOIN work_countries c ON c.work_id = w.id
-JOIN work_genres g ON g.work_id = w.id
+FROM titles w
+JOIN title_countries c ON c.title_id = w.id
+JOIN title_genres g ON g.title_id = w.id
 WHERE c.country = 'KR' AND g.genre = 'Drama';
 ```
 
 ## Open questions
 
-- `works.id` as bigint (current) or uuid (nicer for public URLs)? Bigint is kept for SQLite
+- `titles.id` as bigint (current) or uuid (nicer for public URLs)? Bigint is kept for SQLite
   simplicity; the API serialises it as a string.
-- Do we need `work_platforms` in v1, or is a single `platform` column enough?
+- Do we need `title_platforms` in v1, or is a single `platform` column enough?
 - Should `imports` ship in v1 or v1.1? The schema is reserved either way.

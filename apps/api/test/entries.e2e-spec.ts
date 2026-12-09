@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Test } from "@nestjs/testing";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
-import type { Entry, EntryCreate, EntryListQuery, EntryUpdate, WorkCandidate } from "../src/shared";
+import type { Entry, EntryCreate, EntryListQuery, EntryUpdate, TitleCandidate } from "../src/shared";
 import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/app.config";
 import { AuthRepository } from "../src/modules/auth/auth.repository";
@@ -19,15 +19,15 @@ import {
 
 /** In-memory stand-in so the HTTP surface can be tested without Postgres. */
 class InMemoryEntriesRepository {
-  private nextWorkId = 100;
+  private nextTitleId = 100;
   private nextEntryId = 1;
-  private readonly works = new Map<string, WorkCandidate & { id: string; updatedAt: string }>();
+  private readonly titles = new Map<string, TitleCandidate & { id: string; updatedAt: string }>();
   private readonly entries = new Map<string, Entry & { userId: string }>();
 
-  private work(workId: string): Entry["work"] {
-    const work = this.works.get(workId);
-    if (!work) throw new Error(`missing work ${workId}`);
-    return { ...work, backdropUrl: null };
+  private item(titleId: string): Entry["title"] {
+    const item = this.titles.get(titleId);
+    if (!item) throw new Error(`missing title `);
+    return { ...item, backdropUrl: null };
   }
 
   async findById(userId: string, entryId: string): Promise<Entry | null> {
@@ -45,19 +45,19 @@ class InMemoryEntriesRepository {
     return { items, nextCursor: null };
   }
 
-  async upsertWork(candidate: WorkCandidate): Promise<string> {
-    const id = String(this.nextWorkId++);
-    this.works.set(id, { ...candidate, id, updatedAt: new Date().toISOString() });
+  async upsertTitle(candidate: TitleCandidate): Promise<string> {
+    const id = String(this.nextTitleId++);
+    this.titles.set(id, { ...candidate, id, updatedAt: new Date().toISOString() });
     return id;
   }
 
   async create(
     userId: string,
-    workId: string,
+    titleId: string,
     input: EntryCreate,
   ): Promise<{ entry: Entry; created: boolean }> {
     const existing = [...this.entries.values()].find(
-      (entry) => entry.userId === userId && entry.work.id === workId,
+      (entry) => entry.userId === userId && entry.title.id === titleId,
     );
     if (existing) {
       const { userId: _userId, ...entry } = existing;
@@ -68,7 +68,7 @@ class InMemoryEntriesRepository {
     const entry: Entry & { userId: string } = {
       id: String(this.nextEntryId++),
       userId,
-      work: this.work(workId),
+      title: this.item(titleId),
       status: input.status,
       progress: input.progress,
       rating: input.rating ?? null,
@@ -169,14 +169,14 @@ describe("entries and imports", () => {
     expect(response.json().errors[0].path).toBe("limit");
   });
 
-  it("creates, reads, updates and deletes an entry from a work candidate", async () => {
+  it("creates, reads, updates and deletes an entry from a title candidate", async () => {
     expect(sid).toBeTruthy();
     const created = await app.inject({
       method: "POST",
       url: "/api/entries",
       headers: cookie(sid),
       payload: {
-        work: {
+        title: {
           source: "tmdb",
           externalId: "test-1",
           kind: "movie",
@@ -188,7 +188,7 @@ describe("entries and imports", () => {
     });
     expect(created.statusCode).toBe(201);
     const entry = created.json() as Entry;
-    expect(entry.work.title).toBe("Test Movie");
+    expect(entry.title.title).toBe("Test Movie");
     expect(entry.status).toBe("planned");
 
     const listed = await app.inject({

@@ -1,4 +1,4 @@
-import type { WorkCandidate, WorkKind } from "../shared";
+import type { TitleCandidate, TitleKind } from "../shared";
 
 /**
  * Contract shared by every source. Mirrors docs/product-specs/05-search-and-sources.md.
@@ -8,7 +8,7 @@ import type { WorkCandidate, WorkKind } from "../shared";
  */
 export interface SearchInput {
   query: string;
-  kinds: WorkKind[];
+  kinds: TitleKind[];
   countries: string[];
   genres: string[];
   yearFrom?: number;
@@ -20,7 +20,7 @@ export interface SearchInput {
 export type SourceFailure = "timeout" | "error" | "rate_limited" | "disabled";
 
 export interface AdapterResult {
-  candidates: WorkCandidate[];
+  candidates: TitleCandidate[];
   /** Present when the source could not answer; the service reports it in `sources`. */
   failure?: SourceFailure;
   error?: string;
@@ -30,11 +30,11 @@ export interface AdapterResult {
 
 export interface SourceAdapter {
   readonly id: string;
-  readonly kinds: readonly WorkKind[];
+  readonly kinds: readonly TitleKind[];
   /** False when the source is missing configuration, for example a TMDB key. */
   readonly enabled: boolean;
   search(input: SearchInput, signal: AbortSignal): Promise<AdapterResult>;
-  get(externalId: string, signal: AbortSignal): Promise<WorkCandidate | null>;
+  get(externalId: string, signal: AbortSignal): Promise<TitleCandidate | null>;
 }
 
 export interface AdapterOptions {
@@ -43,9 +43,9 @@ export interface AdapterOptions {
 }
 
 export function intersectKinds(
-  supported: readonly WorkKind[],
-  requested: readonly WorkKind[],
-): WorkKind[] {
+  supported: readonly TitleKind[],
+  requested: readonly TitleKind[],
+): TitleKind[] {
   if (requested.length === 0) return [...supported];
   return supported.filter((kind) => requested.includes(kind));
 }

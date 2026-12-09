@@ -78,7 +78,7 @@ CREATE TABLE source_kinds (
   PRIMARY KEY (source_id, kind)
 );
 
-CREATE TABLE works (
+CREATE TABLE titles (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   source_id text NOT NULL REFERENCES sources(id),
   external_id text NOT NULL,
@@ -101,33 +101,33 @@ CREATE TABLE works (
   UNIQUE (source_id, external_id)
 );
 
-CREATE INDEX works_kind_year_idx ON works (kind, year);
-CREATE INDEX works_popularity_idx ON works (popularity DESC);
-CREATE INDEX works_title_trgm_idx ON works USING gin (title gin_trgm_ops);
+CREATE INDEX titles_kind_year_idx ON titles (kind, year);
+CREATE INDEX titles_popularity_idx ON titles (popularity DESC);
+CREATE INDEX titles_title_trgm_idx ON titles USING gin (title gin_trgm_ops);
 
-CREATE TABLE work_genres (
-  work_id bigint NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+CREATE TABLE title_genres (
+  title_id bigint NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
   genre text NOT NULL,
-  PRIMARY KEY (work_id, genre)
+  PRIMARY KEY (title_id, genre)
 );
 
-CREATE INDEX work_genres_genre_idx ON work_genres (genre);
+CREATE INDEX title_genres_genre_idx ON title_genres (genre);
 
-CREATE TABLE work_countries (
-  work_id bigint NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+CREATE TABLE title_countries (
+  title_id bigint NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
   country text NOT NULL,
-  PRIMARY KEY (work_id, country)
+  PRIMARY KEY (title_id, country)
 );
 
-CREATE INDEX work_countries_country_idx ON work_countries (country);
+CREATE INDEX title_countries_country_idx ON title_countries (country);
 
-CREATE TABLE work_platforms (
-  work_id bigint NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+CREATE TABLE title_platforms (
+  title_id bigint NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
   platform text NOT NULL,
-  PRIMARY KEY (work_id, platform)
+  PRIMARY KEY (title_id, platform)
 );
 
-CREATE INDEX work_platforms_platform_idx ON work_platforms (platform);
+CREATE INDEX title_platforms_platform_idx ON title_platforms (platform);
 
 -- ---------------------------------------------------------------------------
 -- Personal layer
@@ -136,7 +136,7 @@ CREATE INDEX work_platforms_platform_idx ON work_platforms (platform);
 CREATE TABLE user_entries (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  work_id bigint NOT NULL REFERENCES works(id) ON DELETE CASCADE,
+  title_id bigint NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
   status text NOT NULL CHECK (status IN ('planned', 'watching', 'reading', 'completed', 'on_hold', 'dropped')),
   progress integer NOT NULL DEFAULT 0 CHECK (progress >= 0),
   rating smallint CHECK (rating BETWEEN 1 AND 10),
@@ -146,11 +146,11 @@ CREATE TABLE user_entries (
   finished_at date,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (user_id, work_id)
+  UNIQUE (user_id, title_id)
 );
 
 CREATE INDEX user_entries_user_status_idx ON user_entries (user_id, status);
-CREATE INDEX user_entries_work_idx ON user_entries (work_id);
+CREATE INDEX user_entries_title_idx ON user_entries (title_id);
 CREATE INDEX user_entries_user_updated_idx ON user_entries (user_id, updated_at DESC);
 
 -- ---------------------------------------------------------------------------
@@ -181,12 +181,12 @@ CREATE TABLE import_rows (
   status text,
   progress integer,
   rating smallint,
-  matched_work_id bigint REFERENCES works(id) ON DELETE SET NULL,
+  matched_title_id bigint REFERENCES titles(id) ON DELETE SET NULL,
   match_confidence numeric(3, 2),
   error text
 );
 
 CREATE INDEX import_rows_import_idx ON import_rows (import_id);
-CREATE INDEX import_rows_work_idx ON import_rows (matched_work_id);
+CREATE INDEX import_rows_title_idx ON import_rows (matched_title_id);
 
 COMMIT;

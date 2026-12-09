@@ -26,7 +26,7 @@ The rewrite replaces the application, so the old app is not maintained or run fr
 - ✅ Done (M1): pnpm monorepo, shared Zod schemas, NestJS-on-Fastify API, `GET /api/health`,
   Postgres migration + seed, CI workflow.
 - ✅ Done (M2): `apps/api/src/adapters` (TMDB, AniList, Open Library), `GET /api/search` with
-  fan-out, dedupe, filters, ranking and partial results (no response cache), `GET /api/works/{id}`.
+  fan-out, dedupe, filters, ranking and partial results (no response cache), `GET /api/titles/{id}`.
 - ✅ Done (M3): passwordless email auth — request/verify/logout/me, HMAC-hashed codes, cookie
   sessions, Postgres fixed-window rate limits (fail closed), Origin checks, console email transport.
 - ✅ Done (M4): entries CRUD — list/create/get/update/delete, cursor pagination, candidate upsert.
@@ -56,7 +56,7 @@ When in doubt, update the docs first (see §8).
 | `docs/product-specs/db/` | Executable SQL (`schema.sql`, `seed-sources.sql`) | Written |
 | `docs/product-specs/openapi.yaml` | Machine-readable HTTP contract | Written |
 | `docs/plans/` | Working implementation plans (not yet contract); each ends with open decisions | Draft |
-| `apps/api/` | NestJS on Fastify — health, search, works, auth, entries, imports, config, problem+json, DB pool | Exists (M1–M6) |
+| `apps/api/` | NestJS on Fastify — health, search, titles, auth, entries, imports, config, problem+json, DB pool | Exists (M1–M6) |
 | `apps/api/src/shared/` | Zod schemas and the types inferred from them | Exists (M1) |
 | `apps/api/src/adapters/` | TMDB, AniList, Open Library adapters | Exists (M2) |
 | `apps/api/db/` | Applied migrations and source seed | Exists (M1) |
@@ -143,7 +143,7 @@ If you change an earlier layer, update the later ones in the same change.
 
 ## 5. Decisions already made (do not silently reverse)
 
-- **Media model:** one `works` table, coarse `kind` (`movie`, `series`, `anime`, `book`, `manga`)
+- **Media model:** one `titles` table, coarse `kind` (`movie`, `series`, `anime`, `book`, `manga`)
   plus attributes (`origin_country`, `original_language`, `genres`, `platform`). No separate
   "Turkish drama" or "K-drama" types.
 - **Stack:** Vite + React + TypeScript, Node + NestJS (Fastify adapter) + TypeScript, Postgres,
@@ -184,7 +184,7 @@ Full rationale: `docs/product-specs/11-decision-log.md`.
 - IDs serialised as strings in JSON.
 - No secrets in the repo; configuration is environment variables only.
 - Parameterised SQL only.
-- API is NestJS on the Fastify adapter, organised by feature module (auth, users, works, search,
+- API is NestJS on the Fastify adapter, organised by feature module (auth, users, titles, search,
   entries, imports, wrapped, health). Use `nestjs-zod` for DTOs; do not add a second validation
   library. Controllers stay thin; services hold behaviour; repositories hold SQL.
 - Two applications only: all backend code lives under `apps/api` (including `src/shared`,

@@ -29,8 +29,8 @@ classDiagram
   class SourceAdapter {
     +string id
     +string kinds
-    +search(q string, kinds string) WorkCandidate
-    +get(externalId string) WorkCandidate
+    +search(q string, kinds string) TitleCandidate
+    +get(externalId string) TitleCandidate
   }
   class TmdbAdapter
   class AniListAdapter
@@ -68,7 +68,7 @@ sequenceDiagram
   A-->>S: results
   O-->>S: results or timeout
   S->>S: normalize + merge + rank
-  S-->>S: WorkCandidate[]
+  S-->>S: TitleCandidate[]
 ```
 
 ## Low-level architecture — normalization mapping
@@ -91,7 +91,7 @@ flowchart LR
     o2[title]
     o3[author]
   end
-  t1 --> N[Normalized WorkCandidate<br/>source · external_id · kind · title · year · poster · countries · language · genres · rating]
+  t1 --> N[Normalized TitleCandidate<br/>source · external_id · kind · title · year · poster · countries · language · genres · rating]
   a1 --> N
   o1 --> N
 ```

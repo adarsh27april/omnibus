@@ -1,13 +1,13 @@
 import { z } from "zod";
-import { entryStatusSchema, workKindSchema } from "./enums";
-import { workCandidateSchema, workSchema } from "./work";
+import { entryStatusSchema, titleKindSchema } from "./enums";
+import { titleCandidateSchema, titleSchema } from "./title";
 
 const dateSchema = z.string().date();
 
 export const entryCreateSchema = z
   .object({
-    workId: z.string().min(1).optional(),
-    work: workCandidateSchema.optional(),
+    titleId: z.string().min(1).optional(),
+    title: titleCandidateSchema.optional(),
     status: entryStatusSchema,
     progress: z.number().int().nonnegative().default(0),
     rating: z.number().int().min(1).max(10).nullable().optional(),
@@ -17,9 +17,9 @@ export const entryCreateSchema = z
     finishedAt: dateSchema.nullable().optional(),
   })
   .strict()
-  .refine((value) => (value.workId === undefined) !== (value.work === undefined), {
-    message: "Provide exactly one of workId or work",
-    path: ["workId"],
+  .refine((value) => (value.titleId === undefined) !== (value.title === undefined), {
+    message: "Provide exactly one of titleId or title",
+    path: ["titleId"],
   });
 
 export type EntryCreate = z.infer<typeof entryCreateSchema>;
@@ -44,7 +44,7 @@ export type EntryUpdate = z.infer<typeof entryUpdateSchema>;
 export const entrySchema = z
   .object({
     id: z.string(),
-    work: workSchema,
+    title: titleSchema,
     status: entryStatusSchema,
     progress: z.number().int().nonnegative(),
     rating: z.number().int().min(1).max(10).nullable(),
@@ -66,7 +66,7 @@ export type EntrySort = z.infer<typeof entrySortSchema>;
 export const entryListQuerySchema = z
   .object({
     status: entryStatusSchema.optional(),
-    kind: workKindSchema.optional(),
+    kind: titleKindSchema.optional(),
     country: z.string().trim().min(1).max(8).optional(),
     genre: z.string().trim().min(1).max(40).optional(),
     sort: entrySortSchema.default("updated_desc"),

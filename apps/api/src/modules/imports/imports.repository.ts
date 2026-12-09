@@ -21,7 +21,7 @@ interface RowRecord {
   status: string | null;
   progress: number | null;
   rating: number | null;
-  matched_work_id: string | null;
+  matched_title_id: string | null;
   match_confidence: string | number | null;
   error: string | null;
 }
@@ -55,7 +55,7 @@ function toRow(row: RowRecord): ImportRow {
     status: row.status,
     progress: row.progress,
     rating: row.rating,
-    matchedWorkId: row.matched_work_id === null ? null : String(row.matched_work_id),
+    matchedTitleId: row.matched_title_id === null ? null : String(row.matched_title_id),
     matchConfidence:
       row.match_confidence === null ? null : Number(row.match_confidence),
     error: row.error,
@@ -103,7 +103,7 @@ export class ImportsRepository {
 
     const rows = await this.db.query<RowRecord>(
       `SELECT id, title, year, status, progress, rating,
-              matched_work_id, match_confidence, error
+              matched_title_id, match_confidence, error
          FROM import_rows
         WHERE import_id = $1
         ORDER BY id`,

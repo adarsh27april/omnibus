@@ -1,4 +1,4 @@
-import type { WorkCandidate, WorkKind } from "../shared";
+import type { TitleCandidate, TitleKind } from "../shared";
 import { failureFrom, postJson } from "./http";
 import {
   clean,
@@ -73,7 +73,7 @@ interface AniListPage {
   errors?: { message?: string }[];
 }
 
-export function mapAniListMedia(media: AniListMedia): WorkCandidate | null {
+export function mapAniListMedia(media: AniListMedia): TitleCandidate | null {
   // English is the display title; romaji and native are fallbacks for entries AniList has not
   // translated. The native title is always kept separately in `originalTitle`. When the English
   // and romaji titles differ only by case, romaji keeps the nicer casing ("Jujutsu Kaisen 0"
@@ -87,7 +87,7 @@ export function mapAniListMedia(media: AniListMedia): WorkCandidate | null {
       : (english ?? romaji ?? native);
   if (!title || typeof media.id !== "number") return null;
 
-  const kind: WorkKind = media.type === "MANGA" ? "manga" : "anime";
+  const kind: TitleKind = media.type === "MANGA" ? "manga" : "anime";
 
   return {
     source: "anilist",
@@ -145,7 +145,7 @@ export class AniListAdapter implements SourceAdapter {
       const candidates = pages
         .flatMap((payload) => payload.data?.Page?.media ?? [])
         .map((item) => (item ? mapAniListMedia(item) : null))
-        .filter((item): item is WorkCandidate => item !== null);
+        .filter((item): item is TitleCandidate => item !== null);
 
       const totals = pages
         .map((payload) => nonNegativeInt(payload.data?.Page?.pageInfo?.total))
@@ -160,7 +160,7 @@ export class AniListAdapter implements SourceAdapter {
     }
   }
 
-  async get(externalId: string, signal: AbortSignal): Promise<WorkCandidate | null> {
+  async get(externalId: string, signal: AbortSignal): Promise<TitleCandidate | null> {
     const id = Number.parseInt(externalId, 10);
     if (!Number.isFinite(id)) return null;
 

@@ -1,16 +1,16 @@
 import { z } from "zod";
-import { workKindSchema } from "./enums";
+import { titleKindSchema } from "./enums";
 
 /**
  * The normalised shape every source adapter returns.
- * Mirrors WorkCandidate in docs/product-specs/openapi.yaml.
+ * Mirrors TitleCandidate in docs/product-specs/openapi.yaml.
  */
-export const workCandidateSchema = z
+export const titleCandidateSchema = z
   .object({
     id: z.string().nullish(),
     source: z.string().min(1),
     externalId: z.string().min(1),
-    kind: workKindSchema,
+    kind: titleKindSchema,
     title: z.string().min(1),
     originalTitle: z.string().nullish(),
     year: z.number().int().min(1800).max(2200).nullish(),
@@ -28,16 +28,16 @@ export const workCandidateSchema = z
   })
   .strict();
 
-export type WorkCandidate = z.infer<typeof workCandidateSchema>;
+export type TitleCandidate = z.infer<typeof titleCandidateSchema>;
 
 /**
- * A stored work. Same shape as a candidate, plus its database identity —
- * mirrors the `Work` schema in docs/product-specs/openapi.yaml.
+ * A stored title. Same shape as a candidate, plus its database identity —
+ * mirrors the `Title` schema in docs/product-specs/openapi.yaml.
  */
-export const workSchema = workCandidateSchema.extend({
+export const titleSchema = titleCandidateSchema.extend({
   id: z.string().min(1),
   backdropUrl: z.string().url().nullish(),
   updatedAt: z.string(),
 });
 
-export type Work = z.infer<typeof workSchema>;
+export type Title = z.infer<typeof titleSchema>;

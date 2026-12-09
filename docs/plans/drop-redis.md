@@ -11,7 +11,7 @@
 
 ## 1. Goal
 
-One datastore in the running system for v1. Postgres already holds sessions, email codes, works,
+One datastore in the running system for v1. Postgres already holds sessions, email codes, titles,
 entries and imports. Redis only added a cache and rate-limit counters, so keeping a second
 stateful service buys little at the current scale and costs an extra container, connection pool,
 backup decision and failure mode.

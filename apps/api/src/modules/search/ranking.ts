@@ -1,5 +1,5 @@
 import { sourcePriority } from "../../adapters";
-import type { SearchQuery, WorkCandidate } from "../../shared";
+import type { SearchQuery, TitleCandidate } from "../../shared";
 
 /**
  * Ranking contract: docs/product-specs/05-search-and-sources.md.
@@ -42,9 +42,9 @@ function bucket(title: string, query: string): number {
   return 3;
 }
 
-export function dedupeCandidates(candidates: readonly WorkCandidate[]): WorkCandidate[] {
+export function dedupeCandidates(candidates: readonly TitleCandidate[]): TitleCandidate[] {
   const seen = new Set<string>();
-  const output: WorkCandidate[] = [];
+  const output: TitleCandidate[] = [];
   for (const candidate of candidates) {
     const key = `${candidate.source}:${candidate.externalId}`;
     if (seen.has(key)) continue;
@@ -55,9 +55,9 @@ export function dedupeCandidates(candidates: readonly WorkCandidate[]): WorkCand
 }
 
 export function applyFilters(
-  candidates: readonly WorkCandidate[],
+  candidates: readonly TitleCandidate[],
   query: Pick<SearchQuery, "countries" | "genres" | "yearFrom" | "yearTo">,
-): WorkCandidate[] {
+): TitleCandidate[] {
   const countries = query.countries.map((country) => country.toLowerCase());
   const genres = query.genres.map((genre) => genre.toLowerCase());
 
@@ -82,9 +82,9 @@ export function applyFilters(
 }
 
 export function rankCandidates(
-  candidates: readonly WorkCandidate[],
+  candidates: readonly TitleCandidate[],
   query: string,
-): WorkCandidate[] {
+): TitleCandidate[] {
   return [...candidates].sort((a, b) => {
     const bucketDelta = bucket(a.title, query) - bucket(b.title, query);
     if (bucketDelta !== 0) return bucketDelta;

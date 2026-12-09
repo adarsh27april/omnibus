@@ -10,12 +10,12 @@ Format: **ID · title · status · context · decision · consequences**.
 
 ## ADR-001 · Media model: coarse kind plus attributes
 
-**Status:** accepted
+**Status:** accepted · table renamed to `titles` by ADR-030
 
 **Context:** The product covers movies, series, anime, books, manga, dramas and cartoons. Modelling
 each as its own type explodes the schema and the UI.
 
-**Decision:** One `works` table with `kind ∈ {movie, series, anime, book, manga}` and attributes
+**Decision:** One `titles` table with `kind ∈ {movie, series, anime, book, manga}` and attributes
 (`origin_country`, `original_language`, `genres`, `platform`). "Turkish drama" is
 `kind=series, country=TR, genre=Drama`; "K-drama" is `country=KR`.
 
@@ -24,13 +24,13 @@ medium-specific depth (e.g. seasons/episodes hierarchy), which is deferred.
 
 ---
 
-## ADR-002 · Three-table catalog: sources, works, user_entries
+## ADR-002 · Three-table catalog: sources, titles, user_entries
 
-**Status:** accepted
+**Status:** accepted · table renamed to `titles` by ADR-030
 
 **Context:** Titles come from external APIs; users attach personal state.
 
-**Decision:** `sources` (registry), `works` (catalog, unique by `(source_id, external_id)`),
+**Decision:** `sources` (registry), `titles` (catalog, unique by `(source_id, external_id)`),
 `user_entries` (personal state, unique by `(user_id, work_id)`). Attribute joins in
 `work_genres`, `work_countries`, `work_platforms`.
 
@@ -170,7 +170,7 @@ Adapter interface keeps sources swappable.
 
 **Status:** accepted
 
-**Decision:** Every source implements `search` and `get`, returning `WorkCandidate`. Adapters never
+**Decision:** Every source implements `search` and `get`, returning `TitleCandidate`. Adapters never
 write to the DB and never throw for expected upstream failures.
 
 **Consequences:** The app never learns source-specific shapes. New sources are additive. Each
@@ -332,7 +332,7 @@ build nothing local-first in v1.
 
 **Status:** accepted (refines ADR-003; reversible)
 
-**Context:** The API has clear bounded contexts: auth, users, works, search, entries, imports,
+**Context:** The API has clear bounded contexts: auth, users, titles, search, entries, imports,
 wrapped. ADR-003 named Fastify but not how to structure the code. Even as a solo build, the project
 benefits from enforced structure, dependency injection and one place for cross-cutting concerns
 (session guard, validation, error mapping, logging). NestJS provides these and runs on the Fastify
@@ -482,7 +482,7 @@ or adding a second app (ADR-027).
 **Status:** accepted · supersedes the Redis parts of ADR-003 and ADR-019
 
 **Context:** Redis did exactly two jobs: a 5-minute search response cache and sliding-window auth
-rate limits. Sessions, email codes, works, entries and imports were already in Postgres. A second
+rate limits. Sessions, email codes, titles, entries and imports were already in Postgres. A second
 stateful service adds a container, a connection pool, a backup/restore question and a failure mode
 for little benefit at the current (single-digit RPS, single API instance) scale.
 
@@ -514,6 +514,39 @@ for little benefit at the current (single-digit RPS, single API instance) scale.
 
 ---
 
+## ADR-030 · Rename the catalog table from `works` to `titles`
+
+**Status:** accepted · renames the table from ADR-001 and ADR-002; data and identifiers preserved
+
+**Context:** `works` is the bibliographic term for an abstract creative work, but it reads like
+labour, and the product and UI already say "title" everywhere (Discover cards, list rows, Wrapped
+copy). The mismatch made the schema and the product speak different languages.
+
+**Decision:**
+
+- Table `works` → `titles`; facets `work_genres` / `work_countries` / `work_platforms` →
+  `title_genres` / `title_countries` / `title_platforms`.
+- `user_entries.work_id` → `title_id`; `import_rows.matched_work_id` → `matched_title_id`.
+- Column `titles.title` stays `title` (the display string).
+- Indexes, constraints and the identity sequence are renamed to match (`titles_*`, `*_title_id_*`).
+- HTTP: `GET /api/works/{id}` → `GET /api/titles/{id}`; entry payloads take `titleId` or an inline
+  `title` and return `Entry.title`.
+- TypeScript: `WorkCandidate` → `TitleCandidate`, `Work` → `Title`, `WorkKind` → `TitleKind`,
+  `WorksRepository` → `TitlesRepository`, and so on.
+- Migration `0004_rename_works_to_titles.sql` is rename-only; no rows are copied or dropped.
+
+**Consequences:**
+
+- One vocabulary across schema, API, types and UI. `entry.title.title` is the one awkward read.
+- The API path and `Entry.work` → `Entry.title` are breaking, but there are no external clients
+  before launch.
+- Historical ADRs keep their original wording and are marked as amended here. The `v1-original`
+  tag and git history are untouched.
+- Full sweep: schema, migrations, repositories, adapters, web contract, OpenAPI, Postman, specs,
+  architecture and the codebase map.
+
+---
+
 ## Accepted decisions
 
 | ID | Title | Status | Blocking? |
@@ -524,7 +557,7 @@ for little benefit at the current (single-digit RPS, single API instance) scale.
 | OD-4 · License for the new code | — | Public release |
 | OD-5 · Share-image renderer · Wrapped | No |
 | OD-6 · Analytics vendor | — | Metrics |
-| OD-7 · `works.id` bigint vs uuid · No |
+| OD-7 · `titles.id` bigint vs uuid · No |
 | OD-8 · Import in v1 or v1.1 · No |
 | OD-9 · Multiple profiles per account · No |
 | OD-10 · Season/episode sub-model · No |

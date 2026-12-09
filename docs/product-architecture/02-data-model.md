@@ -7,7 +7,7 @@ stored as three core tables.
 
 ```mermaid
 flowchart LR
-  S[Sources<br/>tmdb · anilist · openlibrary] --> W[Works<br/>shared catalog]
+  S[Sources<br/>tmdb · anilist · openlibrary] --> W[Titles<br/>shared catalog]
   W --> E[User entries<br/>personal layer]
   U[Users] --> E
 ```
@@ -38,8 +38,8 @@ flowchart LR
 erDiagram
   USERS ||--o{ USER_ENTRIES : has
   USERS ||--o{ SESSIONS : owns
-  WORKS ||--o{ USER_ENTRIES : "referenced by"
-  SOURCES ||--o{ WORKS : provides
+  TITLES ||--o{ USER_ENTRIES : "referenced by"
+  SOURCES ||--o{ TITLES : provides
 
   USERS {
     uuid id PK
@@ -79,7 +79,7 @@ erDiagram
     bool enabled
   }
 
-  WORKS {
+  TITLES {
     bigint id PK
     text source_id FK
     text external_id
@@ -106,7 +106,7 @@ erDiagram
   USER_ENTRIES {
     bigint id PK
     uuid user_id FK
-    bigint work_id FK
+    bigint title_id FK
     text status
     int progress
     smallint rating
@@ -128,15 +128,15 @@ the cookie or the email.
 ```mermaid
 flowchart TB
   subgraph Constraints
-    c1["WORKS unique(source_id, external_id)"]
-    c2["USER_ENTRIES unique(user_id, work_id)"]
+    c1["TITLES unique(source_id, external_id)"]
+    c2["USER_ENTRIES unique(user_id, title_id)"]
     c3["USER_ENTRIES.status in planned/watching/reading/completed/on_hold/dropped"]
-    c4["WORKS.kind in movie/series/anime/book/manga"]
+    c4["TITLES.kind in movie/series/anime/book/manga"]
     c5["SESSIONS.token_hash unique"]
     c6["EMAIL_CODES single use, expires_at enforced"]
   end
   subgraph Indexes
-    i1["WORKS(kind, year)"]
+    i1["TITLES(kind, year)"]
     i2["GIN genres, origin_country"]
     i3["trigram title"]
     i4["USER_ENTRIES(user_id, status)"]

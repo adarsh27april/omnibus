@@ -39,7 +39,7 @@ flowchart TB
 - `POST /auth/email/request` → row created, email sender called (fake), generic 202.
 - `POST /auth/email/verify` → happy path, wrong code, expired, consumed, attempts exhausted.
 - Session cookie set/cleared; protected route rejects missing/expired sessions.
-- `POST /entries` with `workId` and with inline `work`; idempotent retry.
+- `POST /entries` with `titleId` and with inline `title`; idempotent retry.
 - `PATCH /entries/{id}` partial updates; validation failures.
 - `DELETE /entries/{id}` idempotent.
 - `GET /entries` cursor pagination stability under concurrent inserts.
@@ -66,7 +66,7 @@ Email is stubbed in E2E via a test inbox endpoint or a captured outbox; never se
 
 - Golden adapter fixtures live in `apps/api/src/adapters/fixtures/`.
 - Import fixtures are trimmed real exports (no personal data) in `apps/worker/fixtures/`.
-- Seed data for local dev: 20 works across all five kinds, 3 users, mixed statuses.
+- Seed data for local dev: 20 titles across all five kinds, 3 users, mixed statuses.
 - Never use production data in tests. Anonymise any staging copy.
 
 ## Contract and schema gates

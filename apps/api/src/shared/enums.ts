@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-export const WORK_KINDS = ["movie", "series", "anime", "book", "manga"] as const;
-export const workKindSchema = z.enum(WORK_KINDS);
-export type WorkKind = z.infer<typeof workKindSchema>;
+export const TITLE_KINDS = ["movie", "series", "anime", "book", "manga"] as const;
+export const titleKindSchema = z.enum(TITLE_KINDS);
+export type TitleKind = z.infer<typeof titleKindSchema>;
 
 export const ENTRY_STATUSES = [
   "planned",

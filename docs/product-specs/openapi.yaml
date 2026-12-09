@@ -13,7 +13,7 @@ servers:
 tags:
   - name: Auth
   - name: Search
-  - name: Works
+  - name: Titles
   - name: Entries
   - name: Wrapped
   - name: Imports
@@ -153,7 +153,7 @@ paths:
           schema:
             type: array
             items:
-              $ref: '#/components/schemas/WorkKind'
+              $ref: '#/components/schemas/TitleKind'
         - name: countries
           in: query
           style: form
@@ -195,20 +195,20 @@ paths:
         '503':
           $ref: '#/components/responses/SourceUnavailable'
 
-  /works/{workId}:
+  /titles/{titleId}:
     get:
-      tags: [Works]
-      summary: Get one work
+      tags: [Titles]
+      summary: Get one title
       security: []
       parameters:
-        - $ref: '#/components/parameters/WorkId'
+        - $ref: '#/components/parameters/TitleId'
       responses:
         '200':
-          description: Work detail
+          description: Title detail
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Work'
+                $ref: '#/components/schemas/Title'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -224,7 +224,7 @@ paths:
         - name: kind
           in: query
           schema:
-            $ref: '#/components/schemas/WorkKind'
+            $ref: '#/components/schemas/TitleKind'
         - name: country
           in: query
           schema:
@@ -254,8 +254,8 @@ paths:
       tags: [Entries]
       summary: Add an entry
       description: |
-        Provide exactly one of `workId` or `work`. When `work` is provided, the server upserts the
-        work by `(source, externalId)` and then upserts the entry. Safe to retry.
+        Provide exactly one of `titleId` or `title`. When `title` is provided, the server upserts the
+        title by `(source, externalId)` and then upserts the entry. Safe to retry.
       requestBody:
         required: true
         content:
@@ -503,8 +503,8 @@ components:
       schema:
         type: string
       description: Opaque cursor from a previous response.
-    WorkId:
-      name: workId
+    TitleId:
+      name: titleId
       in: path
       required: true
       schema:
@@ -592,7 +592,7 @@ components:
               message:
                 type: string
 
-    WorkKind:
+    TitleKind:
       type: string
       enum: [movie, series, anime, book, manga]
 
@@ -633,21 +633,21 @@ components:
         isNewUser:
           type: boolean
 
-    WorkCandidate:
+    TitleCandidate:
       type: object
       required: [source, externalId, kind, title]
       properties:
         id:
           type: string
           nullable: true
-          description: Present when the work is already stored.
+          description: Present when the title is already stored.
         source:
           type: string
           example: tmdb
         externalId:
           type: string
         kind:
-          $ref: '#/components/schemas/WorkKind'
+          $ref: '#/components/schemas/TitleKind'
         title:
           type: string
         originalTitle:
@@ -690,9 +690,9 @@ components:
           type: number
           nullable: true
 
-    Work:
+    Title:
       allOf:
-        - $ref: '#/components/schemas/WorkCandidate'
+        - $ref: '#/components/schemas/TitleCandidate'
         - type: object
           required: [id]
           properties:
@@ -750,16 +750,16 @@ components:
         results:
           type: array
           items:
-            $ref: '#/components/schemas/WorkCandidate'
+            $ref: '#/components/schemas/TitleCandidate'
 
     Entry:
       type: object
-      required: [id, work, status, progress, isFavorite, createdAt, updatedAt]
+      required: [id, title, status, progress, isFavorite, createdAt, updatedAt]
       properties:
         id:
           type: string
-        work:
-          $ref: '#/components/schemas/Work'
+        title:
+          $ref: '#/components/schemas/Title'
         status:
           $ref: '#/components/schemas/EntryStatus'
         progress:
@@ -793,12 +793,12 @@ components:
     EntryCreate:
       type: object
       required: [status]
-      description: Provide exactly one of `workId` or `work`.
+      description: Provide exactly one of `titleId` or `title`.
       properties:
-        workId:
+        titleId:
           type: string
-        work:
-          $ref: '#/components/schemas/WorkCandidate'
+        title:
+          $ref: '#/components/schemas/TitleCandidate'
         status:
           $ref: '#/components/schemas/EntryStatus'
         progress:
@@ -892,7 +892,7 @@ components:
             type: object
             properties:
               kind:
-                $ref: '#/components/schemas/WorkKind'
+                $ref: '#/components/schemas/TitleKind'
               count:
                 type: integer
         topGenres:
@@ -916,7 +916,7 @@ components:
         favorites:
           type: array
           items:
-            $ref: '#/components/schemas/Work'
+            $ref: '#/components/schemas/Title'
 
     Stats:
       type: object
@@ -1024,7 +1024,7 @@ components:
                   rating:
                     type: integer
                     nullable: true
-                  matchedWorkId:
+                  matchedTitleId:
                     type: string
                     nullable: true
                   matchConfidence:

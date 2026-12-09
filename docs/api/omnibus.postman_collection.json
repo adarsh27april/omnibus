@@ -1089,14 +1089,14 @@
       }
     },
     {
-      "name": "Get one work",
+      "name": "Get one title",
       "request": {
-        "name": "Get one work",
+        "name": "Get one title",
         "description": {},
         "url": {
           "path": [
-            "works",
-            ":workId"
+            "titles",
+            ":titleId"
           ],
           "host": [
             "{{baseUrl}}"
@@ -1107,7 +1107,7 @@
               "disabled": false,
               "type": "any",
               "value": "<string>",
-              "key": "workId",
+              "key": "titleId",
               "description": "(Required) "
             }
           ]
@@ -1123,12 +1123,12 @@
       },
       "response": [
         {
-          "name": "Work detail",
+          "name": "Title detail",
           "originalRequest": {
             "url": {
               "path": [
-                "works",
-                ":workId"
+                "titles",
+                ":titleId"
               ],
               "host": [
                 "{{baseUrl}}"
@@ -1139,7 +1139,7 @@
                   "disabled": false,
                   "type": "any",
                   "value": "<string>",
-                  "key": "workId",
+                  "key": "titleId",
                   "description": "(Required) "
                 }
               ]
@@ -1177,8 +1177,8 @@
           "originalRequest": {
             "url": {
               "path": [
-                "works",
-                ":workId"
+                "titles",
+                ":titleId"
               ],
               "host": [
                 "{{baseUrl}}"
@@ -1189,7 +1189,7 @@
                   "disabled": false,
                   "type": "any",
                   "value": "<string>",
-                  "key": "workId",
+                  "key": "titleId",
                   "description": "(Required) "
                 }
               ]
@@ -1444,7 +1444,7 @@
           "request": {
             "name": "Add an entry",
             "description": {
-              "content": "Provide exactly one of `workId` or `work`. When `work` is provided, the server upserts the\nwork by `(source, externalId)` and then upserts the entry. Safe to retry.\n",
+              "content": "Provide exactly one of `titleId` or `title`. When `title` is provided, the server upserts the\ntitle by `(source, externalId)` and then upserts the entry. Safe to retry.\n",
               "type": "text/plain"
             },
             "url": {
@@ -1471,7 +1471,7 @@
             "auth": null,
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"<string>\",\n  \"workId\": \"<string>\",\n  \"work\": {\n    \"source\": \"<string>\",\n    \"externalId\": \"<string>\",\n    \"kind\": \"<string>\",\n    \"title\": \"<string>\",\n    \"id\": \"<string>\",\n    \"originalTitle\": \"<string>\",\n    \"year\": \"<integer>\",\n    \"posterUrl\": \"<string>\",\n    \"overview\": \"<string>\",\n    \"originalLanguage\": \"<string>\",\n    \"countries\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"genres\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"platforms\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"runtimeMinutes\": \"<integer>\",\n    \"episodes\": \"<integer>\",\n    \"totalPages\": \"<integer>\",\n    \"externalRating\": \"<number>\"\n  },\n  \"progress\": 0,\n  \"rating\": \"<integer>\",\n  \"notes\": \"<string>\",\n  \"isFavorite\": false,\n  \"startedAt\": \"<date>\",\n  \"finishedAt\": \"<date>\"\n}",
+              "raw": "{\n  \"status\": \"<string>\",\n  \"titleId\": \"<string>\",\n  \"title\": {\n    \"source\": \"<string>\",\n    \"externalId\": \"<string>\",\n    \"kind\": \"<string>\",\n    \"title\": \"<string>\",\n    \"id\": \"<string>\",\n    \"originalTitle\": \"<string>\",\n    \"year\": \"<integer>\",\n    \"posterUrl\": \"<string>\",\n    \"overview\": \"<string>\",\n    \"originalLanguage\": \"<string>\",\n    \"countries\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"genres\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"platforms\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"runtimeMinutes\": \"<integer>\",\n    \"episodes\": \"<integer>\",\n    \"totalPages\": \"<integer>\",\n    \"externalRating\": \"<number>\"\n  },\n  \"progress\": 0,\n  \"rating\": \"<integer>\",\n  \"notes\": \"<string>\",\n  \"isFavorite\": false,\n  \"startedAt\": \"<date>\",\n  \"finishedAt\": \"<date>\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1510,7 +1510,7 @@
                 "method": "POST",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"status\": \"<string>\",\n  \"workId\": \"<string>\",\n  \"work\": {\n    \"source\": \"<string>\",\n    \"externalId\": \"<string>\",\n    \"kind\": \"<string>\",\n    \"title\": \"<string>\",\n    \"id\": \"<string>\",\n    \"originalTitle\": \"<string>\",\n    \"year\": \"<integer>\",\n    \"posterUrl\": \"<string>\",\n    \"overview\": \"<string>\",\n    \"originalLanguage\": \"<string>\",\n    \"countries\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"genres\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"platforms\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"runtimeMinutes\": \"<integer>\",\n    \"episodes\": \"<integer>\",\n    \"totalPages\": \"<integer>\",\n    \"externalRating\": \"<number>\"\n  },\n  \"progress\": 0,\n  \"rating\": \"<integer>\",\n  \"notes\": \"<string>\",\n  \"isFavorite\": false,\n  \"startedAt\": \"<date>\",\n  \"finishedAt\": \"<date>\"\n}",
+                  "raw": "{\n  \"status\": \"<string>\",\n  \"titleId\": \"<string>\",\n  \"title\": {\n    \"source\": \"<string>\",\n    \"externalId\": \"<string>\",\n    \"kind\": \"<string>\",\n    \"title\": \"<string>\",\n    \"id\": \"<string>\",\n    \"originalTitle\": \"<string>\",\n    \"year\": \"<integer>\",\n    \"posterUrl\": \"<string>\",\n    \"overview\": \"<string>\",\n    \"originalLanguage\": \"<string>\",\n    \"countries\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"genres\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"platforms\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"runtimeMinutes\": \"<integer>\",\n    \"episodes\": \"<integer>\",\n    \"totalPages\": \"<integer>\",\n    \"externalRating\": \"<number>\"\n  },\n  \"progress\": 0,\n  \"rating\": \"<integer>\",\n  \"notes\": \"<string>\",\n  \"isFavorite\": false,\n  \"startedAt\": \"<date>\",\n  \"finishedAt\": \"<date>\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1559,7 +1559,7 @@
                 "method": "POST",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"status\": \"<string>\",\n  \"workId\": \"<string>\",\n  \"work\": {\n    \"source\": \"<string>\",\n    \"externalId\": \"<string>\",\n    \"kind\": \"<string>\",\n    \"title\": \"<string>\",\n    \"id\": \"<string>\",\n    \"originalTitle\": \"<string>\",\n    \"year\": \"<integer>\",\n    \"posterUrl\": \"<string>\",\n    \"overview\": \"<string>\",\n    \"originalLanguage\": \"<string>\",\n    \"countries\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"genres\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"platforms\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"runtimeMinutes\": \"<integer>\",\n    \"episodes\": \"<integer>\",\n    \"totalPages\": \"<integer>\",\n    \"externalRating\": \"<number>\"\n  },\n  \"progress\": 0,\n  \"rating\": \"<integer>\",\n  \"notes\": \"<string>\",\n  \"isFavorite\": false,\n  \"startedAt\": \"<date>\",\n  \"finishedAt\": \"<date>\"\n}",
+                  "raw": "{\n  \"status\": \"<string>\",\n  \"titleId\": \"<string>\",\n  \"title\": {\n    \"source\": \"<string>\",\n    \"externalId\": \"<string>\",\n    \"kind\": \"<string>\",\n    \"title\": \"<string>\",\n    \"id\": \"<string>\",\n    \"originalTitle\": \"<string>\",\n    \"year\": \"<integer>\",\n    \"posterUrl\": \"<string>\",\n    \"overview\": \"<string>\",\n    \"originalLanguage\": \"<string>\",\n    \"countries\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"genres\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"platforms\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"runtimeMinutes\": \"<integer>\",\n    \"episodes\": \"<integer>\",\n    \"totalPages\": \"<integer>\",\n    \"externalRating\": \"<number>\"\n  },\n  \"progress\": 0,\n  \"rating\": \"<integer>\",\n  \"notes\": \"<string>\",\n  \"isFavorite\": false,\n  \"startedAt\": \"<date>\",\n  \"finishedAt\": \"<date>\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1608,7 +1608,7 @@
                 "method": "POST",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"status\": \"<string>\",\n  \"workId\": \"<string>\",\n  \"work\": {\n    \"source\": \"<string>\",\n    \"externalId\": \"<string>\",\n    \"kind\": \"<string>\",\n    \"title\": \"<string>\",\n    \"id\": \"<string>\",\n    \"originalTitle\": \"<string>\",\n    \"year\": \"<integer>\",\n    \"posterUrl\": \"<string>\",\n    \"overview\": \"<string>\",\n    \"originalLanguage\": \"<string>\",\n    \"countries\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"genres\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"platforms\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"runtimeMinutes\": \"<integer>\",\n    \"episodes\": \"<integer>\",\n    \"totalPages\": \"<integer>\",\n    \"externalRating\": \"<number>\"\n  },\n  \"progress\": 0,\n  \"rating\": \"<integer>\",\n  \"notes\": \"<string>\",\n  \"isFavorite\": false,\n  \"startedAt\": \"<date>\",\n  \"finishedAt\": \"<date>\"\n}",
+                  "raw": "{\n  \"status\": \"<string>\",\n  \"titleId\": \"<string>\",\n  \"title\": {\n    \"source\": \"<string>\",\n    \"externalId\": \"<string>\",\n    \"kind\": \"<string>\",\n    \"title\": \"<string>\",\n    \"id\": \"<string>\",\n    \"originalTitle\": \"<string>\",\n    \"year\": \"<integer>\",\n    \"posterUrl\": \"<string>\",\n    \"overview\": \"<string>\",\n    \"originalLanguage\": \"<string>\",\n    \"countries\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"genres\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"platforms\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"runtimeMinutes\": \"<integer>\",\n    \"episodes\": \"<integer>\",\n    \"totalPages\": \"<integer>\",\n    \"externalRating\": \"<number>\"\n  },\n  \"progress\": 0,\n  \"rating\": \"<integer>\",\n  \"notes\": \"<string>\",\n  \"isFavorite\": false,\n  \"startedAt\": \"<date>\",\n  \"finishedAt\": \"<date>\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1657,7 +1657,7 @@
                 "method": "POST",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"status\": \"<string>\",\n  \"workId\": \"<string>\",\n  \"work\": {\n    \"source\": \"<string>\",\n    \"externalId\": \"<string>\",\n    \"kind\": \"<string>\",\n    \"title\": \"<string>\",\n    \"id\": \"<string>\",\n    \"originalTitle\": \"<string>\",\n    \"year\": \"<integer>\",\n    \"posterUrl\": \"<string>\",\n    \"overview\": \"<string>\",\n    \"originalLanguage\": \"<string>\",\n    \"countries\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"genres\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"platforms\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"runtimeMinutes\": \"<integer>\",\n    \"episodes\": \"<integer>\",\n    \"totalPages\": \"<integer>\",\n    \"externalRating\": \"<number>\"\n  },\n  \"progress\": 0,\n  \"rating\": \"<integer>\",\n  \"notes\": \"<string>\",\n  \"isFavorite\": false,\n  \"startedAt\": \"<date>\",\n  \"finishedAt\": \"<date>\"\n}",
+                  "raw": "{\n  \"status\": \"<string>\",\n  \"titleId\": \"<string>\",\n  \"title\": {\n    \"source\": \"<string>\",\n    \"externalId\": \"<string>\",\n    \"kind\": \"<string>\",\n    \"title\": \"<string>\",\n    \"id\": \"<string>\",\n    \"originalTitle\": \"<string>\",\n    \"year\": \"<integer>\",\n    \"posterUrl\": \"<string>\",\n    \"overview\": \"<string>\",\n    \"originalLanguage\": \"<string>\",\n    \"countries\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"genres\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"platforms\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"runtimeMinutes\": \"<integer>\",\n    \"episodes\": \"<integer>\",\n    \"totalPages\": \"<integer>\",\n    \"externalRating\": \"<number>\"\n  },\n  \"progress\": 0,\n  \"rating\": \"<integer>\",\n  \"notes\": \"<string>\",\n  \"isFavorite\": false,\n  \"startedAt\": \"<date>\",\n  \"finishedAt\": \"<date>\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1706,7 +1706,7 @@
                 "method": "POST",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"status\": \"<string>\",\n  \"workId\": \"<string>\",\n  \"work\": {\n    \"source\": \"<string>\",\n    \"externalId\": \"<string>\",\n    \"kind\": \"<string>\",\n    \"title\": \"<string>\",\n    \"id\": \"<string>\",\n    \"originalTitle\": \"<string>\",\n    \"year\": \"<integer>\",\n    \"posterUrl\": \"<string>\",\n    \"overview\": \"<string>\",\n    \"originalLanguage\": \"<string>\",\n    \"countries\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"genres\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"platforms\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"runtimeMinutes\": \"<integer>\",\n    \"episodes\": \"<integer>\",\n    \"totalPages\": \"<integer>\",\n    \"externalRating\": \"<number>\"\n  },\n  \"progress\": 0,\n  \"rating\": \"<integer>\",\n  \"notes\": \"<string>\",\n  \"isFavorite\": false,\n  \"startedAt\": \"<date>\",\n  \"finishedAt\": \"<date>\"\n}",
+                  "raw": "{\n  \"status\": \"<string>\",\n  \"titleId\": \"<string>\",\n  \"title\": {\n    \"source\": \"<string>\",\n    \"externalId\": \"<string>\",\n    \"kind\": \"<string>\",\n    \"title\": \"<string>\",\n    \"id\": \"<string>\",\n    \"originalTitle\": \"<string>\",\n    \"year\": \"<integer>\",\n    \"posterUrl\": \"<string>\",\n    \"overview\": \"<string>\",\n    \"originalLanguage\": \"<string>\",\n    \"countries\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"genres\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"platforms\": [\n      \"<string>\",\n      \"<string>\"\n    ],\n    \"runtimeMinutes\": \"<integer>\",\n    \"episodes\": \"<integer>\",\n    \"totalPages\": \"<integer>\",\n    \"externalRating\": \"<number>\"\n  },\n  \"progress\": 0,\n  \"rating\": \"<integer>\",\n  \"notes\": \"<string>\",\n  \"isFavorite\": false,\n  \"startedAt\": \"<date>\",\n  \"finishedAt\": \"<date>\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"

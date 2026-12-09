@@ -4,9 +4,9 @@ import type {
   SearchQuery,
   SearchResponse,
   SourceReport,
-  WorkCandidate,
+  TitleCandidate,
 } from "../../shared";
-import { WorksRepository } from "../works/works.repository";
+import { TitlesRepository } from "../titles/titles.repository";
 import { ADAPTERS } from "./adapters.provider";
 import { applyFilters, dedupeCandidates, rankCandidates } from "./ranking";
 
@@ -17,7 +17,7 @@ const REQUEST_BUDGET_MS = 3_000;
 export class SearchService {
   constructor(
     @Inject(ADAPTERS) private readonly adapters: SourceAdapter[],
-    private readonly works: WorksRepository,
+    private readonly titles: TitlesRepository,
   ) {}
 
   async search(input: SearchQuery): Promise<SearchResponse> {
@@ -61,7 +61,7 @@ export class SearchService {
     );
 
     const sources: SourceReport[] = [];
-    const merged: WorkCandidate[] = [];
+    const merged: TitleCandidate[] = [];
     const totals: number[] = [];
     let failures = 0;
     let successes = 0;
@@ -112,12 +112,12 @@ export class SearchService {
     return response;
   }
 
-  /** Fills `id` for works that are already stored. A database hiccup must not fail a search. */
-  private async annotateStoredIds(candidates: WorkCandidate[]): Promise<WorkCandidate[]> {
+  /** Fills `id` for titles that are already stored. A database hiccup must not fail a search. */
+  private async annotateStoredIds(candidates: TitleCandidate[]): Promise<TitleCandidate[]> {
     if (candidates.length === 0) return candidates;
 
     try {
-      const stored = await this.works.findStoredIds(
+      const stored = await this.titles.findStoredIds(
         candidates.map(({ source, externalId }) => ({ source, externalId })),
       );
       if (stored.size === 0) return candidates;

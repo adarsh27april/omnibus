@@ -23,7 +23,7 @@ classDiagram
   class Repository {
     +listEntries(userId)
     +upsertEntry(entry)
-    +searchWorks(query)
+    +searchTitles(query)
     +getWork(id)
   }
   class PostgresRepository

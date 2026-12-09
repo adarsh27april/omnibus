@@ -6,13 +6,13 @@ import type {
   EntryList,
   EntryListQuery,
   EntryUpdate,
-  WorkCandidate,
+  TitleCandidate,
 } from "../../shared";
 import { DbService } from "../db/db.service";
-import { toWork, WORK_COLUMNS, type WorkRow } from "../works/works.repository";
+import { toTitle, TITLE_COLUMNS, type TitleRow } from "../titles/titles.repository";
 import { decodeCursor, encodeCursor, InvalidCursorError } from "./cursor";
 
-interface EntryRow extends WorkRow {
+interface EntryRow extends TitleRow {
   entry_id: string;
   status: Entry["status"];
   progress: number;
@@ -36,13 +36,13 @@ const ENTRY_COLUMNS = `
   to_char(e.finished_at, 'YYYY-MM-DD') AS finished_at,
   e.created_at AS entry_created_at,
   e.updated_at AS entry_updated_at,
-  ${WORK_COLUMNS}
+  ${TITLE_COLUMNS}
 `;
 
 function toEntry(row: EntryRow): Entry {
   return {
     id: String(row.entry_id),
-    work: toWork(row),
+    title: toTitle(row),
     status: row.status,
     progress: row.progress,
     rating: row.rating,
@@ -85,7 +85,7 @@ export class EntriesRepository {
     const rows = await this.db.query<EntryRow>(
       `SELECT ${ENTRY_COLUMNS}
          FROM user_entries e
-         JOIN works w ON w.id = e.work_id
+         JOIN titles w ON w.id = e.title_id
         WHERE e.id = $1 AND e.user_id = $2`,
       [entryId, userId],
     );
@@ -117,16 +117,16 @@ export class EntriesRepository {
     const rows = await this.db.query<EntryRow>(
       `SELECT ${ENTRY_COLUMNS}
          FROM user_entries e
-         JOIN works w ON w.id = e.work_id
+         JOIN titles w ON w.id = e.title_id
         WHERE e.user_id = $1
           AND ($2::text IS NULL OR e.status = $2)
           AND ($3::text IS NULL OR w.kind = $3)
           AND ($4::text IS NULL OR EXISTS (
-                SELECT 1 FROM work_countries c
-                 WHERE c.work_id = w.id AND lower(c.country) = lower($4)))
+                SELECT 1 FROM title_countries c
+                 WHERE c.title_id = w.id AND lower(c.country) = lower($4)))
           AND ($5::text IS NULL OR EXISTS (
-                SELECT 1 FROM work_genres g
-                 WHERE g.work_id = w.id AND lower(g.genre) = lower($5)))
+                SELECT 1 FROM title_genres g
+                 WHERE g.title_id = w.id AND lower(g.genre) = lower($5)))
           ${cursorClause}
         ORDER BY ${SORT_SQL[query.sort].order}
         LIMIT $${params.length}`,
@@ -156,17 +156,17 @@ export class EntriesRepository {
     return { items: page.map(toEntry), nextCursor };
   }
 
-  async create(userId: string, workId: string, input: EntryCreate): Promise<{ entry: Entry; created: boolean }> {
+  async create(userId: string, titleId: string, input: EntryCreate): Promise<{ entry: Entry; created: boolean }> {
     const rows = await this.db.query<{ id: string; inserted: boolean }>(
       `INSERT INTO user_entries
-         (user_id, work_id, status, progress, rating, notes, is_favorite, started_at, finished_at)
+         (user_id, title_id, status, progress, rating, notes, is_favorite, started_at, finished_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       ON CONFLICT (user_id, work_id) DO UPDATE
+       ON CONFLICT (user_id, title_id) DO UPDATE
          SET updated_at = user_entries.updated_at
        RETURNING id, (xmax = 0) AS inserted`,
       [
         userId,
-        workId,
+        titleId,
         input.status,
         input.progress,
         input.rating ?? null,
@@ -222,13 +222,13 @@ export class EntriesRepository {
   }
 
   /**
-   * Upserts a work by (source, externalId) and replaces its facets in one transaction.
+   * Upserts a title by (source, externalId) and replaces its facets in one transaction.
    * Search results are candidates; this is the only place a candidate becomes a row.
    */
-  async upsertWork(candidate: WorkCandidate): Promise<string> {
+  async upsertTitle(candidate: TitleCandidate): Promise<string> {
     return this.db.transaction(async (query) => {
       const rows = await query<{ id: string }>(
-        `INSERT INTO works
+        `INSERT INTO titles
            (source_id, external_id, kind, title, original_title, year, poster_url,
             overview, original_language, runtime_min, episodes, total_pages,
             rating_external, popularity)
@@ -267,17 +267,17 @@ export class EntriesRepository {
       );
 
       const id = rows[0]?.id;
-      if (!id) throw new Error("work upsert returned no row");
+      if (!id) throw new Error("title upsert returned no row");
 
       for (const [table, column, values] of [
-        ["work_genres", "genre", candidate.genres],
-        ["work_countries", "country", candidate.countries],
-        ["work_platforms", "platform", candidate.platforms],
+        ["title_genres", "genre", candidate.genres],
+        ["title_countries", "country", candidate.countries],
+        ["title_platforms", "platform", candidate.platforms],
       ] as const) {
-        await query(`DELETE FROM ${table} WHERE work_id = $1`, [id]);
+        await query(`DELETE FROM ${table} WHERE title_id = $1`, [id]);
         if (values.length > 0) {
           await query(
-            `INSERT INTO ${table} (work_id, ${column})
+            `INSERT INTO ${table} (title_id, ${column})
              SELECT $1, unnest($2::text[])
              ON CONFLICT DO NOTHING`,
             [id, values],

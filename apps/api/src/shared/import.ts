@@ -14,7 +14,7 @@ export const importRowSchema = z
     status: z.string().nullable().optional(),
     progress: z.number().int().nullable().optional(),
     rating: z.number().int().min(1).max(10).nullable().optional(),
-    matchedWorkId: z.string().nullable().optional(),
+    matchedTitleId: z.string().nullable().optional(),
     matchConfidence: z.number().nullable().optional(),
     error: z.string().nullable().optional(),
   })
