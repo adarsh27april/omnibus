@@ -2,7 +2,6 @@ import { Module } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { AuthModule } from "./modules/auth/auth.module";
 import { OriginGuard } from "./modules/auth/origin.guard";
-import { CacheModule } from "./modules/cache/cache.module";
 import { ConfigModule } from "./config/config.module";
 import { DbModule } from "./modules/db/db.module";
 import { HealthModule } from "./modules/health/health.module";
@@ -15,7 +14,6 @@ import { ImportsModule } from "./modules/imports/imports.module";
   imports: [
     ConfigModule,
     DbModule,
-    CacheModule,
     AuthModule,
     HealthModule,
     SearchModule,

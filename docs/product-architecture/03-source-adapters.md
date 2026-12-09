@@ -17,10 +17,10 @@ flowchart LR
   O --> N
   G --> N
   N --> SS
-  T -. responses .-> C[(Redis TTL cache)]
-  A -. responses .-> C
-  O -. responses .-> C
 ```
+
+No cache sits between the service and the adapters: responses go straight to the search service
+(ADR-029).
 
 ## Low-level architecture — adapter interface
 
@@ -45,13 +45,12 @@ classDiagram
   Registry o-- SourceAdapter
 ```
 
-## Low-level architecture — fan-out, timeout and cache
+## Low-level architecture — fan-out and timeout
 
 ```mermaid
 sequenceDiagram
   participant S as SearchService
   participant R as Registry
-  participant C as Cache
   participant T as TMDB
   participant A as AniList
   participant O as OpenLibrary
@@ -59,8 +58,6 @@ sequenceDiagram
   S->>R: enabled adapters
   R-->>S: [tmdb, anilist, openlibrary]
   par parallel, 2s timeout each
-    S->>C: get(key)
-    C-->>S: miss
     S->>T: search
   and
     S->>A: search
@@ -71,7 +68,6 @@ sequenceDiagram
   A-->>S: results
   O-->>S: results or timeout
   S->>S: normalize + merge + rank
-  S->>C: set(key, results, ttl)
   S-->>S: WorkCandidate[]
 ```
 

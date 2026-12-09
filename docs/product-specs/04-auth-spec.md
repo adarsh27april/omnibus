@@ -32,13 +32,12 @@ sequenceDiagram
   participant U as User
   participant W as Web
   participant A as API
-  participant R as Redis
   participant D as Postgres
   participant M as Email provider
 
   U->>W: enter email
   W->>A: POST /auth/email/request
-  A->>R: check request rate limit (email + IP)
+  A->>D: update fixed-window rate limits (email + IP)
   alt over limit
     A-->>W: 429 + Retry-After
   else allowed
@@ -61,6 +60,7 @@ sequenceDiagram
 
   U->>W: enter code
   W->>A: POST /auth/email/verify
+  A->>D: update fixed-window rate limits (email + IP)
   A->>D: load newest active code for email
   alt missing or expired or consumed
     A-->>W: 401 code_expired
@@ -108,8 +108,10 @@ providers does not change the flow.
 | Verify | 30 per 10 min | IP | 429 |
 | New sessions | 10 per hour | user | 429 |
 
-Limits live in Redis with sliding windows. If Redis is unavailable, fail closed for auth writes
-(return 503), never open.
+Limits live in Postgres as fixed-window counters (`rate_limits`, keyed by `key` and the
+epoch-aligned `window_start`). If the database is unavailable, auth writes fail closed (return 503),
+never open. Fixed windows trade exact sliding precision for one atomic upsert; the numeric limits
+above are unchanged. See ADR-029 and `docs/plans/drop-redis.md`.
 
 ## Session rules
 
@@ -195,7 +197,7 @@ launch.
 9. Logout → session row deleted, cookie cleared, protected endpoint returns 401.
 10. Expired session → 401, cookie cleared.
 11. Origin mismatch on POST → 403.
-12. Rate limit uses Redis; Redis down → auth writes return 503.
+12. Rate limit uses Postgres; database down → auth writes return 503 `dependency_down`.
 
 ## Open questions
 

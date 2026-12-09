@@ -26,7 +26,7 @@ not built yet. The living status is in `docs/product-architecture/10-codebase-ma
 | `apps/api/db` | Applied SQL migrations and the source seed |
 | `apps/api/scripts` | Operator CLIs (migrate, seed, Postman, AniList title backfill) |
 | `apps/web` | Vite + React + TypeScript app — sign-in, list, Discover |
-| `infra` | Local Postgres + Redis compose file |
+| `infra` | Local Postgres compose file |
 | `docs` | Product plan, architecture and build specs |
 | `design` | Omnibus UI mockups |
 | `apps/worker` | Planned: import workers, cleanup, images |
@@ -38,7 +38,7 @@ Prerequisites: Node 20+, pnpm via corepack, Docker.
 ```bash
 pnpm install
 cp .env.example .env
-pnpm db:up            # Postgres + Redis
+pnpm db:up            # Postgres
 pnpm db:migrate
 pnpm db:seed
 

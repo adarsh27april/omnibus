@@ -6,9 +6,8 @@ the module layout underneath it.
 ## Stack decision (recorded)
 
 Node.js + NestJS (on the Fastify adapter) + TypeScript for the API, Vite + React + TypeScript for
-the web app, Postgres for storage, Redis for short-lived cache, and Node.js TypeScript scripts for
-ETL/import. One language across the
-whole stack. Rationale: the workload is I/O-bound (external APIs + DB), a single language reduces
+the web app, Postgres for all storage (Redis is deferred, ADR-029), and Node.js TypeScript scripts
+for ETL/import. One language across the whole stack. Rationale: the workload is I/O-bound (external APIs + DB), a single language reduces
 normalization bugs, the ecosystem for auth/ORM/validation is mature, and the future local-first mode
 is JS/WASM so it stays aligned. The stack uses TypeScript throughout, with zod for runtime
 validation and shared types inferred from the schemas.
@@ -20,7 +19,6 @@ flowchart LR
   U[User browser] --> FE[Web app<br/>Vite + React + TS]
   FE -->|REST/JSON| API[API server<br/>Node.js + NestJS + TS]
   API --> PG[(Postgres)]
-  API --> RD[(Redis cache)]
   API --> ADP[Source adapter layer]
   ADP --> TMDB[TMDB API]
   ADP --> AL[AniList API]
@@ -57,12 +55,10 @@ flowchart TB
 
   subgraph data[Data]
     DB[(Postgres)]
-    CACHE[(Redis)]
   end
 
   Q -->|HTTP| H
   REPO --> DB
-  AD --> CACHE
   SCH -. type-only mirror in src/contract.ts .- web
 ```
 

@@ -39,6 +39,6 @@ Pulled from `AGENTS.md` §10 and `docs/product-specs/12-release-and-cutover.md`.
 ## Local environment (already done here)
 
 - [x] Node 20+, pnpm, Docker
-- [x] `.env` with `DATABASE_URL`, `REDIS_URL` and local secrets
+- [x] `.env` with `DATABASE_URL` and local secrets
 - [x] `pnpm db:up`, `pnpm db:migrate`, `pnpm db:seed`
 - [x] API on `:3001`, web app on `:5173`

@@ -31,14 +31,14 @@ flowchart LR
 
 **Status (2026-11-29):** M0 frozen. M1 complete. **M2 complete and verified locally:** the three
 source adapters (TMDB, AniList, Open Library), `GET /api/search` with fan-out, dedupe, filtering,
-ranking, partial results and a Redis cache, plus `GET /api/works/{id}`. Search was checked against
-the live sources; Redis reduced a repeat query from 1.95 s to 3 ms. TMDB reports `disabled` until
-`TMDB_API_KEY` is set.
+ranking and partial results (no response cache; Redis deferred, ADR-029), plus
+`GET /api/works/{id}`. Search was checked against the live sources; every search fans out until
+DB-first search lands. TMDB reports `disabled` until `TMDB_API_KEY` is set.
 
 **M3 complete and verified locally:** request/verify/logout/me, HMAC-hashed six-digit codes with a
-10-minute lifetime and 5 attempts, HttpOnly cookie sessions with a 30-day sliding expiry, Redis
-sliding-window rate limits that fail closed, Origin checks on writes, and a console email transport
-until OD-1 is decided. Verified against the real database and Redis: request → verify → `/me` →
+10-minute lifetime and 5 attempts, HttpOnly cookie sessions with a 30-day sliding expiry, Postgres
+fixed-window rate limits that fail closed, Origin checks on writes, and a console email transport
+until OD-1 is decided. Verified against the real database: request → verify → `/me` →
 logout, cooldown 429 with `Retry-After`, and a 403 on an origin mismatch. The CI workflow is
 committed but has not run on a remote yet.
 
@@ -100,7 +100,7 @@ Rules:
 | Bad migration | Forward fix preferred; if destructive, restore from backup per RPO |
 | Email provider outage | Show "sign-in is temporarily unavailable"; do not allow passwordless bypass |
 | Source outage | Partial search already degrades; show source status |
-| Redis outage | Search degrades to live calls; auth writes return 503 |
+| Postgres outage | Search still answers from live adapters; auth writes and list reads return 503 |
 
 Migrations must be backward compatible for one release so a rollback does not need a down-migration.
 

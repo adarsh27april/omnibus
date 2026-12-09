@@ -52,7 +52,7 @@ This is general practice, not legal advice.
   - apps/api/db: migrations and seeds.
   - apps/api/scripts: operator CLIs (migrate, seed, Postman generation, backfills).
 - docs: product-plan and product-architecture.
-- infra: docker-compose for local Postgres and Redis.
+- infra: docker-compose for local Postgres (Redis is deferred, ADR-029).
 - root files: package.json with workspaces, README, .env.example, and a LICENSE for the new code if
   one is chosen.
 

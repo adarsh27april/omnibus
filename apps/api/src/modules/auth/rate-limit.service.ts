@@ -1,18 +1,14 @@
-import { randomUUID } from "node:crypto";
-import {
-  Inject,
-  Injectable,
-  ServiceUnavailableException,
-  type OnModuleDestroy,
-} from "@nestjs/common";
-import { createClient } from "redis";
-import { ENV, type Env } from "../../config/env";
+import { Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { DbService } from "../db/db.service";
 
 export interface RateLimitResult {
   allowed: boolean;
-  /** Seconds until the oldest hit leaves the window. */
+  /** Seconds until the current fixed window ends. */
   retryAfter: number;
 }
+
+const CLEANUP_EVERY_HITS = 100;
+const RETENTION_MS = 24 * 60 * 60 * 1_000;
 
 function unavailable(): ServiceUnavailableException {
   return new ServiceUnavailableException({
@@ -22,65 +18,37 @@ function unavailable(): ServiceUnavailableException {
 }
 
 /**
- * Sliding-window rate limits in Redis. Auth writes fail closed (ADR-019):
- * if Redis cannot answer, the request is refused with 503 rather than allowed.
+ * Fixed-window rate limits in Postgres (ADR-029). Auth writes fail closed: if the
+ * database cannot answer, the request is refused with 503 rather than allowed.
  */
 @Injectable()
-export class RateLimitService implements OnModuleDestroy {
-  private readonly client: ReturnType<typeof createClient> | null = null;
-  private connecting: Promise<ReturnType<typeof createClient> | null> | null = null;
+export class RateLimitService {
+  private hits = 0;
 
-  constructor(@Inject(ENV) env: Env) {
-    if (!env.REDIS_URL) return;
-
-    this.client = createClient({
-      url: env.REDIS_URL,
-      disableOfflineQueue: true,
-      socket: { connectTimeout: 750, reconnectStrategy: false },
-    });
-    this.client.on("error", () => {
-      // Connection errors surface as 503 on the next auth write; no noisy stack per request.
-    });
-  }
-
-  private async handle(): Promise<ReturnType<typeof createClient>> {
-    const client = this.client;
-    if (!client) throw unavailable();
-    if (client.isReady) return client;
-
-    this.connecting ??= client
-      .connect()
-      .then(() => client)
-      .catch(() => null);
-
-    const connected = await this.connecting;
-    if (!connected) {
-      this.connecting = null;
-      throw unavailable();
-    }
-    return connected;
-  }
+  constructor(private readonly db: DbService) {}
 
   async hit(key: string, limit: number, windowSeconds: number): Promise<RateLimitResult> {
-    const client = await this.handle();
     const windowMs = windowSeconds * 1_000;
     const now = Date.now();
+    const windowStart = new Date(Math.floor(now / windowMs) * windowMs);
 
     try {
-      await client.zRemRangeByScore(key, 0, now - windowMs);
-      const count = await client.zCard(key);
+      const rows = await this.db.query<{ count: number }>(
+        `INSERT INTO rate_limits (key, window_start, count)
+         VALUES ($1, $2, 1)
+         ON CONFLICT (key, window_start)
+         DO UPDATE SET count = rate_limits.count + 1
+         RETURNING count`,
+        [key, windowStart],
+      );
 
-      if (count >= limit) {
-        const oldest = await client.zRangeWithScores(key, 0, 0);
-        const oldestScore = oldest[0]?.score ?? now;
-        return {
-          allowed: false,
-          retryAfter: Math.max(1, Math.ceil((oldestScore + windowMs - now) / 1_000)),
-        };
+      const count = rows[0]?.count ?? 1;
+      if (count > limit) {
+        const remainingMs = windowStart.getTime() + windowMs - now;
+        return { allowed: false, retryAfter: Math.max(1, Math.ceil(remainingMs / 1_000)) };
       }
 
-      await client.zAdd(key, { score: now, value: `${now}:${randomUUID()}` });
-      await client.pExpire(key, windowMs);
+      await this.cleanup(now);
       return { allowed: true, retryAfter: 0 };
     } catch (error) {
       if (error instanceof ServiceUnavailableException) throw error;
@@ -88,12 +56,17 @@ export class RateLimitService implements OnModuleDestroy {
     }
   }
 
-  async onModuleDestroy(): Promise<void> {
-    if (!this.client) return;
+  /** Old windows are dead weight; clear them roughly once every hundred hits. */
+  private async cleanup(now: number): Promise<void> {
+    this.hits += 1;
+    if (this.hits % CLEANUP_EVERY_HITS !== 0) return;
+
     try {
-      await this.client.quit();
+      await this.db.query("DELETE FROM rate_limits WHERE window_start < $1", [
+        new Date(now - RETENTION_MS),
+      ]);
     } catch {
-      // Shutdown must not depend on the cache.
+      // Housekeeping must never fail a rate-limit check.
     }
   }
 }

@@ -50,6 +50,17 @@ CREATE TABLE email_codes (
 CREATE INDEX email_codes_email_idx ON email_codes (lower(email), created_at DESC);
 CREATE INDEX email_codes_expires_idx ON email_codes (expires_at);
 
+-- Fixed-window rate limits, keyed by the limit key and an epoch-aligned window start.
+-- One atomic upsert per hit; rows older than a day are deleted opportunistically.
+CREATE TABLE rate_limits (
+  key text NOT NULL,
+  window_start timestamptz NOT NULL,
+  count integer NOT NULL DEFAULT 0,
+  PRIMARY KEY (key, window_start)
+);
+
+CREATE INDEX rate_limits_window_start_idx ON rate_limits (window_start);
+
 -- ---------------------------------------------------------------------------
 -- Catalog
 -- ---------------------------------------------------------------------------

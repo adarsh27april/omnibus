@@ -48,6 +48,12 @@ erDiagram
     timestamptz consumed_at
   }
 
+  RATE_LIMITS {
+    text key PK
+    timestamptz window_start PK
+    int count
+  }
+
   SOURCES {
     text id PK
     text name
@@ -146,6 +152,19 @@ The raw token exists only in the cookie. A database leak does not expose live se
 Requesting a new code invalidates any active code for that email. Expired or consumed rows are
 deleted by a cleanup job after 24 hours.
 
+### `rate_limits`
+
+| Column | Type | Rules |
+|---|---|---|
+| `key` | text | Limit key, e.g. `auth:req:email:<email>` |
+| `window_start` | timestamptz | Epoch-aligned start of the fixed window |
+| `count` | integer | Incremented atomically per hit; default 0 |
+
+Primary key `(key, window_start)`. `RateLimitService` floors `now` to the window length and runs one
+`INSERT … ON CONFLICT (key, window_start) DO UPDATE SET count = count + 1 RETURNING count`. A count
+above the limit denies with `retryAfter` to the end of the window. Rows older than a day are deleted
+opportunistically by the service. Postgres is the only store (ADR-029).
+
 ### `sources` and `source_kinds`
 
 `sources` is the registry (`tmdb`, `anilist`, `openlibrary`, `googlebooks`). `source_kinds` records
@@ -218,6 +237,8 @@ rows is acceptable after 90 days.
 | `sessions_token_hash` (unique) | Session resolution on every request |
 | `sessions_expires_idx` | Cleanup job |
 | `email_codes_email_idx` | Active code lookup and request throttling |
+| `rate_limits(key, window_start)` (PK) | Atomic fixed-window counter upsert |
+| `rate_limits_window_start_idx` | Opportunistic cleanup of old windows |
 | `works(source_id, external_id)` (unique) | Upsert and import matching |
 | `works_kind_year_idx` | Browse and filters |
 | `works_title_trgm_idx` | Fuzzy title search |
@@ -259,6 +280,7 @@ Rules that keep the port realistic:
 | Data | Retention | Job |
 |---|---|---|
 | Consumed/expired `email_codes` | 24 hours | Every 10 minutes |
+| `rate_limits` windows | 24 hours | Opportunistic, ~1 in 100 hits |
 | Expired `sessions` | Delete after expiry | Daily |
 | `import_rows` | 90 days | Daily |
 | Share images | 30 days | Daily lifecycle rule |

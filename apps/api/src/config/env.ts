@@ -5,7 +5,6 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().max(65535).default(3001),
   APP_ORIGIN: z.string().url().default("http://localhost:5173"),
   DATABASE_URL: z.string().url().optional(),
-  REDIS_URL: z.string().url().optional(),
   TMDB_API_KEY: z.string().min(1).optional(),
   EMAIL_PROVIDER: z.enum(["console"]).default("console"),
   EMAIL_FROM: z.string().email().optional(),

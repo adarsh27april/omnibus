@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { Inject, Injectable, ServiceUnavailableException } from "@nestjs/common";
 import { intersectKinds, type SourceAdapter } from "../../adapters";
 import type {
@@ -7,45 +6,22 @@ import type {
   SourceReport,
   WorkCandidate,
 } from "../../shared";
-import { CacheService } from "../cache/cache.service";
 import { WorksRepository } from "../works/works.repository";
 import { ADAPTERS } from "./adapters.provider";
 import { applyFilters, dedupeCandidates, rankCandidates } from "./ranking";
 
 const SOURCE_TIMEOUT_MS = 2_000;
 const REQUEST_BUDGET_MS = 3_000;
-const CACHE_TTL_SECONDS = 300;
-const EMPTY_CACHE_TTL_SECONDS = 60;
-
-function cacheKey(input: SearchQuery): string {
-  const fingerprint = JSON.stringify({
-    v: 1,
-    q: input.q.toLowerCase(),
-    kinds: [...input.kinds].sort(),
-    countries: [...input.countries].map((value) => value.toLowerCase()).sort(),
-    genres: [...input.genres].map((value) => value.toLowerCase()).sort(),
-    yearFrom: input.yearFrom ?? null,
-    yearTo: input.yearTo ?? null,
-    page: input.page,
-    limit: input.limit,
-  });
-  return `search:v1:${createHash("sha256").update(fingerprint).digest("hex")}`;
-}
 
 @Injectable()
 export class SearchService {
   constructor(
     @Inject(ADAPTERS) private readonly adapters: SourceAdapter[],
-    private readonly cache: CacheService,
     private readonly works: WorksRepository,
   ) {}
 
   async search(input: SearchQuery): Promise<SearchResponse> {
     const startedAt = Date.now();
-    const key = cacheKey(input);
-
-    const cached = await this.cache.getJson<SearchResponse>(key);
-    if (cached) return { ...cached, tookMs: Date.now() - startedAt };
 
     const runnable = this.adapters.filter(
       (adapter) => intersectKinds(adapter.kinds, input.kinds).length > 0,
@@ -132,12 +108,6 @@ export class SearchService {
       sources,
       results,
     };
-
-    await this.cache.setJson(
-      key,
-      response,
-      results.length === 0 ? EMPTY_CACHE_TTL_SECONDS : CACHE_TTL_SECONDS,
-    );
 
     return response;
   }

@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SourceAdapter } from "../../adapters";
 import type { SearchQuery, WorkCandidate } from "../../shared";
-import type { CacheService } from "../cache/cache.service";
 import type { WorksRepository } from "../works/works.repository";
 import { SearchService } from "./search.service";
 
@@ -53,19 +52,6 @@ function fakeAdapter(
   return adapter;
 }
 
-function memoryCache(): CacheService {
-  const store = new Map<string, unknown>();
-  return {
-    configured: true,
-    async getJson<T>(key: string) {
-      return (store.get(key) as T | undefined) ?? null;
-    },
-    async setJson(key: string, value: unknown) {
-      store.set(key, value);
-    },
-  } as unknown as CacheService;
-}
-
 function emptyRepository(): WorksRepository {
   return {
     findById: vi.fn(async () => null),
@@ -74,11 +60,9 @@ function emptyRepository(): WorksRepository {
 }
 
 describe("SearchService", () => {
-  let cache: CacheService;
   let repository: WorksRepository;
 
   beforeEach(() => {
-    cache = memoryCache();
     repository = emptyRepository();
   });
 
@@ -91,7 +75,7 @@ describe("SearchService", () => {
       candidates: [candidate({ source: "anilist", kind: "anime", externalId: "3", title: "Dune" })],
       total: 2,
     });
-    const service = new SearchService([tmdb, anilist], cache, repository);
+    const service = new SearchService([tmdb, anilist], repository);
 
     const response = await service.search(query);
 
@@ -109,7 +93,7 @@ describe("SearchService", () => {
       failure: "timeout",
       error: "timed out",
     });
-    const service = new SearchService([tmdb, anilist], cache, repository);
+    const service = new SearchService([tmdb, anilist], repository);
 
     const response = await service.search(query);
 
@@ -127,7 +111,7 @@ describe("SearchService", () => {
   it("fails with 503 source_unavailable when every source fails", async () => {
     const tmdb = fakeAdapter("tmdb", ["movie"], { candidates: [], failure: "error" });
     const anilist = fakeAdapter("anilist", ["anime"], { candidates: [], failure: "error" });
-    const service = new SearchService([tmdb, anilist], cache, repository);
+    const service = new SearchService([tmdb, anilist], repository);
 
     await expect(service.search(query)).rejects.toMatchObject({
       status: 503,
@@ -139,7 +123,7 @@ describe("SearchService", () => {
     const tmdb = fakeAdapter("tmdb", ["movie", "series"], { candidates: [] });
     const anilist = fakeAdapter("anilist", ["anime", "manga"], { candidates: [] });
     const openlibrary = fakeAdapter("openlibrary", ["book"], { candidates: [] });
-    const service = new SearchService([tmdb, anilist, openlibrary], cache, repository);
+    const service = new SearchService([tmdb, anilist, openlibrary], repository);
 
     const response = await service.search({ ...query, kinds: ["anime"] });
 
@@ -156,21 +140,21 @@ describe("SearchService", () => {
         candidate({ externalId: "2", title: "Dune Drifter", countries: ["gb"], genres: ["Drama"], year: 2020 }),
       ],
     });
-    const service = new SearchService([tmdb], cache, repository);
+    const service = new SearchService([tmdb], repository);
 
     const response = await service.search({ ...query, countries: ["US"], yearFrom: 2021 });
 
     expect(response.results.map((result) => result.externalId)).toEqual(["1"]);
   });
 
-  it("serves the second identical query from cache", async () => {
+  it("does not cache in-process; the catalog replaces the response cache", async () => {
     const tmdb = fakeAdapter("tmdb", ["movie"], { candidates: [candidate()] });
-    const service = new SearchService([tmdb], cache, repository);
+    const service = new SearchService([tmdb], repository);
 
     await service.search(query);
     await service.search(query);
 
-    expect(tmdb.calls).toBe(1);
+    expect(tmdb.calls).toBe(2);
   });
 
   it("treats an unconfigured source as disabled, not as a partial failure", async () => {
@@ -179,7 +163,7 @@ describe("SearchService", () => {
       failure: "disabled",
       error: "TMDB_API_KEY not set",
     });
-    const service = new SearchService([tmdb], cache, repository);
+    const service = new SearchService([tmdb], repository);
 
     const response = await service.search({ ...query, kinds: ["movie"] });
 
@@ -196,7 +180,7 @@ describe("SearchService", () => {
       findById: vi.fn(async () => null),
       findStoredIds: vi.fn(async () => new Map([["tmdb:1", "42"]])),
     } as unknown as WorksRepository;
-    const service = new SearchService([tmdb], cache, repository);
+    const service = new SearchService([tmdb], repository);
 
     const response = await service.search(query);
 
@@ -211,7 +195,7 @@ describe("SearchService", () => {
         throw new Error("database down");
       }),
     } as unknown as WorksRepository;
-    const service = new SearchService([tmdb], cache, repository);
+    const service = new SearchService([tmdb], repository);
 
     const response = await service.search(query);
 

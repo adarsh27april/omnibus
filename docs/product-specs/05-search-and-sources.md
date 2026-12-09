@@ -95,25 +95,18 @@ Normalisation rules:
 ```mermaid
 sequenceDiagram
   participant S as SearchService
-  participant C as Cache
   participant T as TMDB
   participant A as AniList
   participant O as OpenLibrary
 
-  S->>C: get(cacheKey)
-  alt hit
-    C-->>S: cached candidates
-  else miss
-    par parallel, 2s timeout each
-      S->>T: search
-    and
-      S->>A: search
-    and
-      S->>O: search
-    end
-    S->>S: normalise + merge + rank
-    S->>C: set(cacheKey, ttl)
+  par parallel, 2s timeout each
+    S->>T: search
+  and
+    S->>A: search
+  and
+    S->>O: search
   end
+  S->>S: normalise + merge + filter + rank
   S-->>S: results + source status
 ```
 
@@ -123,18 +116,14 @@ sequenceDiagram
 - If **all** sources fail, return `503 source_unavailable`.
 - One retry only for idempotent GETs on network errors, with jitter. Never retry a 4xx.
 
-## Cache
+## Response cache
 
-| Key | Value | TTL |
-|---|---|---|
-| `search:v1:{sha256(query+filters+page)}` | serialised candidates + source status | 5 minutes |
-| `work:v1:{source}:{externalId}` | normalised work | 24 hours |
-| `filters:v1` | facet values | 1 hour |
+There is **no response cache** in v1. The Redis cache was removed with ADR-029, so every search
+calls the adapters directly. The DB-first catalog (`docs/plans/search-catalog.md`) is the planned
+replacement: it answers from Postgres and only fans out when it must.
 
-- Redis is a cache, never a source of truth.
-- Cache failures degrade to live calls, not errors.
-- Do not cache empty results for more than 60 seconds.
-- Include a schema version in the key so a normalisation change invalidates old entries.
+If a cache returns, it must stay a cache: never a source of truth, failures degrade to live calls,
+empty results are short-lived, and the key carries a schema version.
 
 ## Ranking
 
@@ -164,7 +153,7 @@ The UI must not depend on cross-source score comparability. Show source badges.
 | One source 5xx | Return others, status `error` |
 | One source not configured | Report status `disabled`; not a partial result |
 | All sources fail | `503 source_unavailable` (a disabled-only request returns an empty 200) |
-| Redis down | Skip cache, call sources |
+| Database down | Search still answers from live adapters; stored-ID annotation and entry writes fail |
 | Invalid upstream payload | Drop that item, log a warning, never 500 |
 | Query too short | `400 validation_failed` (min 1 non-space char) |
 

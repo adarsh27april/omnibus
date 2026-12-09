@@ -56,7 +56,8 @@ If a change touches an earlier layer, update the later one in the same change.
 ### Decided
 
 - Product scope, media model and status vocabulary.
-- Stack: Vite + React + TS, Node + NestJS (Fastify adapter) + TS, Postgres, Redis, Zod.
+- Stack: Vite + React + TS, Node + NestJS (Fastify adapter) + TS, Postgres, Zod. Postgres-only
+  runtime; Redis is deferred (ADR-029).
 - Auth: passwordless email code, no Google, no password, no phone.
 - No guest draft; search is public, writes require a session.
 - Fork the friend's repo with written permission; monorepo layout.
@@ -74,7 +75,7 @@ If a change touches an earlier layer, update the later one in the same change.
 ### Still open (non-blocking for local development)
 
 - Transactional email provider (Resend / Postmark / SES) and sending domain.
-- Hosting provider and region for API, Postgres and Redis.
+- Hosting provider and region for the API and Postgres.
 - Package manager: pnpm (in use since M1); ORM still open (Drizzle proposed).
 - Share-image rendering approach (Satori + resvg proposed).
 - Public product name and domain.

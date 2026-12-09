@@ -10,7 +10,6 @@ flowchart LR
   U[Person<br/>browser] --> APP[Omnibus web app]
   APP --> API[Omnibus API]
   API --> DB[(Postgres)]
-  API --> RD[(Redis)]
   API --> MAIL[Email provider]
   API --> TMDB[TMDB]
   API --> AL[AniList]
@@ -40,7 +39,6 @@ flowchart TB
 
   subgraph Data
     PG[(Postgres)]
-    REDIS[(Redis)]
     OBJ[(Object storage<br/>share images)]
   end
 
@@ -52,12 +50,10 @@ flowchart TB
   U[Browser] --> CDN --> WEB
   U --> PROXY --> API
   API --> PG
-  API --> REDIS
   API --> MAIL
   API --> SRC
   API --> OBJ
   WORKER --> PG
-  WORKER --> REDIS
   WORKER --> OBJ
   WORKER --> MAIL
 ```
@@ -67,8 +63,8 @@ Design rules:
 - **Same origin.** The web app and API are served from one host; `/api` is proxied to the API
   container. This keeps the session cookie first-party and removes CORS from the critical path.
 - **Static web.** The Vite build is plain files; it can live on any CDN.
-- **Stateless API.** All state is in Postgres, Redis or object storage, so the API scales
-  horizontally.
+- **Stateless API.** All state is in Postgres or object storage, so the API scales
+  horizontally. Redis is deferred until a second cache/coordination use case earns it (ADR-029).
 - **Separate worker.** Imports, code cleanup and share-image rendering must not block request
   handlers.
 
@@ -88,7 +84,6 @@ flowchart TB
   SVC --> REPO[Repository]
   SVC --> ADP[Source adapters]
   REPO --> PG[(Postgres)]
-  SVC --> RD[(Redis)]
   SVC -. failure .-> F[Exception filter<br/>problem+json]
 ```
 
@@ -99,7 +94,7 @@ Feature modules under `apps/api/src/modules/`:
 | `auth` | code request/verify, sessions, logout, me |
 | `users` | profile, export, delete |
 | `works` | work detail, upsert |
-| `search` | fan-out, cache, ranking |
+| `search` | fan-out, ranking, partial results |
 | `entries` | CRUD over user entries |
 | `imports` | job intake and status |
 | `wrapped` | aggregates and stats |
@@ -146,8 +141,7 @@ browser.
 | `NODE_ENV` | yes | `development`, `test`, `production` |
 | `APP_ORIGIN` | yes | Public origin, used for cookies and links |
 | `PORT` | yes | API listen port |
-| `DATABASE_URL` | yes | Postgres connection string |
-| `REDIS_URL` | yes | Cache and rate-limit store |
+| `DATABASE_URL` | yes | Postgres connection string; also the rate-limit store |
 | `SESSION_SECRET` | yes | HMAC key for hashing session tokens |
 | `CODE_SECRET` | yes | HMAC key for hashing email codes |
 | `EMAIL_PROVIDER` | yes | `resend`, `postmark` or `ses` |
@@ -169,7 +163,7 @@ Startup must fail fast if a required variable is missing or malformed.
 flowchart LR
   PR[Pull request] --> LINT[Lint + typecheck]
   LINT --> UNIT[Unit tests]
-  UNIT --> INT[Integration tests<br/>Postgres + Redis]
+  UNIT --> INT[Integration tests<br/>Postgres]
   INT --> CONTRACT[OpenAPI + schema validation]
   CONTRACT --> BUILD[Build web + api]
   BUILD --> PREVIEW[Preview deploy]
@@ -202,13 +196,14 @@ Gates:
 | RTO | 4 hours |
 | Restore drill | Quarterly, on staging |
 | Object storage | Versioning on; lifecycle rule for old share images |
-| Redis | Not backed up; it is a cache |
+
+Redis is not part of the stack (ADR-029), so there is no cache tier to back up or restore.
 
 ## Observability
 
 - **Logs:** structured JSON (pino), request id on every line, no secrets or email bodies.
-- **Metrics:** request rate, error rate, p50/p95/p99 latency, DB pool saturation, cache hit rate,
-  email send failures, source adapter error rate.
+- **Metrics:** request rate, error rate, p50/p95/p99 latency, DB pool saturation, source adapter
+  latency/error rate, email send failures, rate-limit refusals.
 - **Traces:** OpenTelemetry across HTTP → service → adapter → DB.
 - **Alerts:** 5xx rate, p95 latency, login failure spike, email bounce rate, backup failure,
   certificate expiry.
@@ -221,7 +216,6 @@ Gates:
 | Stored works | 100,000 |
 | Stored entries | 500,000 |
 | Peak API requests | 50 req/s |
-| Search cache hit rate | > 60% |
 | Postgres size | < 5 GB |
 
 These are planning numbers, not limits. Revisit after launch.

@@ -8,7 +8,7 @@ Test pyramid plus the gates that block a merge or release.
 flowchart TB
   E2E[E2E · Playwright · few, critical journeys]
   CONTRACT[Contract · OpenAPI + SQL schema]
-  INT[Integration · NestJS + Postgres + Redis]
+  INT[Integration · NestJS + Postgres]
   UNIT[Unit · pure functions, adapters, validation]
   E2E --> CONTRACT --> INT --> UNIT
 ```
@@ -43,7 +43,8 @@ flowchart TB
 - `PATCH /entries/{id}` partial updates; validation failures.
 - `DELETE /entries/{id}` idempotent.
 - `GET /entries` cursor pagination stability under concurrent inserts.
-- Rate limits trip at the documented thresholds.
+- Rate limits trip at the documented thresholds; fixed-window counters live in `rate_limits`, and a
+  database failure returns 503 `dependency_down`.
 - `GET /search` with one source failing returns partial; all failing returns 503.
 - Import job lifecycle with a small fixture file.
 - Migration up from empty DB; seed script idempotent.
@@ -81,7 +82,7 @@ Scenarios (k6):
 
 | Scenario | Shape | Pass criteria |
 |---|---|---|
-| Search burst | 50 RPS for 5 min, 60% cache hit | p95 ≤ 2 s, error < 1% |
+| Search burst | 50 RPS for 5 min (live adapters) | p95 ≤ 2 s, error < 1% |
 | List read | 100 RPS for 5 min | p95 ≤ 400 ms |
 | Write burst | 20 RPS creates/updates | p95 ≤ 600 ms, zero duplicates |
 | Auth burst | 10 RPS request+verify | No lockouts, rate limits correct |

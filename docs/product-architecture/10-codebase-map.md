@@ -17,8 +17,7 @@ flowchart LR
   U[Browser / user] -->|HTTP :5173| FE[Web app<br/>Vite + React + TS<br/>apps/web]
   FE -->|relative /api/*| PX[Vite dev proxy<br/>→ localhost:3001]
   PX --> API[API server<br/>NestJS on Fastify + TS<br/>apps/api<br/>prefix /api]
-  API --> PG[(Postgres 15+<br/>catalog + users + entries + imports)]
-  API --> RD[(Redis<br/>cache + rate-limit windows)]
+  API --> PG[(Postgres 15+<br/>catalog · users · entries · imports<br/>sessions · codes · rate limits)]
   API --> ADP[Adapter layer<br/>apps/api/src/adapters]
   ADP --> TMDB[TMDB API]
   ADP --> AL[AniList GraphQL]
@@ -46,17 +45,15 @@ flowchart TB
     VITE[Vite dev server :5173<br/>proxy /api → :3001]
     API[API :3001/api<br/>FastifyAdapter trustProxy]
     PG[(Postgres :5432<br/>omnibus DB)]
-    RD[(Redis :6379)]
   end
   REACT -->|/api/*| VITE --> API
   API --> PG
-  API --> RD
   API -.->|console| LOG[API stdout<br/>sign-in codes]
 ```
 
 - `pnpm dev` at the repo root starts **only the API**. Start the web app separately with
   `pnpm --filter web dev` (Vite, port 5173).
-- `pnpm db:up` runs `infra/docker-compose.yml` (Postgres + Redis) with credentials from `.env`.
+- `pnpm db:up` runs `infra/docker-compose.yml` (Postgres only) with credentials from `.env`.
 - The Vite proxy keeps browser calls same-origin; the API still applies its own `/api` prefix.
 - The browser sends `Origin: http://localhost:5173` on unsafe methods; the global `OriginGuard`
   checks it against `APP_ORIGIN`.
@@ -66,7 +63,9 @@ flowchart TB
 ## 3. Database
 
 Authoritative DDL: `docs/product-specs/db/schema.sql`, applied as
-`apps/api/db/migrations/0001_init.sql` (in a transaction by `apps/api/scripts/migrate.ts`). All
+`apps/api/db/migrations/0001_init.sql` and `0003_rate_limits.sql` (each in a transaction by
+`apps/api/scripts/migrate.ts`; `0002` belongs to the search-catalog plan and is not applied here).
+All
 queries are parameterised (`$1, $2, …`) through `DbService`; repositories own SQL, services never
 do. `updated_at` is app-managed — no triggers (deliberate, for a future SQLite port).
 
@@ -102,6 +101,11 @@ erDiagram
     timestamptz expires_at "10 min"
     timestamptz consumed_at "single use"
     timestamptz created_at
+  }
+  RATE_LIMITS {
+    text key PK "auth:req/verify/session:*"
+    timestamptz window_start PK "epoch-aligned fixed window"
+    integer count "incremented atomically"
   }
   SOURCES {
     text id PK "tmdb/anilist/openlibrary/googlebooks"
@@ -221,7 +225,7 @@ Notes on the diagram:
 
 | Group | Tables | Role |
 |---|---|---|
-| Auth | `users`, `sessions`, `email_codes` | Users, cookie sessions (hashed token), one-time sign-in codes |
+| Auth | `users`, `sessions`, `email_codes`, `rate_limits` | Users, cookie sessions (hashed token), one-time sign-in codes, fixed-window counters |
 | Catalog | `sources`, `source_kinds`, `works`, `work_genres`, `work_countries`, `work_platforms` | Source registry + normalised works and facets |
 | Personal | `user_entries` | A user's status/progress/rating per work |
 | Imports | `imports`, `import_rows` | Import jobs + per-row audit/match confidence |
@@ -238,6 +242,7 @@ googlebooks→book.
 | `users` | unique `lower(email)` |
 | `sessions` | `user_id`; `expires_at` |
 | `email_codes` | `lower(email), created_at DESC`; `expires_at` |
+| `rate_limits` | primary key `(key, window_start)`; `window_start` for cleanup |
 | `works` | `kind, year`; `popularity DESC`; GIN trigram on `title` (`pg_trgm`) |
 | `work_genres` / `work_countries` / `work_platforms` | one on the facet column |
 | `user_entries` | `user_id, status`; `work_id`; `user_id, updated_at DESC` |
@@ -248,9 +253,9 @@ googlebooks→book.
 
 | Module | Tables read / written |
 |---|---|
-| auth | `email_codes`, `users` (upsert on `lower(email)`), `sessions` (30-day sliding expiry) |
+| auth | `email_codes`, `users` (upsert on `lower(email)`), `sessions` (30-day sliding expiry), `rate_limits` (fixed-window upsert + opportunistic cleanup) |
 | works | `works` + facet subqueries; `findStoredIds` joins `sources` (used by search) |
-| search | **no direct writes**; calls `works.findStoredIds` to annotate stored IDs; cache is Redis |
+| search | **no direct writes**; calls `works.findStoredIds` to annotate stored IDs; no response cache (ADR-029) |
 | entries | `user_entries`; reads `works` + facets; writes `works`/facets in a transaction (`upsertWork`) |
 | imports | `imports` only in code (see gaps — `import_rows` is declared but unused) |
 | health | none; `DbService.status()` runs `select 1` |
@@ -324,7 +329,6 @@ sequenceDiagram
   participant FE as Web app
   participant API as API /api/search
   participant SVC as SearchService
-  participant RD as Redis cache
   participant AD as ADAPTERS
   participant TM as TMDB
   participant AL as AniList
@@ -332,25 +336,18 @@ sequenceDiagram
 
   FE->>API: GET /api/search?q=...&kinds=...
   API->>SVC: SearchQueryDto (Zod)
-  SVC->>RD: getJson(search:v1:sha256)
-  alt cache hit
-    RD-->>SVC: SearchResponse
-    SVC-->>API: cached response (tookMs recomputed)
-  else cache miss
-    SVC->>AD: filter adapters by intersectKinds
-    par fan-out (Promise.all, 3s budget)
-      AD->>TM: GET /search/multi
-      AD->>AL: POST GraphQL (one per kind)
-      AD->>OL: GET /search.json
-    end
-    TM-->>AD: TmdbSearchResponse
-    AL-->>AD: AniListPage
-    OL-->>AD: OpenLibraryResponse
-    AD-->>SVC: AdapterResult[] (candidates/failure/total)
-    Note over SVC: build SourceReport · filters → dedupe → rank → DB id annotation
-    SVC->>RD: setJson(key, response, 300s or 60s if empty)
-    SVC-->>API: SearchResponse
+  SVC->>AD: filter adapters by intersectKinds
+  par fan-out (Promise.all, 3s budget)
+    AD->>TM: GET /search/multi
+    AD->>AL: POST GraphQL (one per kind)
+    AD->>OL: GET /search.json
   end
+  TM-->>AD: TmdbSearchResponse
+  AL-->>AD: AniListPage
+  OL-->>AD: OpenLibraryResponse
+  AD-->>SVC: AdapterResult[] (candidates/failure/total)
+  Note over SVC: build SourceReport · filters → dedupe → rank → DB id annotation
+  SVC-->>API: SearchResponse
   API-->>FE: 200 application/json
 ```
 
@@ -394,15 +391,12 @@ reports a number; otherwise `total` is `null`.
 
 ## 5. Response processing (the search pipeline)
 
-`SearchService.search()` — constants: `SOURCE_TIMEOUT_MS=2000`, `REQUEST_BUDGET_MS=3000`,
-`CACHE_TTL_SECONDS=300`, `EMPTY_CACHE_TTL_SECONDS=60`.
+`SearchService.search()` — constants: `SOURCE_TIMEOUT_MS=2000`, `REQUEST_BUDGET_MS=3000`. There is
+no response cache: every call fans out.
 
 ```mermaid
 flowchart TD
-  A[SearchQueryDto<br/>q, kinds, countries, genres, years, page, limit] --> B[cacheKey<br/>search:v1:sha256]
-  B --> C{Redis hit?}
-  C -->|yes| Z1[return cached<br/>tookMs recomputed]
-  C -->|no| D[adapters filtered by kinds]
+  A[SearchQueryDto<br/>q, kinds, countries, genres, years, page, limit] --> D[adapters filtered by kinds]
   D -->|none runnable| Z2[empty 200<br/>total null, partial false]
   D --> E[Promise.all fan-out<br/>3s budget / 2s per source]
   E --> F[Build SourceReport + merged candidates<br/>count failures vs successes]
@@ -413,8 +407,7 @@ flowchart TD
   I --> J[rankCandidates]
   J --> K[annotateStoredIds<br/>DB lookup, errors swallowed]
   K --> L[Assemble SearchResponse<br/>total, partial, tookMs]
-  L --> M[cache.setJson<br/>300s / 60s if empty]
-  M --> Z4[200 SearchResponse]
+  L --> Z4[200 SearchResponse]
 ```
 
 ### 5.1 Ranking — deterministic comparator chain
@@ -428,16 +421,20 @@ Each step applies only when the previous one ties:
 4. `sourcePriority` ascending (`tmdb`, `anilist`, `openlibrary`, unknown last).
 5. `externalId.localeCompare` ascending (fully stable).
 
-### 5.2 Cache keys and TTLs
+### 5.2 Rate-limit counters
 
-| Key | TTL | Notes |
+| Key pattern | Window | Notes |
 |---|---|---|
-| `search:v1:<sha256 of normalised query>` | 300 s (60 s if no results) | Only cache key implemented. `v:1` in the fingerprint invalidates on normalisation changes. |
-| `auth:req:*`, `auth:verify:*`, `auth:session:*` | sliding windows | Redis sorted sets; fail-closed if Redis down. |
-| `work:v1:*`, `filters:v1` | — | Documented in the spec but **not implemented**. |
+| `auth:req:cooldown:<email>` | 60 s | 1 hit |
+| `auth:req:email:<email>` / `auth:req:ip:<ip>` | 1 h | 5 / 20 hits |
+| `auth:verify:email:<email>` / `auth:verify:ip:<ip>` | 10 min | 10 / 30 hits |
+| `auth:session:user:<id>` | 1 h | 10 hits |
 
-`CacheService` degrades gracefully: any Redis error → cache miss/no-op, never fails a request.
-Rate-limit service does the opposite: Redis down → `503 dependency_down`.
+`RateLimitService.hit()` writes one row per `(key, window_start)` in Postgres with an atomic
+`INSERT … ON CONFLICT (key, window_start) DO UPDATE SET count = count + 1 RETURNING count`. A count
+above the limit denies with `retryAfter` to the end of the epoch-aligned window. Rows older than a
+day are deleted opportunistically (roughly 1 in 100 hits). There is **no** response cache (ADR-029),
+and a Postgres failure fails closed → `503 dependency_down`.
 
 ### 5.3 Error rendering
 
@@ -464,7 +461,6 @@ flowchart LR
   G -->|others| SVC[Service]
   SG --> SVC
   SVC --> REPO[Repository] --> DB[(Postgres)]
-  SVC --> RD[(Redis)]
   SVC --> AD[Adapters] --> EXT[External APIs]
   SVC --> FILTER[ProblemDetailsFilter on error]
   FILTER --> RES[problem+json]
@@ -500,7 +496,6 @@ sequenceDiagram
   participant B as Browser
   participant FE as AuthProvider
   participant API as API
-  participant RD as Redis
   participant PG as Postgres
   participant MAIL as Console email
 
@@ -517,12 +512,12 @@ sequenceDiagram
 
   Note over FE,MAIL: SignIn component — email step → code step
   FE->>API: POST /api/auth/email/request {email}
-  API->>RD: rate-limit windows (cooldown 1/60s, email 5/h, ip 20/h)
+  API->>PG: rate-limit upserts (cooldown 1/60s, email 5/h, ip 20/h)
   API->>PG: invalidate old codes, insert HMAC(code) 10 min
   API->>MAIL: log 6-digit code to stdout
   API-->>FE: 202 {message, retryAfterSeconds:60}
   FE->>API: POST /api/auth/email/verify {email, code}
-  API->>RD: verify limits (email 10/10min, ip 30/10min)
+  API->>PG: verify-limit upserts (email 10/10min, ip 30/10min)
   API->>PG: find active code → check attempts → constant-time hash compare
   API->>PG: findOrCreateUser, session limit 10/h, insert session (30d)
   API-->>FE: 200 {user, isNewUser} + Set-Cookie sid=… (HttpOnly, SameSite=Lax)
@@ -536,7 +531,7 @@ sequenceDiagram
 Codes: 6 digits via `crypto.randomInt`, stored as `HMAC-SHA256(code, CODE_SECRET)`, 10-min expiry,
 5 attempts, single use. Sessions: `randomBytes(32).toString('base64url')`, stored as
 `HMAC-SHA256(token, SESSION_SECRET)`, sliding expiry touched at most hourly. Rate limits fail
-**closed** — Redis down → `503 dependency_down`.
+**closed** — Postgres down → `503 dependency_down`.
 
 ### 6.4 Entries and search from the FE
 
@@ -622,7 +617,7 @@ System theme follows `prefers-color-scheme` live through a `matchMedia` listener
 
 | Route | Guard | Validation | Status | Notes |
 |---|---|---|---|---|
-| `GET /api/health` | none | — | 200 / 503 | `{status, version, checks:{database, redis}}`; down → 503 |
+| `GET /api/health` | none | — | 200 / 503 | `{status, version, checks:{database}}`; database down → 503, not configured → degraded |
 | `GET /api/search` | none (OriginGuard safe) | `SearchQueryDto` (Zod) | 200 / 400 / 503 | public |
 | `GET /api/works/{id}` | none | numeric id check | 200 / 404 | DB-only; no cache/adapter lookup |
 | `POST /api/auth/email/request` | OriginGuard | `EmailRequestDto` | 202 / 429 / 503 | console email |
@@ -650,15 +645,15 @@ sequenceDiagram
   participant CTRL as Controller (thin)
   participant S as Service (behaviour)
   participant R as Repository (SQL)
-  participant D as Postgres / Redis / adapters
+  participant D as Postgres / adapters
 
   C->>F: HTTP request
   F->>G: OriginGuard → ZodValidationPipe
   G->>CTRL: typed, authorised input
   CTRL->>S: call service method
   S->>R: repository call
-  R->>D: parameterised SQL / cache / upstream fetch
-  D-->>R: rows / cache value / candidates
+  R->>D: parameterised SQL / upstream fetch
+  D-->>R: rows / candidates
   R-->>S: domain objects
   S-->>CTRL: result
   CTRL-->>C: JSON (or problem+json via filter)
@@ -678,8 +673,7 @@ Injected globally as `ENV` from `apps/api/src/config/env.ts` (Zod-validated at b
 | `NODE_ENV` | `development` | production gates; `secure` cookie flag |
 | `PORT` | `3001` | API listen port |
 | `APP_ORIGIN` | `http://localhost:5173` | OriginGuard |
-| `DATABASE_URL` | — (required in production) | `pg.Pool` (max 10, connect 2 s) |
-| `REDIS_URL` | — | cache + rate limits (connect 750 ms, no reconnect) |
+| `DATABASE_URL` | — (required in production) | `pg.Pool` (max 10, connect 2 s); all storage, including `rate_limits` |
 | `TMDB_API_KEY` | — | TMDB adapter; absence → source `disabled` |
 | `EMAIL_PROVIDER` | `console` | auth email transport |
 | `EMAIL_FROM` | — | auth email |
@@ -697,13 +691,13 @@ This section is part of the "mirror the code" promise: it records where the impl
 
 | # | Gap | Reality in code |
 |---|---|---|
-| 1 | Search caching | Only `search:v1:…` is implemented; `work:v1` (24 h) and `filters:v1` (1 h) are spec-only |
-| 2 | `GET /works/{id}` | DB-only; no Redis cache and no adapter `get()` enrichment as the spec describes |
+| 1 | Search caching | **No** response cache at all (Redis removed, ADR-029). `work:v1` and `filters:v1` remain spec-only ideas; DB-first search is the planned replacement |
+| 2 | `GET /works/{id}` | DB-only; no response cache and no adapter `get()` enrichment as the spec describes |
 | 3 | Upstream 429 | Surfaced as `source.status="rate_limited"` but not retried; no HTTP `Retry-After` propagated |
 | 4 | AniList GraphQL errors | `AniListPage.errors` is declared but ignored → a 200-with-errors looks like `ok` with zero candidates |
 | 5 | TMDB platforms / backdrop | `platforms` is always `[]`; `backdrop_url` is never populated from adapters |
-| 6 | Rate limits | Auth limits and fail-closed 503 exist; search/write/import limits and `X-RateLimit-*` headers are spec-only |
-| 7 | Architecture doc `03` | Shows a Google Books adapter and adapter-side Redis; the code has 3 adapters and the cache lives in `SearchService` |
+| 6 | Rate limits | Auth limits (Postgres fixed-window) and fail-closed 503 exist; search/write/import limits and `X-RateLimit-*` headers are spec-only |
+| 7 | Architecture doc `03` | Shows a Google Books adapter; the code has 3 adapters. Adapter-side/Redis caching is gone (ADR-029) |
 | 8 | Import processing | `POST /imports` only inserts a `pending` job. There is no worker to parse an export, write `import_rows`, or advance status; rows are always empty |
 | 9 | Multipart imports | OpenAPI documents `multipart/form-data`, but no multipart plugin is registered. Only the JSON body (`{source, username?}`) actually works; `file` uploads are not handled |
 | 10 | Wrapped / stats / filters | Specified in OpenAPI, not implemented as routes. `#/wrapped` renders an honest placeholder |
@@ -720,7 +714,7 @@ When you change code, update this map in the same change:
 
 - **Schema / migration** → §3.1 ER diagram, §3.2 inventory, §3.3 indexes, §3.4 matrix.
 - **External API / adapter** → §4.1 registry, §4.2 HTTP flow, §4.3 fan-out, §4.4 field mapping.
-- **Search processing / ranking / cache** → §5 pipeline, ranking order, cache keys.
+- **Search processing / ranking / rate limits** → §5 pipeline, ranking order, rate-limit counters.
 - **HTTP endpoint / auth / FE flow** → §6.1 pipeline, §6.2 endpoint table, §6.3–6.4 sequences,
   §6.6 inventory. Also update `docs/product-specs/openapi.yaml`,
   `docs/product-specs/03-api-contract.md`, and run `pnpm api:postman` to regenerate the

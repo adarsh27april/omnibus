@@ -41,7 +41,7 @@ Cross-source dedupe is deferred.
 
 ## ADR-003 · Stack: Vite + React + TS, Node + NestJS + TS, Postgres, Redis, Zod
 
-**Status:** accepted
+**Status:** accepted · Redis part amended by ADR-029 (deferred; Postgres-only in v1)
 
 **Context:** Needed one language across web and API, strong typing, fast iteration, a small
 operational surface.
@@ -258,12 +258,15 @@ rollback note. Destructive changes use expand/contract.
 
 ## ADR-019 · Rate limits in Redis, fail closed for auth
 
-**Status:** accepted
+**Status:** superseded by ADR-029
 
 **Decision:** Sliding-window limits in Redis. If Redis is unavailable, auth writes return 503
 rather than allowing unlimited attempts.
 
 **Consequences:** Redis is on the auth critical path. Search and reads may degrade instead.
+
+**Superseded:** rate limits are now Postgres fixed-window counters (ADR-029). The fail-closed
+behaviour and numeric limits are retained; only the store and window shape change.
 
 ---
 
@@ -471,6 +474,43 @@ or adding a second app (ADR-027).
   and `finishedAt` the same way, matching `openapi.yaml`.
 - No UI framework or CSS-in-JS dependency; plain CSS plus data attributes on `<html>`.
 - Account-level syncing of appearance and any server-side saved views stay open (not in v1).
+
+---
+
+## ADR-029 · Postgres-only runtime; Redis deferred
+
+**Status:** accepted · supersedes the Redis parts of ADR-003 and ADR-019
+
+**Context:** Redis did exactly two jobs: a 5-minute search response cache and sliding-window auth
+rate limits. Sessions, email codes, works, entries and imports were already in Postgres. A second
+stateful service adds a container, a connection pool, a backup/restore question and a failure mode
+for little benefit at the current (single-digit RPS, single API instance) scale.
+
+**Decision:**
+
+- **Postgres is the only datastore** in the running stack. No Redis service in compose or CI, no
+  `REDIS_URL`.
+- **Drop the search response cache.** Searches call the adapters directly until DB-first search
+  (`docs/plans/search-catalog.md`) lands. Revisit a cache only on measured need.
+- **Replace rate limits with Postgres fixed-window counters** in `rate_limits(key, window_start,
+  count)`, one atomic `INSERT … ON CONFLICT DO UPDATE … RETURNING count`. Windows are epoch-aligned;
+  `count > limit` denies with `retryAfter` to the end of the window. Rows older than a day are
+  deleted opportunistically.
+- Keep the `RateLimitService.hit(key, limit, windowSeconds)` signature and the **fail-closed** rule:
+  if Postgres cannot answer, auth writes return `503 dependency_down`.
+- Health reports `checks.database` only.
+
+**Consequences:**
+
+- Auth limits keep identical numbers but become fixed rather than sliding: a client can occasionally
+  get two allowed requests across a window boundary. Accepted for v1.
+- Rate-limit writes now count against Postgres; watch `rate_limits` churn if RPS grows.
+- Repeat searches are slower (no cache) until the catalog plan ships.
+- Reversal is an implementation swap behind the same interfaces: restore `REDIS_URL`, add a
+  Redis-backed `RateLimitService`/cache, and supersede this ADR. Reintroduce Redis when more than one
+  API instance needs shared counters/locks, rate-limit writes show up in Postgres load, or a hot
+  search cache is needed again.
+- Full plan: `docs/plans/drop-redis.md`.
 
 ---
 

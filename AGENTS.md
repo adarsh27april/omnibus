@@ -8,7 +8,7 @@ before touching anything else.
 ## 1. What this repository is
 
 **Omnibus** is a multi-user tracker for movies, series, anime, books, manga and dramas/cartoons,
-with accounts, Postgres, Redis and a real API.
+with accounts, Postgres and a real API.
 
 It is a **public fork of a friend's project** with written permission (see §9). The original
 single-user static site and its Python pipeline have been removed from the working tree; they
@@ -26,9 +26,9 @@ The rewrite replaces the application, so the old app is not maintained or run fr
 - ✅ Done (M1): pnpm monorepo, shared Zod schemas, NestJS-on-Fastify API, `GET /api/health`,
   Postgres migration + seed, CI workflow.
 - ✅ Done (M2): `apps/api/src/adapters` (TMDB, AniList, Open Library), `GET /api/search` with
-  fan-out, dedupe, filters, ranking, partial results and Redis caching, `GET /api/works/{id}`.
+  fan-out, dedupe, filters, ranking and partial results (no response cache), `GET /api/works/{id}`.
 - ✅ Done (M3): passwordless email auth — request/verify/logout/me, HMAC-hashed codes, cookie
-  sessions, Redis rate limits (fail closed), Origin checks, console email transport.
+  sessions, Postgres fixed-window rate limits (fail closed), Origin checks, console email transport.
 - ✅ Done (M4): entries CRUD — list/create/get/update/delete, cursor pagination, candidate upsert.
 - ✅ Done (M5): Vite + React web app — sign-in, list, status changes, Discover search, add-to-list.
   The interface is **Shelf** (ADR-028): sidebar shell, light/dark/system theme, accent-tinted
@@ -60,7 +60,7 @@ When in doubt, update the docs first (see §8).
 | `apps/api/src/shared/` | Zod schemas and the types inferred from them | Exists (M1) |
 | `apps/api/src/adapters/` | TMDB, AniList, Open Library adapters | Exists (M2) |
 | `apps/api/db/` | Applied migrations and source seed | Exists (M1) |
-| `infra/` | Local Postgres + Redis compose | Exists (M1) |
+| `infra/` | Local Postgres compose | Exists (M1) |
 | `apps/api/scripts/migrate.ts`, `seed.ts` | TypeScript DB operator tasks | Exists (M1) |
 | `apps/api/scripts/generate-postman.ts` | Regenerates the Postman collection from OpenAPI | Exists |
 | `apps/api/scripts/backfill-anilist-titles.ts` | Refreshes stored AniList titles to the English-first preference | Exists |
@@ -147,7 +147,7 @@ If you change an earlier layer, update the later ones in the same change.
   plus attributes (`origin_country`, `original_language`, `genres`, `platform`). No separate
   "Turkish drama" or "K-drama" types.
 - **Stack:** Vite + React + TypeScript, Node + NestJS (Fastify adapter) + TypeScript, Postgres,
-  Redis, Zod.
+  Zod. **Postgres is the only datastore; Redis is deferred** (ADR-029).
 - **Auth:** passwordless email only. Six-digit code, hashed at rest, 10-minute expiry, single use,
   5 attempts, rate limited. Server-side session in an `HttpOnly`/`Secure`/`SameSite=Lax` cookie.
   **No passwords, no Google/social login, no phone number.**
@@ -204,7 +204,7 @@ Prerequisites: Node 20+, pnpm via corepack, Docker.
 ```bash
 pnpm install
 cp .env.example .env
-pnpm db:up            # Postgres + Redis via infra/docker-compose.yml
+pnpm db:up            # Postgres via infra/docker-compose.yml
 pnpm db:migrate       # apply apps/api/db/migrations
 pnpm db:seed          # source registry
 pnpm dev              # API only → http://localhost:3001/api

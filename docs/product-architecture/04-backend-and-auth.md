@@ -19,7 +19,6 @@ flowchart TB
   WORKS --> DB
   IMP --> DB
   WRAP --> DB
-  SEARCH --> CACHE[(Redis)]
   SEARCH --> ADP[Adapter layer]
   ADP --> EXT[External sources]
 ```

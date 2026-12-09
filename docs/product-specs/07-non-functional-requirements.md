@@ -12,8 +12,7 @@ budget does not ship.
 | First contentful paint (4G, mid phone) | Time | ≤ 1.5 s | 2.5 s |
 | Largest contentful paint | Time | ≤ 2.5 s | 4 s |
 | Interaction to next paint | Time | ≤ 200 ms | 500 ms |
-| `GET /search` (cache hit) | p95 | ≤ 100 ms | 300 ms |
-| `GET /search` (cache miss, 3 sources) | p95 | ≤ 1.2 s | 2 s |
+| `GET /search` (live fan-out, 3 sources) | p95 | ≤ 1.2 s | 2 s |
 | `GET /entries` | p95 | ≤ 150 ms | 400 ms |
 | `POST /entries` | p95 | ≤ 200 ms | 600 ms |
 | `POST /auth/email/request` | p95 | ≤ 400 ms (excluding provider) | 1 s |
@@ -40,7 +39,7 @@ Failure policy:
 
 - Read paths degrade: cached data or partial results before errors.
 - Write paths fail closed and clearly: a write either succeeds or returns a typed error.
-- Auth rate limiting fails closed if Redis is down (503), never open.
+- Auth rate limiting fails closed if Postgres is down (503), never open.
 
 ## Scalability assumptions
 
@@ -119,8 +118,8 @@ Mobile-first layout: design at 360 px wide first, then scale up.
 ## Observability requirements
 
 - Structured JSON logs with request id; no PII.
-- Metrics: request rate, error rate, latency percentiles, DB pool, cache hit rate, email failures,
-  adapter error rate, import throughput.
+- Metrics: request rate, error rate, latency percentiles, DB pool, rate-limit refusals, email
+  failures, adapter latency/error rate, import throughput.
 - Traces across HTTP → service → adapter → DB.
 - Alerts: 5xx > 1% for 5 min, p95 latency breach for 10 min, auth failure spike, email bounce rate,
   backup failure, certificate expiry < 14 days.
@@ -131,7 +130,6 @@ Mobile-first layout: design at 360 px wide first, then scale up.
 |---|---|
 | API + worker compute | $40 |
 | Postgres | $30 |
-| Redis | $15 |
 | Object storage + egress | $10 |
 | Email (transactional) | $10 |
 | Error/trace tooling | $0–25 |
