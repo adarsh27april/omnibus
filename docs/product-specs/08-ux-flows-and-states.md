@@ -69,9 +69,9 @@ stateDiagram-v2
 | Loading | Result skeletons, filter bar enabled, "Searching…" |
 | Results | Cards with poster, title, year, kind badge, source badge, "Add" button |
 | Partial | Banner: "Some sources didn't respond. Results may be incomplete." with source list |
-| Empty | "No matches for '<query>'. Try a shorter title or remove filters." with filter reset |
-| Error | "We couldn't reach any source." with retry and a link to browse stored titles |
-| Rate limited | "Slow down a moment." with countdown from `Retry-After` |
+| Empty | "Nothing in the catalog yet." with a "Search providers" action; "No provider had a match." after a live fetch |
+| Error | The API problem detail (catalog unavailable, or no source could answer) with retry; catalog rows stay visible when only the live fetch fails |
+| Live limit | "Live search limit reached. Try again in N seconds." from `Retry-After` |
 
 Rules:
 
@@ -79,6 +79,11 @@ Rules:
 - Filters are URL state so a search is shareable and back/forward titles.
 - Source badges are always visible; no silent merging.
 - Attribution is rendered under the results.
+- Submitting reads the catalog. "Search providers" runs the explicit live fetch, which needs a
+  session and is limited to 10 per user per hour. Live results are appended by `source:externalId`
+  so catalog rows stay visible.
+- The state diagram above describes the live fetch; a catalog submit goes straight to results or
+  empty.
 
 ## Title detail (guest)
 

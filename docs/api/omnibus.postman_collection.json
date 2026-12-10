@@ -715,7 +715,7 @@
       "request": {
         "name": "Search the catalog, or fetch live from the sources",
         "description": {
-          "content": "Reads the Postgres title catalog by default. Send `mode=live` to run enabled adapters in\nparallel, persist what they return, and answer with the fresh results. `mode=` and\n`mode=none` are the same as omitting it. A slow or failed source does not fail a live\nrequest; `partial` and `sources` describe what happened.\n",
+          "content": "Reads the Postgres title catalog by default. Send `mode=live` to run enabled adapters in\nparallel, persist what they return, and answer with the fresh results. `mode=` and\n`mode=none` are the same as omitting it. A slow or failed source does not fail a live\nrequest; `partial` and `sources` describe what happened.\n\n`mode=live` requires a session cookie and is limited to 10 requests per user per hour.\nExceeding the limit returns `429` with `Retry-After`.\n",
           "type": "text/plain"
         },
         "url": {
@@ -933,6 +933,84 @@
           },
           "status": "Bad Request",
           "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/problem+json"
+            }
+          ],
+          "cookie": [],
+          "_postman_previewlanguage": "json"
+        },
+        {
+          "name": "Missing or invalid session",
+          "originalRequest": {
+            "url": {
+              "path": [
+                "search"
+              ],
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "<string>"
+                },
+                {
+                  "key": "mode",
+                  "value": "<string>"
+                },
+                {
+                  "key": "kinds",
+                  "value": "<string>,<string>"
+                },
+                {
+                  "key": "countries",
+                  "value": "<string>,<string>"
+                },
+                {
+                  "key": "genres",
+                  "value": "<string>,<string>"
+                },
+                {
+                  "key": "yearFrom",
+                  "value": "<integer>"
+                },
+                {
+                  "key": "yearTo",
+                  "value": "<integer>"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ],
+              "variable": []
+            },
+            "header": [
+              {
+                "description": {
+                  "content": "Added as a part of security scheme: apikey",
+                  "type": "text/plain"
+                },
+                "key": "sid",
+                "value": "<API Key>"
+              },
+              {
+                "key": "Accept",
+                "value": "application/problem+json"
+              }
+            ],
+            "method": "GET",
+            "body": {}
+          },
+          "status": "Unauthorized",
+          "code": 401,
           "header": [
             {
               "key": "Content-Type",

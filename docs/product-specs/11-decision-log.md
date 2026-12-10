@@ -643,6 +643,38 @@ be a deliberate, human-triggered action.
 
 ---
 
+## ADR-034 · Live search is signed-in, rate-limited and single-flight
+
+**Status:** accepted · completes the live half of phase 3 in `docs/plans/search-catalog.md`
+
+**Context:** `mode=live` is the only path that spends provider quota, and it is a public `GET`.
+Without a gate, a crawler or a double-click can trigger duplicate fan-outs. Catalog reads need to
+stay public and free.
+
+**Decision:**
+
+- `mode=live` requires a valid `sid` session; missing/expired sessions get `401`
+  (`unauthorized` / `session_expired`).
+- Each user gets **10 live searches per hour**, fixed window, key `search-live:<userId>`, through
+  the existing `RateLimitService` and `rate_limits` table. Exceeding it returns `429 rate_limited`
+  with `Retry-After`. A failed upstream fetch still consumes the unit.
+- Concurrent identical live requests share one in-process fan-out, keyed by the ledger key plus
+  page and limit. The map is per API instance; a shared lock is deferred.
+- The check lives in `LiveSearchPolicy` and runs in the controller **after** Zod validation, so an
+  invalid request never consumes quota.
+- Catalog reads do not resolve a session and do not touch the limiter.
+
+**Consequences:**
+
+- Live abuse is bounded without adding infrastructure or a migration.
+- The limit is per process instance for single-flight and per database for quota; multiple
+  instances still share the count but may duplicate one fan-out.
+- Live tests must authenticate; the web app already only reaches Discover when signed in.
+- Response metadata (`newCount`, `canFetchLive`, `stale`, `dbCount`) and `X-RateLimit-*` headers
+  remain future work.
+
+---
+
 ## Accepted decisions
 
 | ID | Title | Status | Blocking? |

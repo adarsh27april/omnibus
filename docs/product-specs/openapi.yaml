@@ -139,6 +139,9 @@ paths:
         parallel, persist what they return, and answer with the fresh results. `mode=` and
         `mode=none` are the same as omitting it. A slow or failed source does not fail a live
         request; `partial` and `sources` describe what happened.
+
+        `mode=live` requires a session cookie and is limited to 10 requests per user per hour.
+        Exceeding the limit returns `429` with `Retry-After`.
       security: []
       parameters:
         - name: q
@@ -199,6 +202,8 @@ paths:
                 $ref: '#/components/schemas/SearchResponse'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '429':
           $ref: '#/components/responses/RateLimited'
         '503':

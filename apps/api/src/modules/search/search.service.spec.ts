@@ -329,4 +329,34 @@ describe("SearchService", () => {
     expect(tmdb.calls).toBe(1);
     expect(response.results).toHaveLength(1);
   });
+
+  it("shares one in-flight fan-out between identical live searches", async () => {
+    let calls = 0;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const tmdb: SourceAdapter = {
+      id: "tmdb",
+      kinds: ["movie"],
+      enabled: true,
+      async search() {
+        calls += 1;
+        await gate;
+        return { candidates: [candidate()], total: 1 };
+      },
+      async get() {
+        return null;
+      },
+    };
+    const service = makeService([tmdb], repository);
+
+    const first = service.search(liveQuery);
+    const second = service.search(liveQuery);
+    release();
+    const [a, b] = await Promise.all([first, second]);
+
+    expect(calls).toBe(1);
+    expect(a).toBe(b);
+  });
 });

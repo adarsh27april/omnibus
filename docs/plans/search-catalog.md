@@ -1,6 +1,6 @@
 # Search catalog — persist once, search Postgres first
 
-**Status:** phases 1–2 shipped (ADR-031, ADR-032); parts of 3–5 shipped (ADR-033); 6 draft · **Scope:** search only (M2) · **Updated:** 2026-12-10
+**Status:** phases 1–5 shipped (ADR-031, ADR-032, ADR-033, ADR-034); phase 6 draft · **Scope:** search only (M2) · **Updated:** 2026-12-10
 **Related:** `05-search-and-sources.md`, `db/schema.sql`, `openapi.yaml`, ADR-005 (ranking), ADR-010 (cache), ADR-031 (write-through), ADR-032 (catalog-first reads), ADR-033 (explicit live mode).
 
 > **In one line:** every title a search returns is saved to Postgres, so the next search answers
@@ -284,9 +284,9 @@ Abuse plan (not built): live fetch limited to 10/hour signed-in, 3/hour anonymou
 |---|---|---|
 | 1 ✅ | migration + batch `upsertMany`, called from the live path (ADR-031) | catalog fills, no latency regression |
 | 2 ✅ | catalog repository + ledger, originally behind `SEARCH_DB_FIRST` (ADR-032) | repeat search makes 0 upstream calls |
-| 3 ◐ | `mode=live` shipped (ADR-033); quota + single-flight pending | button works, 429 verified |
-| 4 ◐ | Discover button, append and empty copy shipped; rate-limit copy + a11y review pending | 390 / 900 / 1440 px |
-| 5 ◐ | specs, OpenAPI and code map updated; `pnpm api:postman` pending | diff is only the new fields |
+| 3 ✅ | `mode=live` with a session, 10/hour quota and in-process single-flight (ADR-033, ADR-034) | button works, 429 verified |
+| 4 ✅ | Discover button, append, catalog/live/rate-limit copy, `role="alert"` errors | 390 / 900 / 1440 px |
+| 5 ✅ | specs, OpenAPI, code map, `pnpm api:postman` | diff is only the new fields |
 | 6 | prune job, coverage dashboard, tune catalog | one week of metrics |
 
 ---
@@ -297,7 +297,7 @@ Abuse plan (not built): live fetch limited to 10/hour signed-in, 3/hour anonymou
 |---|---|---|
 | Q1 | `total` when live results are mixed | `null` (source totals are not comparable) |
 | Q2 | Pagination after live append | one-shot append; catalog-only after |
-| Q3 | Who can force live | signed-in only — still open, live is public today |
+| Q3 | Who can force live | signed-in only (ADR-034) |
 | Q4 | Rate-limit copy | product-voice call before the quota lands |
 | Q5 | Raw upstream JSON | not now; separate table if re-normalisation needs it |
 | Q6 | Cross-source merging | stay deferred (Option C later) |

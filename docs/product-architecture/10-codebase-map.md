@@ -270,7 +270,7 @@ googlebooks→book.
 |---|---|
 | auth | `email_codes`, `users` (upsert on `lower(email)`), `sessions` (30-day sliding expiry), `rate_limits` (fixed-window upsert + opportunistic cleanup) |
 | titles | `titles` + facet subqueries; `findStoredIds` joins `sources`; `upsertMany` batch-writes titles and facets |
-| search | reads `titles` by default; `mode=live` writes `titles` + facets through `titles.upsertMany` (errors logged, never fatal), annotates stored IDs from the write result and records the `search_queries` ledger. No response cache (ADR-029) |
+| search | reads `titles` by default; `mode=live` writes `titles` + facets through `titles.upsertMany` (errors logged, never fatal), annotates stored IDs from the write result and records the `search_queries` ledger; also consumes a `search-live:<userId>` fixed window in `rate_limits` through `LiveSearchPolicy` (ADR-034). No response cache (ADR-029) |
 | entries | `user_entries`; reads `titles` + facets; writes `titles`/facets in a transaction (`upsertTitle`) |
 | imports | `imports` only in code (see gaps — `import_rows` is declared but unused) |
 | health | none; `DbService.status()` runs `select 1` |
@@ -499,6 +499,8 @@ flowchart LR
 - `OriginGuard` is global; GET/HEAD/OPTIONS always pass; unsafe methods with **no** Origin/Referer
   are allowed (server-to-server/curl); mismatch → `403 forbidden`.
 - No CORS plugin is registered — same-origin deployment is assumed.
+- `SearchController` calls `LiveSearchPolicy.enforce()` after DTO validation: catalog reads pass,
+  `mode=live` resolves the `sid` session and consumes one unit of `search-live:<userId>` (ADR-034).
 
 ### 6.2 Endpoints the web app actually calls
 
@@ -651,7 +653,7 @@ System theme follows `prefers-color-scheme` live through a `matchMedia` listener
 | Route | Guard | Validation | Status | Notes |
 |---|---|---|---|---|
 | `GET /api/health` | none | — | 200 / 503 | `{status, version, checks:{database}}`; database down → 503, not configured → degraded |
-| `GET /api/search` | none (OriginGuard safe) | `SearchQueryDto` (Zod), optional `mode=live` | 200 / 400 / 503 | public; catalog unless `mode=live` |
+| `GET /api/search` | none (catalog) / `LiveSearchPolicy` (`mode=live`) | `SearchQueryDto` (Zod), optional `mode=live` | 200 / 400 / 401 / 429 / 503 | public catalog; live needs a session and 10/hour |
 | `GET /api/titles/{id}` | none | numeric id check | 200 / 404 | DB-only; no cache/adapter lookup |
 | `POST /api/auth/email/request` | OriginGuard | `EmailRequestDto` | 202 / 429 / 503 | console email |
 | `POST /api/auth/email/verify` | OriginGuard | `EmailVerifyDto` | 200 / 401 / 429 | sets `sid` cookie |
@@ -724,7 +726,7 @@ This section is part of the "mirror the code" promise: it records where the impl
 
 | # | Gap | Reality in code |
 |---|---|---|
-| 1 | Live search controls | `mode=live` and the Discover **Search providers** action exist (ADR-033). Live remains public with no quota or single-flight; response metadata (`canFetchLive`, `stale`, `dbCount`) is absent; `search_queries` has no prune job (phases 3–6) |
+| 1 | Live search controls | `mode=live` is signed-in, quota'd (10/hour) and single-flight per instance (ADR-034). Still missing: response metadata (`canFetchLive`, `stale`, `dbCount`), `X-RateLimit-*` headers, anonymous live, and the `search_queries` prune job (phases 3–6) |
 | 2 | `GET /titles/{id}` | DB-only; no response cache and no adapter `get()` enrichment as the spec describes |
 | 3 | Upstream 429 | Surfaced as `source.status="rate_limited"` but not retried; no HTTP `Retry-After` propagated |
 | 4 | AniList GraphQL errors | `AniListPage.errors` is declared but ignored → a 200-with-errors looks like `ok` with zero candidates |

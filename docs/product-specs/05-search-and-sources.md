@@ -136,6 +136,21 @@ Titles only enter the catalog through a live search or when someone adds one, so
 can return zero rows until a caller asks for `mode=live`. The ledger key is
 `sha256(normalised q + sorted filters)`, so case, whitespace and filter order share one row.
 
+### Live access control
+
+`mode=live` requires a signed-in session. Catalog reads stay public.
+
+| Check | Behaviour |
+|---|---|
+| Missing `sid` cookie | `401 unauthorized` |
+| Unknown or expired session | `401 session_expired` |
+| 11th live request in the current hour | `429 rate_limited` + `Retry-After` |
+| Two identical live requests at once | one fan-out per API instance; both get the same page |
+
+The limit is 10 per user per fixed hour, keyed `search-live:<userId>` in `rate_limits`. A live
+request that later fails upstream still counts. The quota check runs after query validation, so an
+invalid query returns `400` without spending a unit.
+
 ## Response cache and catalog
 
 There is **no response cache**. The Redis cache was removed with ADR-029.
@@ -185,6 +200,8 @@ The UI must not depend on cross-source score comparability. Show source badges.
 | Database down | Default search returns `503 catalog_unavailable`; `mode=live` still answers from adapters, but the catalog write and stored-ID annotation fail, so ids are omitted |
 | Invalid upstream payload | Drop that item, log a warning, never 500 |
 | Query too short | `400 validation_failed` (min 1 non-space char) |
+| Live without a session | `401 unauthorized` / `session_expired` |
+| Live quota exhausted | `429 rate_limited` with `Retry-After` |
 
 ## Source rate limits and etiquette
 
@@ -219,6 +236,8 @@ The UI must not depend on cross-source score comparability. Show source badges.
 9. Empty/whitespace query is rejected.
 10. Attribution is rendered on every search surface.
 11. Adapter fixtures are stored as golden JSON and tested without network.
+12. `mode=live` without a session is `401`; the 11th live request in an hour is `429` with
+    `Retry-After`; identical concurrent live requests call the adapters once.
 
 ## Open questions
 
@@ -226,4 +245,5 @@ The UI must not depend on cross-source score comparability. Show source badges.
   worker.
 - Whether to merge cross-source duplicates earlier than planned.
 - Whether to expose `total` when sources disagree.
-- Live quota, single-flight and signed-in-only enforcement for `mode=live` (phase 3).
+- Cross-instance single-flight: the lock is per API instance today (ADR-034); a shared lock is
+  deferred.

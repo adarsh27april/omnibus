@@ -22,6 +22,7 @@ const REQUEST_BUDGET_MS = 3_000;
 @Injectable()
 export class SearchService {
   private readonly logger = new Logger(SearchService.name);
+  private readonly liveInFlight = new Map<string, Promise<SearchResponse>>();
 
   constructor(
     @Inject(ADAPTERS) private readonly adapters: SourceAdapter[],
@@ -34,7 +35,23 @@ export class SearchService {
    * so a search is free unless a human explicitly requests a fetch.
    */
   async search(input: SearchQuery): Promise<SearchResponse> {
-    return input.mode === "live" ? this.searchLive(input) : this.searchCatalog(input);
+    return input.mode === "live" ? this.searchLiveOnce(input) : this.searchCatalog(input);
+  }
+
+  /**
+   * One in-process fan-out per identical live request. The key includes pagination because
+   * `queryKey()` deliberately ignores it for the ledger.
+   */
+  private searchLiveOnce(input: SearchQuery): Promise<SearchResponse> {
+    const key = `${queryKey(input)}:${input.page}:${input.limit}`;
+    const running = this.liveInFlight.get(key);
+    if (running) return running;
+
+    const run = this.searchLive(input).finally(() => {
+      this.liveInFlight.delete(key);
+    });
+    this.liveInFlight.set(key, run);
+    return run;
   }
 
   private async searchCatalog(input: SearchQuery): Promise<SearchResponse> {

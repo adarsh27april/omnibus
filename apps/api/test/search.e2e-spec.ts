@@ -1,13 +1,31 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Test } from "@nestjs/testing";
+import { AuthService } from "../src/modules/auth/auth.service";
+import { RateLimitService } from "../src/modules/auth/rate-limit.service";
+import { createMemoryRateLimiter } from "./auth.fakes";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
 import type { SourceAdapter } from "../src/adapters";
-import type { Title } from "../src/shared";
+import type { Title, User } from "../src/shared";
 import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/app.config";
 import { ADAPTERS } from "../src/modules/search/adapters.provider";
 import { CatalogRepository } from "../src/modules/search/catalog.repository";
 import { TitlesRepository } from "../src/modules/titles/titles.repository";
+
+const liveUser: User = {
+  id: "00000000-0000-4000-8000-000000000002",
+  email: "reader@example.com",
+  createdAt: "2026-01-01T00:00:00.000Z",
+};
+
+const rateLimiter = createMemoryRateLimiter();
+const auth = {
+  resolveSession: vi.fn(async (token: string) =>
+    token === "valid" ? { user: liveUser, sessionId: "session-1" } : null,
+  ),
+};
+
+const LIVE_COOKIE = { cookie: "sid=valid" };
 
 function adapter(
   id: string,
@@ -41,6 +59,10 @@ async function createApp(options: {
     .useValue(repository)
     .overrideProvider(CatalogRepository)
     .useValue(catalog)
+    .overrideProvider(AuthService)
+    .useValue(auth)
+    .overrideProvider(RateLimitService)
+    .useValue(rateLimiter)
     .compile();
 
   const app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
@@ -93,6 +115,8 @@ describe("GET /api/search", () => {
   const tmdb = vi.fn(async () => ({ candidates: [dune], total: 1 }));
   const anilist = vi.fn(async () => ({ candidates: [frieren], total: 1 }));
 
+  beforeEach(() => rateLimiter.clear());
+
   beforeAll(async () => {
     app = await createApp({
       adapters: [adapter("tmdb", ["movie", "series"], tmdb), adapter("anilist", ["anime", "manga"], anilist)],
@@ -104,7 +128,7 @@ describe("GET /api/search", () => {
   });
 
   it("returns the contract shape for an explicit live search", async () => {
-    const response = await app.inject({ method: "GET", url: "/api/search?q=dune&mode=live" });
+    const response = await app.inject({ method: "GET", url: "/api/search?q=dune&mode=live", headers: LIVE_COOKIE });
 
     expect(response.statusCode).toBe(200);
     const body = response.json();
@@ -162,6 +186,7 @@ describe("GET /api/search", () => {
     const response = await app.inject({
       method: "GET",
       url: "/api/search?q=frieren&kinds=anime&mode=live",
+      headers: LIVE_COOKIE,
     });
 
     expect(response.statusCode).toBe(200);
@@ -194,6 +219,47 @@ describe("GET /api/search", () => {
     expect(response.statusCode).toBe(400);
     expect(response.json().errors[0].path).toBe("yearFrom");
   });
+
+  it("requires a session for mode=live", async () => {
+    const response = await app.inject({ method: "GET", url: "/api/search?q=dune&mode=live" });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toMatchObject({ code: "unauthorized" });
+  });
+
+  it("rejects a stale session for mode=live", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/api/search?q=dune&mode=live",
+      headers: { cookie: "sid=stale" },
+    });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toMatchObject({ code: "session_expired" });
+  });
+
+  it("limits live searches to ten per hour per user", async () => {
+    rateLimiter.clear();
+
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const allowed = await app.inject({
+        method: "GET",
+        url: "/api/search?q=dune&mode=live",
+        headers: LIVE_COOKIE,
+      });
+      expect(allowed.statusCode).toBe(200);
+    }
+
+    const blocked = await app.inject({
+      method: "GET",
+      url: "/api/search?q=dune&mode=live",
+      headers: LIVE_COOKIE,
+    });
+
+    expect(blocked.statusCode).toBe(429);
+    expect(blocked.headers["retry-after"]).toBeDefined();
+    expect(blocked.json()).toMatchObject({ code: "rate_limited" });
+  });
 });
 
 describe("GET /api/search with failing sources", () => {
@@ -212,8 +278,10 @@ describe("GET /api/search with failing sources", () => {
     await app.close();
   });
 
+  beforeEach(() => rateLimiter.clear());
+
   it("returns 503 source_unavailable when every source fails", async () => {
-    const response = await app.inject({ method: "GET", url: "/api/search?q=dune&mode=live" });
+    const response = await app.inject({ method: "GET", url: "/api/search?q=dune&mode=live", headers: LIVE_COOKIE });
 
     expect(response.statusCode).toBe(503);
     expect(response.json()).toMatchObject({

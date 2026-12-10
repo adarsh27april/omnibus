@@ -15,8 +15,8 @@ conventions the schema cannot express well.
 ## Authentication
 
 - A single `sid` cookie, `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, 30-day sliding expiry.
-- Public endpoints: `/auth/email/request`, `/auth/email/verify`, `/search`, `/titles/{id}`,
-  `/filters`, `/health`.
+- Public endpoints: `/auth/email/request`, `/auth/email/verify`, `/search` (catalog reads;
+  `?mode=live` needs a session), `/titles/{id}`, `/filters`, `/health`.
 - Everything else requires a valid session.
 - The server never trusts a user id from the client. Identity is resolved from the session on every
   request.
@@ -83,7 +83,8 @@ must not be constructed by clients.
 |---|---|---|
 | Email code request | 5 per hour, 1 per 60 seconds | email + IP |
 | Email code verify | 10 per 10 minutes | email + IP |
-| Search | 60 per minute | IP (anonymous) or user |
+| Search (catalog) | 60 per minute | IP (anonymous) or user |
+| Live search | 10 per hour | user |
 | Writes | 120 per minute | user |
 | Imports | 3 per day | user |
 
@@ -111,7 +112,7 @@ All input is validated with Zod schemas in `apps/api/src/shared`. Rules that mat
 | POST | `/auth/email/verify` | public | Verify code, set session |
 | POST | `/auth/logout` | session | Destroy session |
 | GET | `/auth/me` | session | Current user |
-| GET | `/search` | public | Catalog search; `?mode=live` fetches from sources |
+| GET | `/search` | public catalog / session live | Catalog search (public); `?mode=live` fetches providers (session, 10/hour) |
 | GET | `/titles/{id}` | public | Title detail |
 | GET | `/entries` | session | List entries |
 | POST | `/entries` | session | Add entry |

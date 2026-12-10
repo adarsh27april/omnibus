@@ -8,6 +8,22 @@ type AddState = 'adding' | 'added' | string
 
 const keyOf = (candidate: TitleCandidate) => `${candidate.source}:${candidate.externalId}`
 
+async function problemMessage(res: Response): Promise<string> {
+  if (res.status === 401) return 'Your session expired. Reload the page and sign in again.'
+  if (res.status === 429) {
+    const retry = res.headers.get('retry-after')
+    return retry
+      ? `Live search limit reached. Try again in ${retry} seconds.`
+      : 'Live search limit reached. Try again later.'
+  }
+  try {
+    const body = (await res.json()) as { detail?: string; message?: string; title?: string }
+    return body.detail ?? body.message ?? body.title ?? `Search failed (${res.status})`
+  } catch {
+    return `Search failed (${res.status})`
+  }
+}
+
 export function Search() {
   const [q, setQ] = useState('')
   const [results, setResults] = useState<TitleCandidate[]>([])
@@ -37,7 +53,7 @@ export function Search() {
         `/api/search?q=${encodeURIComponent(query)}&limit=20${live ? '&mode=live' : ''}`,
         { credentials: 'include' },
       )
-      if (!res.ok) throw new Error(`Search failed (${res.status})`)
+      if (!res.ok) throw new Error(await problemMessage(res))
       const data = (await res.json()) as SearchResponse
       if (live) {
         const incoming = data.results ?? []
