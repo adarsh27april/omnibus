@@ -6,6 +6,7 @@ import type { Title } from "../src/shared";
 import { AppModule } from "../src/app.module";
 import { configureApp } from "../src/app.config";
 import { ADAPTERS } from "../src/modules/search/adapters.provider";
+import { CatalogRepository } from "../src/modules/search/catalog.repository";
 import { TitlesRepository } from "../src/modules/titles/titles.repository";
 
 function adapter(
@@ -28,12 +29,19 @@ async function createApp(options: {
     findStoredIds: vi.fn(async () => new Map<string, string>()),
     upsertMany: vi.fn(async () => new Map<string, string>()),
   };
+  const catalog = {
+    search: vi.fn(async () => ({ results: [], total: 0 })),
+    readLedger: vi.fn(async () => null),
+    recordFetch: vi.fn(async () => undefined),
+  };
 
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(ADAPTERS)
     .useValue(options.adapters)
     .overrideProvider(TitlesRepository)
     .useValue(repository)
+    .overrideProvider(CatalogRepository)
+    .useValue(catalog)
     .compile();
 
   const app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());

@@ -120,6 +120,21 @@ sequenceDiagram
   useful catalog data for a later one.
 - One retry only for idempotent GETs on network errors, with jitter. Never retry a 4xx.
 
+### Catalog-first branch
+
+With `SEARCH_DB_FIRST=true`, the fan-out above only runs when the catalog cannot answer:
+
+| Catalog matches | Ledger | Result |
+|---|---|---|
+| `>= SEARCH_AUTO_LIVE_MIN` (default 5) | any | catalog; no upstream calls |
+| below threshold | fetched recently | catalog; no upstream calls |
+| below threshold | missing or stale | live fan-out, then ledger write |
+| 0 | fetched recently | empty catalog result; no upstream calls |
+
+Ledger freshness is 24 h for video/anime, 7 d for a books-only query, and 60 s for an empty result.
+The ledger key is `sha256(normalised q + sorted filters)`, so case, whitespace and filter order do
+not cause a second fetch.
+
 ## Response cache and catalog
 
 There is **no response cache**. The Redis cache was removed with ADR-029.
@@ -129,9 +144,11 @@ one batch (`upsertMany`) and refreshes `fetched_at` / `last_seen_at`. This is st
 rows are durable and survive the response. A failed write is logged as `catalog_write_failed` and
 the live results are still returned.
 
-The **read** path is still live fan-out in phase 1. Phase 2 of `docs/plans/search-catalog.md` adds
-the catalog query and answers from Postgres first, behind `SEARCH_DB_FIRST`, so repeat searches stop
-calling upstream. `search_queries` will then record what was already fetched.
+The **read** path is catalog-first when `SEARCH_DB_FIRST=true` (ADR-032): the service queries
+`titles` with trigram matching + the requested filters, then checks the `search_queries` ledger.
+Repeated or well-covered searches make **zero** upstream calls. The flag defaults to `false`, so the
+live-only behavior stays available as a kill switch. A catalog read failure falls back to live and
+sets `partial: true`.
 
 If a response cache returns later, it must stay a cache: never a source of truth, failures degrade
 to live calls, empty results are short-lived, and the key carries a schema version.
@@ -164,7 +181,7 @@ The UI must not depend on cross-source score comparability. Show source badges.
 | One source 5xx | Return others, status `error` |
 | One source not configured | Report status `disabled`; not a partial result |
 | All sources fail | `503 source_unavailable` (a disabled-only request returns an empty 200) |
-| Database down | Search still answers from live adapters; catalog write and stored-ID annotation fail, ids are omitted |
+| Database down | Search still answers from live adapters; catalog write and stored-ID annotation fail, ids are omitted. With `SEARCH_DB_FIRST=true`, the catalog read failure falls back to live and sets `partial: true` |
 | Invalid upstream payload | Drop that item, log a warning, never 500 |
 | Query too short | `400 validation_failed` (min 1 non-space char) |
 
@@ -178,7 +195,7 @@ The UI must not depend on cross-source score comparability. Show source badges.
 
 - Send a descriptive `User-Agent` with the app name and contact URL.
 - Never scrape HTML; use documented APIs only.
-- Cache before scaling out.
+- Grow catalog coverage before adding a search engine or bulk seeds.
 
 ## Attribution
 
@@ -194,16 +211,18 @@ The UI must not depend on cross-source score comparability. Show source badges.
 3. A source timeout yields partial results, not an error.
 4. All sources failing yields 503.
 5. The same query twice persists one row per `(source, externalId)`; the upsert is idempotent.
-6. Duplicate `(source, externalId)` results are collapsed.
-7. AniList scores are normalised to 0–10.
-8. Empty/whitespace query is rejected.
-9. Attribution is rendered on every search surface.
-10. Adapter fixtures are stored as golden JSON and tested without network.
+6. With `SEARCH_DB_FIRST=true`, a well-covered or recently fetched query makes **zero** upstream
+   calls and returns `sources: []`.
+7. Duplicate `(source, externalId)` results are collapsed.
+8. AniList scores are normalised to 0–10.
+9. Empty/whitespace query is rejected.
+10. Attribution is rendered on every search surface.
+11. Adapter fixtures are stored as golden JSON and tested without network.
 
 ## Open questions
 
-- Freshness window per source once the catalog read path lands (TMDB/AniList 24 h, Open Library 7 d
-  proposed).
+- When the `search_queries` prune job lands (180 days proposed) and whether it runs in the API or a
+  worker.
 - Whether to merge cross-source duplicates earlier than planned.
 - Whether to expose `total` when sources disagree.
-- When `search_queries` is pruned (180 days proposed) and whether empty results get a shorter TTL.
+- When to turn `SEARCH_DB_FIRST` on by default and expose `mode=live` in the UI (phase 3).

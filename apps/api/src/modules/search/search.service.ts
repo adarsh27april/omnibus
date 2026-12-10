@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger, ServiceUnavailableException } from "@nestjs/common";
 import { intersectKinds, type SourceAdapter } from "../../adapters";
+import { ENV, type Env } from "../../config/env";
 import type {
   SearchQuery,
   SearchResponse,
@@ -8,10 +9,18 @@ import type {
 } from "../../shared";
 import { TitlesRepository } from "../titles/titles.repository";
 import { ADAPTERS } from "./adapters.provider";
+import {
+  CatalogRepository,
+  normaliseFilters,
+  normaliseQuery,
+  queryKey,
+} from "./catalog.repository";
 import { applyFilters, dedupeCandidates, rankCandidates } from "./ranking";
 
 const SOURCE_TIMEOUT_MS = 2_000;
 const REQUEST_BUDGET_MS = 3_000;
+const DAY_MS = 24 * 60 * 60 * 1_000;
+const EMPTY_RESULT_TTL_MS = 60 * 1_000;
 
 @Injectable()
 export class SearchService {
@@ -20,11 +29,59 @@ export class SearchService {
   constructor(
     @Inject(ADAPTERS) private readonly adapters: SourceAdapter[],
     private readonly titles: TitlesRepository,
+    private readonly catalog: CatalogRepository,
+    @Inject(ENV) private readonly env: Env,
   ) {}
 
   async search(input: SearchQuery): Promise<SearchResponse> {
+    return this.env.SEARCH_DB_FIRST
+      ? this.searchCatalogFirst(input)
+      : this.searchLive(input, false);
+  }
+
+  /**
+   * Phase 2 of docs/plans/search-catalog.md. Answer from Postgres when it already has enough
+   * matches or was asked upstream recently; otherwise fall through to the live fan-out.
+   */
+  private async searchCatalogFirst(input: SearchQuery): Promise<SearchResponse> {
     const startedAt = Date.now();
 
+    try {
+      const page = await this.catalog.search(input);
+      const key = queryKey(input);
+      const ledger = await this.catalog.readLedger(key);
+      const fresh =
+        ledger !== null &&
+        Date.now() - ledger.fetchedAt.getTime() < this.ledgerTtlMs(input, ledger.resultCount);
+
+      if (page.total >= this.env.SEARCH_AUTO_LIVE_MIN || fresh) {
+        return {
+          query: input.q,
+          page: input.page,
+          limit: input.limit,
+          total: page.total,
+          partial: false,
+          tookMs: Date.now() - startedAt,
+          sources: [],
+          results: page.results,
+        };
+      }
+    } catch (error) {
+      // The catalog is an optimisation. If it cannot answer, live still can.
+      this.logger.warn(
+        `catalog_read_failed: ${error instanceof Error ? error.message : "unknown"}`,
+      );
+      return this.searchLive(input, true, startedAt);
+    }
+
+    return this.searchLive(input, false, startedAt);
+  }
+
+  private async searchLive(
+    input: SearchQuery,
+    degraded: boolean,
+    startedAt = Date.now(),
+  ): Promise<SearchResponse> {
     const runnable = this.adapters.filter(
       (adapter) => intersectKinds(adapter.kinds, input.kinds).length > 0,
     );
@@ -35,7 +92,7 @@ export class SearchService {
         page: input.page,
         limit: input.limit,
         total: null,
-        partial: false,
+        partial: degraded,
         tookMs: Date.now() - startedAt,
         sources: [],
         results: [],
@@ -98,11 +155,19 @@ export class SearchService {
     const candidates = dedupeCandidates(merged);
     const storedIds = await this.persist(candidates);
     const ranked = rankCandidates(applyFilters(candidates, input), input.q);
-    const results = storedIds
+    const numbered = storedIds
       ? this.applyStoredIds(ranked, storedIds)
       : await this.annotateStoredIds(ranked);
+    // Match the catalog path's page/limit window so flipping SEARCH_DB_FIRST does not
+    // change what a given page contains.
+    const offset = (input.page - 1) * input.limit;
+    const results = numbered.slice(offset, offset + input.limit);
 
-    const response: SearchResponse = {
+    if (this.env.SEARCH_DB_FIRST) {
+      await this.recordFetch(input, results.length, sources);
+    }
+
+    return {
       query: input.q,
       page: input.page,
       limit: input.limit,
@@ -110,13 +175,40 @@ export class SearchService {
         successes > 0 && totals.length === successes
           ? totals.reduce((sum, value) => sum + value, 0)
           : null,
-      partial: failures > 0,
+      partial: degraded || failures > 0,
       tookMs: Date.now() - startedAt,
       sources,
       results,
     };
+  }
 
-    return response;
+  /** One TTL per query: books can be stale for longer than video and anime. */
+  private ledgerTtlMs(input: SearchQuery, resultCount: number): number {
+    if (resultCount === 0) return EMPTY_RESULT_TTL_MS;
+
+    const booksOnly =
+      input.kinds.length > 0 && input.kinds.every((kind) => kind === "book");
+    return booksOnly ? 7 * DAY_MS : DAY_MS;
+  }
+
+  private async recordFetch(
+    input: SearchQuery,
+    resultCount: number,
+    sources: SourceReport[],
+  ): Promise<void> {
+    try {
+      await this.catalog.recordFetch({
+        queryKey: queryKey(input),
+        query: normaliseQuery(input.q),
+        filters: normaliseFilters(input),
+        resultCount,
+        sources,
+      });
+    } catch (error) {
+      this.logger.warn(
+        `search_ledger_write_failed: ${error instanceof Error ? error.message : "unknown"}`,
+      );
+    }
   }
 
   /**

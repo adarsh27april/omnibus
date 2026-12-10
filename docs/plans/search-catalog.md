@@ -1,7 +1,7 @@
 # Search catalog — persist once, search Postgres first
 
-**Status:** phase 1 shipped (ADR-031); phases 2–6 draft · **Scope:** search only (M2) · **Updated:** 2026-12-09
-**Related:** `05-search-and-sources.md`, `db/schema.sql`, `openapi.yaml`, ADR-005 (ranking), ADR-010 (cache), ADR-031 (write-through).
+**Status:** phases 1–2 shipped (ADR-031, ADR-032); phases 3–6 draft · **Scope:** search only (M2) · **Updated:** 2026-12-10
+**Related:** `05-search-and-sources.md`, `db/schema.sql`, `openapi.yaml`, ADR-005 (ranking), ADR-010 (cache), ADR-031 (write-through), ADR-032 (catalog-first reads).
 
 > **In one line:** every title a search returns is saved to Postgres, so the next search answers
 > from our own database and only calls TMDB / AniList / Open Library when it has to.
@@ -298,7 +298,7 @@ source per fetch. No query text in analytics.
 | Phase | Change | Gate |
 |---|---|---|
 | 1 ✅ | migration + batch `upsertMany`, called from the live path (ADR-031) | catalog fills, no latency regression |
-| 2 | catalog repository + `auto` + ledger, behind `SEARCH_DB_FIRST` | repeat search makes 0 upstream calls |
+| 2 ✅ | catalog repository + `auto` + ledger, behind `SEARCH_DB_FIRST` (ADR-032) | repeat search makes 0 upstream calls |
 | 3 | `mode=live` + quota + single-flight | button works, 429 verified |
 | 4 | Discover button, append, empty/rate-limit copy, a11y | 390 / 900 / 1440 px |
 | 5 | specs, OpenAPI, codebase map, `pnpm api:postman` | diff is only the new fields |

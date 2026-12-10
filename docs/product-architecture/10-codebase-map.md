@@ -240,7 +240,7 @@ Notes on the diagram:
 |---|---|---|
 | Auth | `users`, `sessions`, `email_codes`, `rate_limits` | Users, cookie sessions (hashed token), one-time sign-in codes, fixed-window counters |
 | Catalog | `sources`, `source_kinds`, `titles`, `title_genres`, `title_countries`, `title_platforms` | Source registry + normalised titles and facets |
-| Search | `search_queries` | Ledger of upstream fetches; not written yet (phase 2) |
+| Search | `search_queries` | Ledger of upstream fetches; written when `SEARCH_DB_FIRST=true` (ADR-032) |
 | Personal | `user_entries` | A user's status/progress/rating per title |
 | Imports | `imports`, `import_rows` | Import jobs + per-row audit/match confidence |
 | Ops | `schema_migrations` | Applied migration names, checksums, timestamps |
@@ -270,7 +270,7 @@ googlebooks→book.
 |---|---|
 | auth | `email_codes`, `users` (upsert on `lower(email)`), `sessions` (30-day sliding expiry), `rate_limits` (fixed-window upsert + opportunistic cleanup) |
 | titles | `titles` + facet subqueries; `findStoredIds` joins `sources`; `upsertMany` batch-writes titles and facets |
-| search | writes `titles` + facets through `titles.upsertMany` on every live fetch (errors logged, never fatal); annotates stored IDs from the write result; no response cache (ADR-029) |
+| search | writes `titles` + facets through `titles.upsertMany` on every live fetch (errors logged, never fatal); annotates stored IDs from the write result. With `SEARCH_DB_FIRST=true` it reads `titles` + `search_queries` first and writes the ledger after a live fetch. No response cache (ADR-029) |
 | entries | `user_entries`; reads `titles` + facets; writes `titles`/facets in a transaction (`upsertTitle`) |
 | imports | `imports` only in code (see gaps — `import_rows` is declared but unused) |
 | health | none; `DbService.status()` runs `select 1` |
@@ -339,6 +339,9 @@ flowchart TD
 
 ### 4.3 Search fan-out sequence
 
+This runs on every search when `SEARCH_DB_FIRST=false`, and only when the catalog is thin and the
+ledger is stale when it is `true`.
+
 ```mermaid
 sequenceDiagram
   participant FE as Web app
@@ -361,7 +364,7 @@ sequenceDiagram
   AL-->>AD: AniListPage
   OL-->>AD: OpenLibraryResponse
   AD-->>SVC: AdapterResult[] (candidates/failure/total)
-  Note over SVC: SourceReport · dedupe → upsertMany (Postgres) → filters → rank → attach ids
+  Note over SVC: SourceReport · dedupe → upsertMany (Postgres) → filters → rank → attach ids<br/>then search_queries ledger write when SEARCH_DB_FIRST=true
   SVC-->>API: SearchResponse
   API-->>FE: 200 application/json
 ```
@@ -407,15 +410,23 @@ reports a number; otherwise `total` is `null`.
 ## 5. Response processing (the search pipeline)
 
 `SearchService.search()` — constants: `SOURCE_TIMEOUT_MS=2000`, `REQUEST_BUDGET_MS=3000`. There is
-no response cache: every call fans out and writes through to `titles`.
+no response cache. When `SEARCH_DB_FIRST=true` (ADR-032) the catalog answers first; otherwise every
+call fans out and writes through to `titles`.
 
 ```mermaid
 flowchart TD
-  A[SearchQueryDto<br/>q, kinds, countries, genres, years, page, limit] --> D[adapters filtered by kinds]
-  D -->|none runnable| Z2[empty 200<br/>total null, partial false]
+  A[SearchQueryDto<br/>q, kinds, countries, genres, years, page, limit] --> Q{SEARCH_DB_FIRST?}
+  Q -->|no| D
+  Q -->|yes| C["catalog.search(): ILIKE trigram + filters<br/>ORDER BY similarity, popularity, last_seen_at"]
+  C -->|read failed| R[log catalog_read_failed<br/>partial = true] --> D
+  C --> LEDGER["readLedger(sha256(normalised q + sorted filters))"]
+  LEDGER --> GATE{"total >= SEARCH_AUTO_LIVE_MIN<br/>or ledger fresh?"}
+  GATE -->|yes| CR[catalog response<br/>sources: [], partial false]
+  GATE -->|no| D
+  D[adapters filtered by kinds] -->|none runnable| Z2[empty 200<br/>total null, partial false]
   D --> E[Promise.all fan-out<br/>3s budget / 2s per source]
-  E --> F[Build SourceReport + merged candidates<br/>count failures vs successes]
-  F --> G{no successes<br/>but failures exist?}
+  E --> REPORT[Build SourceReport + merged candidates<br/>count failures vs successes]
+  REPORT --> G{no successes<br/>but failures exist?}
   G -->|yes| Z3[503 problem+json<br/>source_unavailable]
   G -->|no| I[dedupeCandidates<br/>key source:externalId, keep first]
   I --> W["upsertMany<br/>titles + facets, one transaction<br/>fetched_at/last_seen_at = now()"]
@@ -425,8 +436,8 @@ flowchart TD
   Y --> H[applyFilters<br/>countries · genres · year range]
   H --> J[rankCandidates]
   J --> K[attach stored ids<br/>errors swallowed]
-  K --> L[Assemble SearchResponse<br/>total, partial, tookMs]
-  L --> Z4[200 SearchResponse]
+  K --> RESP[Assemble SearchResponse<br/>total, partial, tookMs]
+  RESP --> Z4[200 SearchResponse]
 ```
 
 The write happens **before** filters, so candidates this query filters out still enter the catalog.
@@ -701,6 +712,8 @@ Injected globally as `ENV` from `apps/api/src/config/env.ts` (Zod-validated at b
 | `EMAIL_FROM` | — | auth email |
 | `SESSION_SECRET` | — (required in production) | session token HMAC |
 | `CODE_SECRET` | — (required in production) | sign-in code HMAC |
+| `SEARCH_DB_FIRST` | `false` | catalog-first reads + `search_queries` writes (ADR-032) |
+| `SEARCH_AUTO_LIVE_MIN` | `5` | catalog matches that skip the live fan-out |
 
 AniList and Open Library need no credentials. `.env.example` documents the local defaults.
 
@@ -713,7 +726,7 @@ This section is part of the "mirror the code" promise: it records where the impl
 
 | # | Gap | Reality in code |
 |---|---|---|
-| 1 | Search catalog read path | Live fetches **do** write through to `titles` (ADR-031), but search still always fans out. The DB-first query, `mode=auto\|db\|live`, freshness gate and `search_queries` writes are phase 2 of `docs/plans/search-catalog.md`; no response cache (ADR-029) |
+| 1 | Search modes and live UI | Write-through (ADR-031) and catalog-first reads behind `SEARCH_DB_FIRST` (ADR-032) exist. Still missing: `mode=auto\|db\|live`, response metadata (`canFetchLive`, `stale`, `fetchedAt`, `dbCount`), live-fetch quota, the Discover button, and the `search_queries` prune job (phases 3–6) |
 | 2 | `GET /titles/{id}` | DB-only; no response cache and no adapter `get()` enrichment as the spec describes |
 | 3 | Upstream 429 | Surfaced as `source.status="rate_limited"` but not retried; no HTTP `Retry-After` propagated |
 | 4 | AniList GraphQL errors | `AniListPage.errors` is declared but ignored → a 200-with-errors looks like `ok` with zero candidates |

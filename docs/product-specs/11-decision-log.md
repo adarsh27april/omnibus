@@ -578,6 +578,40 @@ adds a title. The plan keeps one `titles` table and makes it durable rather than
 
 ---
 
+## ADR-032 · Catalog-first search reads, behind `SEARCH_DB_FIRST`
+
+**Status:** accepted · phase 2 of `docs/plans/search-catalog.md`
+
+**Context:** ADR-031 made live results durable, but every search still fans out. The catalog can
+answer most repeat searches from Postgres long before a separate search engine or bulk seed is
+justified. This must be reversible while it is new.
+
+**Decision:**
+
+- `SEARCH_DB_FIRST` (env, default `false`) enables catalog-first reads. Off means the live path from
+  ADR-031, unchanged; it is the kill switch.
+- The service queries `titles` with an `ILIKE '%q%'` trigram match on `title` / `original_title`,
+  the requested kind/year/country/genre filters, similarity then popularity → `last_seen_at` → id
+  ordering, and page/limit pagination.
+- It reads the `search_queries` ledger by `query_key = sha256(normalised q + sorted filters)`.
+- Return the catalog when `total >= SEARCH_AUTO_LIVE_MIN` (default 5) or the ledger is fresh.
+  Otherwise run live, persist, and upsert the ledger.
+- Freshness is 24 h for video/anime, 7 d for a books-only query, and 60 s for an empty result.
+- Catalog responses have `sources: []` and `total` equal to the catalog count. A catalog read
+  failure falls back to live and sets `partial: true`.
+- `mode=auto|db|live`, response metadata (`canFetchLive`, `stale`, `dbCount`), quota and the UI
+  button remain phase 3; the HTTP contract is unchanged in this phase.
+
+**Consequences:**
+
+- Repeat searches can answer in a few milliseconds with zero upstream calls.
+- The flag lets one instance serve catalog-first while another stays live during rollout.
+- Catalog ranking is a first pass: similarity + the existing `rankCandidates`, not a second search
+  engine. Cursor pagination and a prune job are deferred.
+- Because the ledger is query-level, freshness is one TTL per query, not per source.
+
+---
+
 ## Accepted decisions
 
 | ID | Title | Status | Blocking? |

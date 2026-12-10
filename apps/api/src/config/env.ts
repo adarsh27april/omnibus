@@ -10,6 +10,13 @@ const envSchema = z.object({
   EMAIL_FROM: z.string().email().optional(),
   SESSION_SECRET: z.string().min(32).optional(),
   CODE_SECRET: z.string().min(32).optional(),
+  /** Phase 2 of docs/plans/search-catalog.md: answer from Postgres before fanning out. */
+  SEARCH_DB_FIRST: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
+  /** Catalog matches that make a live fetch unnecessary. */
+  SEARCH_AUTO_LIVE_MIN: z.coerce.number().int().min(0).max(50).default(5),
 });
 
 export type Env = z.infer<typeof envSchema>;
