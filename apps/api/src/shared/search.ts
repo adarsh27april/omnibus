@@ -21,9 +21,23 @@ const csvArray = <T extends z.ZodTypeAny>(item: T) =>
     z.array(item).default([]),
   );
 
+/**
+ * Only one explicit value: `live`. Omitting it, or sending `mode=` / `mode=none`, reads the
+ * Postgres catalog without calling a provider.
+ */
+const searchModeSchema = z.preprocess(
+  (value) => {
+    if (typeof value !== "string") return value;
+    const normalised = value.trim().toLowerCase();
+    return normalised === "" || normalised === "none" ? undefined : normalised;
+  },
+  z.enum(["live"]).optional(),
+);
+
 export const searchQuerySchema = z
   .object({
     q: z.string().trim().min(1).max(100),
+    mode: searchModeSchema,
     kinds: csvArray(titleKindSchema),
     countries: csvArray(z.string().trim().min(1).max(8)),
     genres: csvArray(z.string().trim().min(1).max(40)),

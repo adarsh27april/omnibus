@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emailRequestSchema, emailVerifySchema } from "./auth";
 import { entryCreateSchema, entryUpdateSchema } from "./entry";
 import { titleKindSchema } from "./enums";
+import { searchQuerySchema } from "./search";
 import { titleCandidateSchema } from "./title";
 
 describe("titleKindSchema", () => {
@@ -105,5 +106,21 @@ describe("entryUpdateSchema", () => {
 
   it("rejects an invalid date", () => {
     expect(entryUpdateSchema.safeParse({ startedAt: "2024-13-01" }).success).toBe(false);
+  });
+});
+
+describe("searchQuerySchema mode", () => {
+  const base = { q: "dune" };
+
+  it("defaults to the catalog when mode is absent, empty or none", () => {
+    expect(searchQuerySchema.parse(base).mode).toBeUndefined();
+    expect(searchQuerySchema.parse({ ...base, mode: "" }).mode).toBeUndefined();
+    expect(searchQuerySchema.parse({ ...base, mode: "none" }).mode).toBeUndefined();
+  });
+
+  it("accepts live as the only explicit mode", () => {
+    expect(searchQuerySchema.parse({ ...base, mode: "live" }).mode).toBe("live");
+    expect(searchQuerySchema.safeParse({ ...base, mode: "auto" }).success).toBe(false);
+    expect(searchQuerySchema.safeParse({ ...base, mode: "db" }).success).toBe(false);
   });
 });

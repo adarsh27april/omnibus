@@ -45,7 +45,7 @@ conventions the schema cannot express well.
 | 422 | `validation_failed` | Semantic validation failure |
 | 429 | `rate_limited` | Too many requests; see `Retry-After` |
 | 500 | `internal_error` | Unexpected failure; never leaks internals |
-| 503 | `source_unavailable`, `dependency_down` | Upstream or dependency failure |
+| 503 | `source_unavailable`, `catalog_unavailable`, `dependency_down` | Upstream or dependency failure |
 
 Rules:
 
@@ -111,7 +111,7 @@ All input is validated with Zod schemas in `apps/api/src/shared`. Rules that mat
 | POST | `/auth/email/verify` | public | Verify code, set session |
 | POST | `/auth/logout` | session | Destroy session |
 | GET | `/auth/me` | session | Current user |
-| GET | `/search` | public | Fan-out search |
+| GET | `/search` | public | Catalog search; `?mode=live` fetches from sources |
 | GET | `/titles/{id}` | public | Title detail |
 | GET | `/entries` | session | List entries |
 | POST | `/entries` | session | Add entry |

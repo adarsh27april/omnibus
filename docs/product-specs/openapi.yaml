@@ -133,10 +133,12 @@ paths:
   /search:
     get:
       tags: [Search]
-      summary: Search all enabled sources
+      summary: Search the catalog, or fetch live from the sources
       description: |
-        Runs enabled adapters in parallel. A slow or failed source does not fail the request;
-        `partial` and `sources` describe what happened.
+        Reads the Postgres title catalog by default. Send `mode=live` to run enabled adapters in
+        parallel, persist what they return, and answer with the fresh results. `mode=` and
+        `mode=none` are the same as omitting it. A slow or failed source does not fail a live
+        request; `partial` and `sources` describe what happened.
       security: []
       parameters:
         - name: q
@@ -146,6 +148,13 @@ paths:
             type: string
             minLength: 1
             maxLength: 100
+        - name: mode
+          in: query
+          required: false
+          description: Omit (or send `none`) to read the catalog. `live` calls the providers.
+          schema:
+            type: string
+            enum: [none, live]
         - name: kinds
           in: query
           style: form
@@ -554,7 +563,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
     SourceUnavailable:
-      description: All sources failed
+      description: All sources failed, or the catalog is unavailable
       content:
         application/problem+json:
           schema:

@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SourceAdapter } from "../../adapters";
-import { loadEnv, type Env } from "../../config/env";
 import type { SearchQuery, Title, TitleCandidate } from "../../shared";
 import type { TitlesRepository } from "../titles/titles.repository";
 import type { CatalogRepository } from "./catalog.repository";
@@ -14,6 +13,8 @@ const query: SearchQuery = {
   page: 1,
   limit: 20,
 };
+
+const liveQuery: SearchQuery = { ...query, mode: "live" };
 
 function candidate(overrides: Partial<TitleCandidate> = {}): TitleCandidate {
   return {
@@ -73,25 +74,16 @@ function storedTitle(externalId: string, id: string): Title {
 function emptyCatalog(): CatalogRepository {
   return {
     search: vi.fn(async () => ({ results: [], total: 0 })),
-    readLedger: vi.fn(async () => null),
     recordFetch: vi.fn(async () => undefined),
   } as unknown as CatalogRepository;
 }
 
-const defaultEnv: Env = loadEnv({ NODE_ENV: "test" });
-const dbFirstEnv: Env = loadEnv({ NODE_ENV: "test", SEARCH_DB_FIRST: "true" });
-
 function makeService(
   adapters: SourceAdapter[],
   repository: TitlesRepository,
-  options: { catalog?: CatalogRepository; env?: Env } = {},
+  options: { catalog?: CatalogRepository } = {},
 ): SearchService {
-  return new SearchService(
-    adapters,
-    repository,
-    options.catalog ?? emptyCatalog(),
-    options.env ?? defaultEnv,
-  );
+  return new SearchService(adapters, repository, options.catalog ?? emptyCatalog());
 }
 
 describe("SearchService", () => {
@@ -112,7 +104,7 @@ describe("SearchService", () => {
     });
     const service = makeService([tmdb, anilist], repository);
 
-    const response = await service.search(query);
+    const response = await service.search(liveQuery);
 
     expect(response.partial).toBe(false);
     expect(response.total).toBe(42);
@@ -130,7 +122,7 @@ describe("SearchService", () => {
     });
     const service = makeService([tmdb, anilist], repository);
 
-    const response = await service.search(query);
+    const response = await service.search(liveQuery);
 
     expect(response.partial).toBe(true);
     expect(response.results).toHaveLength(1);
@@ -148,7 +140,7 @@ describe("SearchService", () => {
     const anilist = fakeAdapter("anilist", ["anime"], { candidates: [], failure: "error" });
     const service = makeService([tmdb, anilist], repository);
 
-    await expect(service.search(query)).rejects.toMatchObject({
+    await expect(service.search(liveQuery)).rejects.toMatchObject({
       status: 503,
       response: { code: "source_unavailable" },
     });
@@ -160,7 +152,7 @@ describe("SearchService", () => {
     const openlibrary = fakeAdapter("openlibrary", ["book"], { candidates: [] });
     const service = makeService([tmdb, anilist, openlibrary], repository);
 
-    const response = await service.search({ ...query, kinds: ["anime"] });
+    const response = await service.search({ ...liveQuery, kinds: ["anime"] });
 
     expect(tmdb.calls).toBe(0);
     expect(openlibrary.calls).toBe(0);
@@ -177,7 +169,7 @@ describe("SearchService", () => {
     });
     const service = makeService([tmdb], repository);
 
-    const response = await service.search({ ...query, countries: ["US"], yearFrom: 2021 });
+    const response = await service.search({ ...liveQuery, countries: ["US"], yearFrom: 2021 });
 
     expect(response.results.map((result) => result.externalId)).toEqual(["1"]);
   });
@@ -186,8 +178,8 @@ describe("SearchService", () => {
     const tmdb = fakeAdapter("tmdb", ["movie"], { candidates: [candidate()] });
     const service = makeService([tmdb], repository);
 
-    await service.search(query);
-    await service.search(query);
+    await service.search(liveQuery);
+    await service.search(liveQuery);
 
     expect(tmdb.calls).toBe(2);
   });
@@ -200,7 +192,7 @@ describe("SearchService", () => {
     });
     const service = makeService([tmdb], repository);
 
-    const response = await service.search({ ...query, kinds: ["movie"] });
+    const response = await service.search({ ...liveQuery, kinds: ["movie"] });
 
     expect(response.partial).toBe(false);
     expect(response.results).toEqual([]);
@@ -218,7 +210,7 @@ describe("SearchService", () => {
     } as unknown as TitlesRepository;
     const service = makeService([tmdb], repository);
 
-    const response = await service.search(query);
+    const response = await service.search(liveQuery);
 
     expect(repository.upsertMany).toHaveBeenCalledWith([
       expect.objectContaining({ source: "tmdb", externalId: "1" }),
@@ -236,7 +228,7 @@ describe("SearchService", () => {
     });
     const service = makeService([tmdb], repository);
 
-    const response = await service.search({ ...query, countries: ["US"] });
+    const response = await service.search({ ...liveQuery, countries: ["US"] });
 
     expect(response.results.map((result) => result.externalId)).toEqual(["1"]);
     expect(repository.upsertMany).toHaveBeenCalledWith(
@@ -260,81 +252,81 @@ describe("SearchService", () => {
     } as unknown as TitlesRepository;
     const service = makeService([tmdb], repository);
 
-    const response = await service.search(query);
+    const response = await service.search(liveQuery);
 
     expect(response.results).toHaveLength(1);
     expect(response.results[0]?.id).toBeUndefined();
   });
 
-  it("answers from the catalog when it has enough matches", async () => {
-    const tmdb = fakeAdapter("tmdb", ["movie"], { candidates: [] });
+  it("answers from the catalog by default and makes no upstream calls", async () => {
+    const tmdb = fakeAdapter("tmdb", ["movie"], { candidates: [candidate()] });
     const catalog = emptyCatalog();
-    catalog.search = vi.fn(async () => ({ results: [storedTitle("1", "9")], total: 5 }));
-    const service = makeService([tmdb], repository, { catalog, env: dbFirstEnv });
+    catalog.search = vi.fn(async () => ({ results: [storedTitle("1", "9")], total: 1 }));
+    const service = makeService([tmdb], repository, { catalog });
 
     const response = await service.search(query);
 
     expect(tmdb.calls).toBe(0);
-    expect(response.total).toBe(5);
+    expect(catalog.search).toHaveBeenCalledWith(query);
+    expect(response.total).toBe(1);
     expect(response.results[0]?.id).toBe("9");
     expect(response.sources).toEqual([]);
     expect(catalog.recordFetch).not.toHaveBeenCalled();
   });
 
-  it("answers from the catalog when the ledger is fresh even below the threshold", async () => {
-    const tmdb = fakeAdapter("tmdb", ["movie"], { candidates: [] });
-    const catalog = emptyCatalog();
-    catalog.search = vi.fn(async () => ({ results: [], total: 0 }));
-    catalog.readLedger = vi.fn(async () => ({ fetchedAt: new Date(), resultCount: 0 }));
-    const service = makeService([tmdb], repository, { catalog, env: dbFirstEnv });
+  it("returns an empty catalog page instead of fanning out when nothing is stored", async () => {
+    const tmdb = fakeAdapter("tmdb", ["movie"], { candidates: [candidate()] });
+    const service = makeService([tmdb], repository);
 
     const response = await service.search(query);
 
     expect(tmdb.calls).toBe(0);
     expect(response.total).toBe(0);
+    expect(response.results).toEqual([]);
+    expect(response.partial).toBe(false);
   });
 
-  it("fans out when the catalog is thin and the ledger is stale", async () => {
-    const tmdb = fakeAdapter("tmdb", ["movie"], { candidates: [candidate()] });
-    const catalog = emptyCatalog();
-    catalog.search = vi.fn(async () => ({ results: [], total: 0 }));
-    catalog.readLedger = vi.fn(async () => ({
-      fetchedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1_000),
-      resultCount: 10,
-    }));
-    const service = makeService([tmdb], repository, { catalog, env: dbFirstEnv });
-
-    const response = await service.search(query);
-
-    expect(tmdb.calls).toBe(1);
-    expect(response.results).toHaveLength(1);
-    expect(catalog.recordFetch).toHaveBeenCalledWith(
-      expect.objectContaining({ resultCount: 1, query: "dune" }),
-    );
-  });
-
-  it("falls back to live and marks the response partial when the catalog fails", async () => {
+  it("returns 503 catalog_unavailable when the catalog read fails", async () => {
     const tmdb = fakeAdapter("tmdb", ["movie"], { candidates: [candidate()] });
     const catalog = emptyCatalog();
     catalog.search = vi.fn(async () => {
       throw new Error("database down");
     });
-    const service = makeService([tmdb], repository, { catalog, env: dbFirstEnv });
+    const service = makeService([tmdb], repository, { catalog });
 
-    const response = await service.search(query);
-
-    expect(tmdb.calls).toBe(1);
-    expect(response.partial).toBe(true);
-    expect(response.results).toHaveLength(1);
+    await expect(service.search(query)).rejects.toMatchObject({
+      status: 503,
+      response: { code: "catalog_unavailable" },
+    });
+    expect(tmdb.calls).toBe(0);
   });
 
-  it("does not write the ledger when DB-first is off", async () => {
+  it("mode=live calls the providers and records the fetch", async () => {
     const tmdb = fakeAdapter("tmdb", ["movie"], { candidates: [candidate()] });
     const catalog = emptyCatalog();
     const service = makeService([tmdb], repository, { catalog });
 
-    await service.search(query);
+    const response = await service.search(liveQuery);
 
-    expect(catalog.recordFetch).not.toHaveBeenCalled();
+    expect(tmdb.calls).toBe(1);
+    expect(response.results).toHaveLength(1);
+    expect(catalog.search).not.toHaveBeenCalled();
+    expect(catalog.recordFetch).toHaveBeenCalledWith(
+      expect.objectContaining({ resultCount: 1, query: "dune" }),
+    );
+  });
+
+  it("mode=live still works when the catalog is unavailable", async () => {
+    const tmdb = fakeAdapter("tmdb", ["movie"], { candidates: [candidate()] });
+    const catalog = emptyCatalog();
+    catalog.search = vi.fn(async () => {
+      throw new Error("database down");
+    });
+    const service = makeService([tmdb], repository, { catalog });
+
+    const response = await service.search(liveQuery);
+
+    expect(tmdb.calls).toBe(1);
+    expect(response.results).toHaveLength(1);
   });
 });

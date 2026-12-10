@@ -1,7 +1,7 @@
 # Search catalog — persist once, search Postgres first
 
-**Status:** phases 1–2 shipped (ADR-031, ADR-032); phases 3–6 draft · **Scope:** search only (M2) · **Updated:** 2026-12-10
-**Related:** `05-search-and-sources.md`, `db/schema.sql`, `openapi.yaml`, ADR-005 (ranking), ADR-010 (cache), ADR-031 (write-through), ADR-032 (catalog-first reads).
+**Status:** phases 1–2 shipped (ADR-031, ADR-032); parts of 3–5 shipped (ADR-033); 6 draft · **Scope:** search only (M2) · **Updated:** 2026-12-10
+**Related:** `05-search-and-sources.md`, `db/schema.sql`, `openapi.yaml`, ADR-005 (ranking), ADR-010 (cache), ADR-031 (write-through), ADR-032 (catalog-first reads), ADR-033 (explicit live mode).
 
 > **In one line:** every title a search returns is saved to Postgres, so the next search answers
 > from our own database and only calls TMDB / AniList / Open Library when it has to.
@@ -23,19 +23,15 @@
 
 ```mermaid
 flowchart TD
-  Q["Search: dune"] --> DB["Postgres catalog<br/>trigram match"]
-  DB --> C{"5+ matches?"}
-  C -- "yes" --> R1["Instant results<br/>Fetch-live button if stale"]
-  C -- "no" --> L{"Asked upstream<br/>recently?"}
-  L -- "yes" --> R1
-  L -- "no" --> LIVE["Call TMDB · AniList · Open Library"]
+  Q["Search: dune"] --> DB["GET /api/search<br/>Postgres catalog"]
+  DB --> R1["Catalog page<br/>sources: []"]
+  R1 -. "Search providers<br/>GET ?mode=live" .-> LIVE["Call TMDB · AniList · Open Library"]
   LIVE --> SAVE["Upsert into titles<br/>record the query"]
-  SAVE --> R2["Merged results + newCount"]
-  R1 -. "GET ?mode=live" .-> LIVE
+  SAVE --> R2["Live page, appended to the catalog rows"]
 ```
 
-Two modes, one response shape: **catalog** (DB only) and **live** (fan-out, save, return).
-`auto` picks one on the server.
+Two modes, one response shape: **catalog** (the default: DB only) and **live** (`mode=live`:
+fan-out, save, return). There is no automatic live fallback; a human asks for it.
 
 ---
 
@@ -148,32 +144,22 @@ merged/duplicated, or for moderation. Age is the wrong axis: a 2019 film is stil
 ## 4. Search algorithm
 
 ```
-auto:
-  hits   = catalog.search(q, filters, page, limit)
-  ledger = search_queries[query_key]
+catalog:                     # no mode, "" or "none"
+  return catalog.search(q, filters, page, limit)
 
-  hits >= 5            -> catalog
-  ledger fresh         -> catalog
-  otherwise            -> live()
-
-mode=db    -> catalog only
-mode=live  -> live(), always
-
-live:
+mode=live:
   run adapters (existing timeout / partial logic)
   upsert candidates, refresh ledger
-  return the page with newCount
+  return the live page
 ```
 
-| DB matches | Ledger | Result |
-|---|---|---|
-| ≥ 5 | any | catalog; button if stale |
-| < 5 | never fetched | live automatically |
-| < 5 | fetched < 24 h ago | catalog + button |
-| < 5 | fetched ≥ 24 h ago | live automatically |
-| 0 | any | live, or empty catalog + button |
+| Request | Result |
+|---|---|
+| no `mode`, `mode=`, or `mode=none` | catalog page; zero upstream calls |
+| `mode=live` | live fan-out, persist, ledger write |
+| any other `mode` | `400 validation_failed` |
 
-`SEARCH_AUTO_LIVE_MIN` (default 5) is config, not a constant.
+The ledger no longer gates a fetch; it records what was fetched for audit and a future prune.
 
 **Catalog query:** trigram match on `title` / `original_title`, filter by kind/year/country/genre,
 order by similarity → popularity → `last_seen_at` → id. Re-run the existing `rankCandidates` on the
@@ -211,7 +197,7 @@ flowchart LR
 | `SourceGateway` | direct call + local limiter | shared Redis token bucket |
 | Live fetch | inline `await` | enqueue job, return `202` |
 | Freshness | `fetched_at`, `last_seen_at` from day one | stale-while-revalidate, no migration |
-| Config | `SEARCH_DB_FIRST`, `AUTO_LIVE_MIN` | tune or kill-switch via env |
+| Config | none in this phase | quota and a kill switch via env when live traffic grows |
 
 **Add only when the trigger is real:**
 
@@ -251,12 +237,12 @@ second instance or real auth traffic exists.
 
 | Change | Detail |
 |---|---|
-| `GET /api/search` | same params, plus `mode=auto\|db\|live` (default `auto`) |
-| `mode=live` | forces a fan-out, upserts, returns `newCount`; quota + `429` |
-| New response fields | `mode`, `canFetchLive`, `stale`, `fetchedAt`, `dbCount` |
+| `GET /api/search` | same params, plus optional `mode=live`; omit/`none` for the catalog |
+| `mode=live` | runs a fan-out and upserts; quota + `429` still to come |
+| New response fields | none yet; `mode`, `canFetchLive`, `stale`, `dbCount` are later |
 
-**No second endpoint.** `mode=live` is the button; the web app calls the same URL with one extra
-parameter. `mode=db` exists for tests and debugging.
+**No second endpoint and no `auto`/`db` values.** `mode=live` is the button; the web app calls the
+same URL with one extra parameter. Omitting `mode` is the catalog.
 
 Trade-off to accept: this is a `GET` that writes (metadata upsert). That is fine here because the
 write is an idempotent refresh, the response is `Cache-Control: no-store`, and the quota (10/hour
@@ -280,16 +266,15 @@ Copy is provisional (`Fetch live` vs `Search live sources`). Mobile: full-width 
 
 | Failure | Behaviour |
 |---|---|
-| DB read fails | fall back to live; `partial: true` |
-| DB write fails | return live results; log `catalog_write_failed` |
+| DB read fails (catalog mode) | `503 catalog_unavailable`; `mode=live` still answers |
+| DB write fails (live) | return live results; log `catalog_write_failed` |
 | Lock unavailable | skip single-flight; duplicate fan-out is harmless |
 | One source times out | existing partial behaviour |
-| All sources fail, catalog empty | `503 source_unavailable` |
-| All sources fail, catalog hits | `200` + `partial: true` |
-| Live quota hit | `429 rate_limited` + `retryAfter` |
+| All sources fail | `503 source_unavailable` |
+| Live quota hit | `429 rate_limited` + `retryAfter` (not built) |
 
-Abuse: live fetch limited to 10/hour signed-in, 3/hour anonymous. Store at most `limit` rows per
-source per fetch. No query text in analytics.
+Abuse plan (not built): live fetch limited to 10/hour signed-in, 3/hour anonymous. Store at most
+`limit` rows per source per fetch. No query text in analytics.
 
 ---
 
@@ -298,13 +283,11 @@ source per fetch. No query text in analytics.
 | Phase | Change | Gate |
 |---|---|---|
 | 1 ✅ | migration + batch `upsertMany`, called from the live path (ADR-031) | catalog fills, no latency regression |
-| 2 ✅ | catalog repository + `auto` + ledger, behind `SEARCH_DB_FIRST` (ADR-032) | repeat search makes 0 upstream calls |
-| 3 | `mode=live` + quota + single-flight | button works, 429 verified |
-| 4 | Discover button, append, empty/rate-limit copy, a11y | 390 / 900 / 1440 px |
-| 5 | specs, OpenAPI, codebase map, `pnpm api:postman` | diff is only the new fields |
-| 6 | prune job, coverage dashboard, tune thresholds | one week of metrics |
-
-Do not start phase 2 until the contract decisions below are settled.
+| 2 ✅ | catalog repository + ledger, originally behind `SEARCH_DB_FIRST` (ADR-032) | repeat search makes 0 upstream calls |
+| 3 ◐ | `mode=live` shipped (ADR-033); quota + single-flight pending | button works, 429 verified |
+| 4 ◐ | Discover button, append and empty copy shipped; rate-limit copy + a11y review pending | 390 / 900 / 1440 px |
+| 5 ◐ | specs, OpenAPI and code map updated; `pnpm api:postman` pending | diff is only the new fields |
+| 6 | prune job, coverage dashboard, tune catalog | one week of metrics |
 
 ---
 
@@ -312,14 +295,12 @@ Do not start phase 2 until the contract decisions below are settled.
 
 | # | Question | Recommendation |
 |---|---|---|
-| Q1 | Auto-live trigger | 5 matches **or** no exact/prefix title match |
-| Q2 | Freshness TTL | TMDB 24 h, AniList 24 h, Open Library 7 d |
-| Q3 | `total` when live results are mixed | `null` (source totals are not comparable) |
-| Q4 | Pagination after live append | one-shot append; catalog-only after |
-| Q5 | Who can force live | signed-in only |
-| Q6 | Button copy | product-voice call before merge |
-| Q7 | Raw upstream JSON | not now; separate table if re-normalisation needs it |
-| Q8 | Cross-source merging | stay deferred (Option C later) |
+| Q1 | `total` when live results are mixed | `null` (source totals are not comparable) |
+| Q2 | Pagination after live append | one-shot append; catalog-only after |
+| Q3 | Who can force live | signed-in only — still open, live is public today |
+| Q4 | Rate-limit copy | product-voice call before the quota lands |
+| Q5 | Raw upstream JSON | not now; separate table if re-normalisation needs it |
+| Q6 | Cross-source merging | stay deferred (Option C later) |
 
 **Decided:** the live fetch is `GET /api/search?mode=live` on the existing endpoint — no
 `POST /search/live`. One URL, one contract.

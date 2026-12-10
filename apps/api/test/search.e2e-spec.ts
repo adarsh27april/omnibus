@@ -31,7 +31,6 @@ async function createApp(options: {
   };
   const catalog = {
     search: vi.fn(async () => ({ results: [], total: 0 })),
-    readLedger: vi.fn(async () => null),
     recordFetch: vi.fn(async () => undefined),
   };
 
@@ -104,8 +103,8 @@ describe("GET /api/search", () => {
     await app.close();
   });
 
-  it("returns the contract shape", async () => {
-    const response = await app.inject({ method: "GET", url: "/api/search?q=dune" });
+  it("returns the contract shape for an explicit live search", async () => {
+    const response = await app.inject({ method: "GET", url: "/api/search?q=dune&mode=live" });
 
     expect(response.statusCode).toBe(200);
     const body = response.json();
@@ -125,11 +124,45 @@ describe("GET /api/search", () => {
     expect(typeof body.tookMs).toBe("number");
   });
 
+  it("reads the catalog by default without calling providers", async () => {
+    tmdb.mockClear();
+    anilist.mockClear();
+
+    const response = await app.inject({ method: "GET", url: "/api/search?q=dune" });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ total: 0, results: [], sources: [], partial: false });
+    expect(tmdb).not.toHaveBeenCalled();
+    expect(anilist).not.toHaveBeenCalled();
+  });
+
+  it("treats an empty or explicit none mode as the catalog", async () => {
+    tmdb.mockClear();
+
+    for (const url of ["/api/search?q=dune&mode=", "/api/search?q=dune&mode=none"]) {
+      const response = await app.inject({ method: "GET", url });
+      expect(response.statusCode).toBe(200);
+      expect(response.json().sources).toEqual([]);
+    }
+
+    expect(tmdb).not.toHaveBeenCalled();
+  });
+
+  it("rejects any mode other than live", async () => {
+    const response = await app.inject({ method: "GET", url: "/api/search?q=dune&mode=auto" });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json().errors[0].path).toBe("mode");
+  });
+
   it("accepts a comma-separated kinds filter and skips other adapters", async () => {
     tmdb.mockClear();
     anilist.mockClear();
 
-    const response = await app.inject({ method: "GET", url: "/api/search?q=frieren&kinds=anime" });
+    const response = await app.inject({
+      method: "GET",
+      url: "/api/search?q=frieren&kinds=anime&mode=live",
+    });
 
     expect(response.statusCode).toBe(200);
     expect(response.json().sources.map((source: { id: string }) => source.id)).toEqual(["anilist"]);
@@ -180,7 +213,7 @@ describe("GET /api/search with failing sources", () => {
   });
 
   it("returns 503 source_unavailable when every source fails", async () => {
-    const response = await app.inject({ method: "GET", url: "/api/search?q=dune" });
+    const response = await app.inject({ method: "GET", url: "/api/search?q=dune&mode=live" });
 
     expect(response.statusCode).toBe(503);
     expect(response.json()).toMatchObject({

@@ -580,7 +580,8 @@ adds a title. The plan keeps one `titles` table and makes it durable rather than
 
 ## ADR-032 · Catalog-first search reads, behind `SEARCH_DB_FIRST`
 
-**Status:** accepted · phase 2 of `docs/plans/search-catalog.md`
+**Status:** accepted · phase 2 of `docs/plans/search-catalog.md` · **narrowed by ADR-033** (flag and
+auto gate replaced by an explicit `mode`; the catalog query and pagination remain)
 
 **Context:** ADR-031 made live results durable, but every search still fans out. The catalog can
 answer most repeat searches from Postgres long before a separate search engine or bulk seed is
@@ -609,6 +610,36 @@ justified. This must be reversible while it is new.
 - Catalog ranking is a first pass: similarity + the existing `rankCandidates`, not a second search
   engine. Cursor pagination and a prune job are deferred.
 - Because the ledger is query-level, freshness is one TTL per query, not per source.
+
+---
+
+## ADR-033 · Search has one explicit mode: catalog by default, `mode=live`
+
+**Status:** accepted · narrows ADR-032 · part of phase 3 of `docs/plans/search-catalog.md`
+
+**Context:** ADR-032 mixed two decisions behind one env flag: which store answers, and when to
+spend provider quota. The product wants the catalog to be the ordinary answer and a live fetch to
+be a deliberate, human-triggered action.
+
+**Decision:**
+
+- `GET /api/search` reads `titles` when `mode` is absent, empty, or `none`.
+- `mode=live` is the only other accepted value: run the adapters, persist candidates before
+  filters, and write the `search_queries` ledger. Any other value is `400`.
+- `SEARCH_DB_FIRST` and `SEARCH_AUTO_LIVE_MIN` are removed. The auto gate and ledger freshness are
+  gone; the ledger is an audit and future-prune record, not a fetch decision.
+- A catalog read failure returns `503 catalog_unavailable`. Live failures keep `source_unavailable`.
+- Discover searches the catalog on submit and offers a **Search providers** action for the explicit
+  live fetch. Live results are appended by `source:externalId`, so catalog rows stay visible.
+- Live quota, single-flight and signed-in-only enforcement remain open (phase 3).
+
+**Consequences:**
+
+- No provider call happens without an explicit action, so upstream cost is predictable.
+- A brand-new query shows "Nothing in the catalog yet" until someone fetches live; the catalog
+  grows from those deliberate fetches and from adds.
+- The HTTP contract gains one query parameter; Postman is regenerated from OpenAPI.
+- The UI needs a live affordance wherever catalog-only results are shown, not just Discover.
 
 ---
 

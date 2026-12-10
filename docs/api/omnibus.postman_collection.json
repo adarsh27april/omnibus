@@ -711,11 +711,11 @@
       "event": []
     },
     {
-      "name": "Search all enabled sources",
+      "name": "Search the catalog, or fetch live from the sources",
       "request": {
-        "name": "Search all enabled sources",
+        "name": "Search the catalog, or fetch live from the sources",
         "description": {
-          "content": "Runs enabled adapters in parallel. A slow or failed source does not fail the request;\n`partial` and `sources` describe what happened.\n",
+          "content": "Reads the Postgres title catalog by default. Send `mode=live` to run enabled adapters in\nparallel, persist what they return, and answer with the fresh results. `mode=` and\n`mode=none` are the same as omitting it. A slow or failed source does not fail a live\nrequest; `partial` and `sources` describe what happened.\n",
           "type": "text/plain"
         },
         "url": {
@@ -731,6 +731,12 @@
               "key": "q",
               "value": "<string>",
               "description": "(Required) "
+            },
+            {
+              "disabled": false,
+              "key": "mode",
+              "value": "<string>",
+              "description": "Omit (or send `none`) to read the catalog. `live` calls the providers."
             },
             {
               "disabled": false,
@@ -793,6 +799,10 @@
               "query": [
                 {
                   "key": "q",
+                  "value": "<string>"
+                },
+                {
+                  "key": "mode",
                   "value": "<string>"
                 },
                 {
@@ -870,6 +880,10 @@
                   "value": "<string>"
                 },
                 {
+                  "key": "mode",
+                  "value": "<string>"
+                },
+                {
                   "key": "kinds",
                   "value": "<string>,<string>"
                 },
@@ -944,6 +958,10 @@
                   "value": "<string>"
                 },
                 {
+                  "key": "mode",
+                  "value": "<string>"
+                },
+                {
                   "key": "kinds",
                   "value": "<string>,<string>"
                 },
@@ -1009,7 +1027,7 @@
           "_postman_previewlanguage": "json"
         },
         {
-          "name": "All sources failed",
+          "name": "All sources failed, or the catalog is unavailable",
           "originalRequest": {
             "url": {
               "path": [
@@ -1021,6 +1039,10 @@
               "query": [
                 {
                   "key": "q",
+                  "value": "<string>"
+                },
+                {
+                  "key": "mode",
                   "value": "<string>"
                 },
                 {

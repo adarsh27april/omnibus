@@ -120,20 +120,21 @@ sequenceDiagram
   useful catalog data for a later one.
 - One retry only for idempotent GETs on network errors, with jitter. Never retry a 4xx.
 
-### Catalog-first branch
+### Catalog read and explicit live mode
 
-With `SEARCH_DB_FIRST=true`, the fan-out above only runs when the catalog cannot answer:
+`GET /api/search` reads the Postgres catalog by default. `mode=live` is the only explicit mode;
+omitting it, `mode=`, or `mode=none` all mean the catalog. Any other value is `400`.
 
-| Catalog matches | Ledger | Result |
+| Request | Upstream calls | Response |
 |---|---|---|
-| `>= SEARCH_AUTO_LIVE_MIN` (default 5) | any | catalog; no upstream calls |
-| below threshold | fetched recently | catalog; no upstream calls |
-| below threshold | missing or stale | live fan-out, then ledger write |
-| 0 | fetched recently | empty catalog result; no upstream calls |
+| no `mode`, `mode=`, or `mode=none` | none | catalog page; `sources: []`, `total` = catalog count |
+| `mode=live` | enabled adapters | fresh results, persisted before filters, ledger written |
+| catalog read fails | none | `503 catalog_unavailable` |
+| live: every source fails | attempted | `503 source_unavailable` |
 
-Ledger freshness is 24 h for video/anime, 7 d for a books-only query, and 60 s for an empty result.
-The ledger key is `sha256(normalised q + sorted filters)`, so case, whitespace and filter order do
-not cause a second fetch.
+Titles only enter the catalog through a live search or when someone adds one, so a brand-new query
+can return zero rows until a caller asks for `mode=live`. The ledger key is
+`sha256(normalised q + sorted filters)`, so case, whitespace and filter order share one row.
 
 ## Response cache and catalog
 
@@ -144,11 +145,11 @@ one batch (`upsertMany`) and refreshes `fetched_at` / `last_seen_at`. This is st
 rows are durable and survive the response. A failed write is logged as `catalog_write_failed` and
 the live results are still returned.
 
-The **read** path is catalog-first when `SEARCH_DB_FIRST=true` (ADR-032): the service queries
-`titles` with trigram matching + the requested filters, then checks the `search_queries` ledger.
-Repeated or well-covered searches make **zero** upstream calls. The flag defaults to `false`, so the
-live-only behavior stays available as a kill switch. A catalog read failure falls back to live and
-sets `partial: true`.
+The **read** path is the catalog by default (ADR-032, narrowed by ADR-033): the service queries
+`titles` with trigram matching + the requested filters and paginates in SQL. Providers run only for
+an explicit `mode=live`. The `search_queries` ledger records each live fetch (count, sources,
+timestamp) for audit and a future prune; it no longer decides whether to fetch. A catalog read
+failure returns `503 catalog_unavailable` instead of silently spending provider quota.
 
 If a response cache returns later, it must stay a cache: never a source of truth, failures degrade
 to live calls, empty results are short-lived, and the key carries a schema version.
@@ -181,7 +182,7 @@ The UI must not depend on cross-source score comparability. Show source badges.
 | One source 5xx | Return others, status `error` |
 | One source not configured | Report status `disabled`; not a partial result |
 | All sources fail | `503 source_unavailable` (a disabled-only request returns an empty 200) |
-| Database down | Search still answers from live adapters; catalog write and stored-ID annotation fail, ids are omitted. With `SEARCH_DB_FIRST=true`, the catalog read failure falls back to live and sets `partial: true` |
+| Database down | Default search returns `503 catalog_unavailable`; `mode=live` still answers from adapters, but the catalog write and stored-ID annotation fail, so ids are omitted |
 | Invalid upstream payload | Drop that item, log a warning, never 500 |
 | Query too short | `400 validation_failed` (min 1 non-space char) |
 
@@ -211,8 +212,8 @@ The UI must not depend on cross-source score comparability. Show source badges.
 3. A source timeout yields partial results, not an error.
 4. All sources failing yields 503.
 5. The same query twice persists one row per `(source, externalId)`; the upsert is idempotent.
-6. With `SEARCH_DB_FIRST=true`, a well-covered or recently fetched query makes **zero** upstream
-   calls and returns `sources: []`.
+6. Without `mode`, search reads only the catalog, returns `sources: []`, and makes **zero**
+   upstream calls. `mode=live` calls the sources and persists what they return.
 7. Duplicate `(source, externalId)` results are collapsed.
 8. AniList scores are normalised to 0–10.
 9. Empty/whitespace query is rejected.
@@ -225,4 +226,4 @@ The UI must not depend on cross-source score comparability. Show source badges.
   worker.
 - Whether to merge cross-source duplicates earlier than planned.
 - Whether to expose `total` when sources disagree.
-- When to turn `SEARCH_DB_FIRST` on by default and expose `mode=live` in the UI (phase 3).
+- Live quota, single-flight and signed-in-only enforcement for `mode=live` (phase 3).

@@ -9,11 +9,6 @@ export interface CatalogPage {
   total: number;
 }
 
-export interface LedgerEntry {
-  fetchedAt: Date;
-  resultCount: number;
-}
-
 export interface LedgerWrite {
   queryKey: string;
   query: string;
@@ -117,22 +112,6 @@ export class CatalogRepository {
     return {
       results: rows.map(toTitle),
       total: Number(count[0]?.total ?? 0),
-    };
-  }
-
-  async readLedger(key: string): Promise<LedgerEntry | null> {
-    if (!this.db.configured) throw new Error("database not configured");
-
-    const rows = await this.db.query<{ fetched_at: Date; result_count: number }>(
-      `SELECT fetched_at, result_count FROM search_queries WHERE query_key = $1`,
-      [key],
-    );
-    const row = rows[0];
-    if (!row) return null;
-
-    return {
-      fetchedAt: row.fetched_at instanceof Date ? row.fetched_at : new Date(row.fetched_at),
-      resultCount: row.result_count,
     };
   }
 

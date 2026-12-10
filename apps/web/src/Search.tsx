@@ -12,33 +12,50 @@ export function Search() {
   const [q, setQ] = useState('')
   const [results, setResults] = useState<TitleCandidate[]>([])
   const [loading, setLoading] = useState(false)
+  const [liveLoading, setLiveLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [meta, setMeta] = useState<SearchResponse | null>(null)
   const [addState, setAddState] = useState<Record<string, AddState>>({})
   const [kindFilter, setKindFilter] = useState<TitleKind | ''>('')
 
-  async function runSearch(query: string) {
+  /**
+   * The default search reads our Postgres catalog. `'live'` is the explicit, one-shot
+   * provider fetch: it persists new rows server-side and appends what was not already shown.
+   */
+  async function runSearch(query: string, mode: 'db' | 'live' = 'db') {
     if (!query.trim()) {
       setResults([])
       setMeta(null)
       return
     }
-    setLoading(true)
+    const live = mode === 'live'
+    if (live) setLiveLoading(true)
+    else setLoading(true)
     setError(null)
     try {
-      const res = await fetch(`/api/search?q=${encodeURIComponent(query)}&limit=20`, {
-        credentials: 'include',
-      })
+      const res = await fetch(
+        `/api/search?q=${encodeURIComponent(query)}&limit=20${live ? '&mode=live' : ''}`,
+        { credentials: 'include' },
+      )
       if (!res.ok) throw new Error(`Search failed (${res.status})`)
       const data = (await res.json()) as SearchResponse
-      setResults(data.results ?? [])
+      if (live) {
+        const incoming = data.results ?? []
+        const seen = new Set(incoming.map(keyOf))
+        setResults((prev) => [...incoming, ...prev.filter((result) => !seen.has(keyOf(result)))])
+      } else {
+        setResults(data.results ?? [])
+      }
       setMeta(data)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Search failed')
-      setResults([])
-      setMeta(null)
+      if (!live) {
+        setResults([])
+        setMeta(null)
+      }
     } finally {
-      setLoading(false)
+      if (live) setLiveLoading(false)
+      else setLoading(false)
     }
   }
 
@@ -94,7 +111,8 @@ export function Search() {
         <p className="eyebrow">Discover</p>
         <h1>What&apos;s next?</h1>
         <p className="sub">
-          Search every medium at once. Keep the source visible, add in one tap, decide later.
+          Search our catalog first, or fetch fresh results from TMDB, AniList and Open Library. Keep the
+          source visible, add in one tap, decide later.
         </p>
         <form onSubmit={onSubmit} className="searchbar">
           <input
@@ -144,17 +162,28 @@ export function Search() {
         <div className="meta-row">
           <p>
             <strong>{visibleResults.length}</strong> {visibleResults.length === 1 ? 'result' : 'results'} in{' '}
-            {meta.tookMs} ms{meta.partial ? ' · partial results' : ''}
+            {meta.tookMs} ms{meta.sources.length === 0 ? ' · catalog' : ''}
+            {meta.partial ? ' · partial results' : ''}
             {kindFilter ? ` · ${KIND_LABELS[kindFilter]} only` : ''}
           </p>
-          <div className="source-status">
-            {meta.sources.map((source) => (
-              <span key={source.id}>
-                <span className={`pip${source.status === 'ok' ? '' : ' warn'}`} aria-hidden="true" />
-                {sourceLabel(source.id)}{' '}
-                {source.status === 'ok' ? 'ok' : source.status.replace(/_/g, ' ')}
-              </span>
-            ))}
+          <div className="meta-actions">
+            <div className="source-status">
+              {meta.sources.map((source) => (
+                <span key={source.id}>
+                  <span className={`pip${source.status === 'ok' ? '' : ' warn'}`} aria-hidden="true" />
+                  {sourceLabel(source.id)}{' '}
+                  {source.status === 'ok' ? 'ok' : source.status.replace(/_/g, ' ')}
+                </span>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => void runSearch(q, 'live')}
+              disabled={liveLoading}
+            >
+              {liveLoading ? 'Searching providers…' : 'Search providers'}
+            </button>
           </div>
         </div>
       )}
@@ -165,7 +194,7 @@ export function Search() {
             {failedSources.map((source) => sourceLabel(source.id)).join(', ')} did not respond in time. Results
             may be incomplete.
           </span>
-          <button type="button" onClick={() => void runSearch(q)}>
+          <button type="button" onClick={() => void runSearch(q, 'live')} disabled={liveLoading}>
             Retry search
           </button>
         </div>
@@ -255,13 +284,30 @@ export function Search() {
 
       {meta && !loading && visibleResults.length === 0 && !error && (
         <div className="filter-empty">
-          <h3>{results.length === 0 ? 'No results found' : 'Nothing in this medium'}</h3>
+          <h3>
+            {results.length === 0
+              ? meta.sources.length === 0
+                ? 'Nothing in the catalog yet'
+                : 'No provider had a match'
+              : 'Nothing in this medium'}
+          </h3>
           <p>
             {results.length === 0
-              ? 'Try a different spelling, or search the original title.'
+              ? meta.sources.length === 0
+                ? 'Search TMDB, AniList and Open Library for it, or try a different spelling.'
+                : 'Try a different spelling, or search the original title.'
               : 'Show every medium, or search for something else.'}
           </p>
-          {results.length > 0 && kindFilter ? (
+          {results.length === 0 ? (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => void runSearch(q, 'live')}
+              disabled={liveLoading}
+            >
+              {liveLoading ? 'Searching providers…' : 'Search providers'}
+            </button>
+          ) : kindFilter ? (
             <button type="button" className="btn" onClick={() => setKindFilter('')}>
               Show all kinds
             </button>

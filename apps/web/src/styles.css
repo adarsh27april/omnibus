@@ -1407,6 +1407,12 @@ h1 {
   color: var(--ink);
   font-weight: 600;
 }
+.meta-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
 .source-status {
   display: flex;
   gap: 13px;
