@@ -17,9 +17,7 @@ export function SignIn() {
     try {
       await requestCode(email.trim())
       setStage('code')
-      setNotice(
-        `Code sent to ${email.trim()}. With the console email transport it is printed in the API log.`,
-      )
+      setNotice(`Code sent to ${email.trim()}. It expires in 10 minutes.`)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not send the code')
     } finally {

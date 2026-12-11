@@ -61,6 +61,19 @@ CREATE TABLE rate_limits (
 
 CREATE INDEX rate_limits_window_start_idx ON rate_limits (window_start);
 
+-- Hard sign-in lockout after five wrong codes (ADR-035). Keyed by the lowercased email.
+-- A row is deleted as soon as it expires; fixed windows cannot express "two hours from
+-- the last failure", so this is a timestamp rather than a counter.
+CREATE TABLE auth_lockouts (
+  email text PRIMARY KEY,
+  reason text NOT NULL DEFAULT 'too_many_attempts'
+    CHECK (reason IN ('too_many_attempts')),
+  locked_until timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX auth_lockouts_locked_until_idx ON auth_lockouts (locked_until);
+
 -- ---------------------------------------------------------------------------
 -- Catalog
 -- ---------------------------------------------------------------------------

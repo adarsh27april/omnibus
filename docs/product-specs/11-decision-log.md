@@ -675,11 +675,72 @@ stay public and free.
 
 ---
 
+## ADR-035 · Sign-in throttles grow, then lock the address for two hours
+
+**Status:** accepted · replaces the fixed 60-second resend cooldown
+
+**Context:** the old policy let an address request a code, guess five times, and repeat
+indefinitely: the code was burned, but nothing slowed the next request. The product wants a hard
+stop after repeated wrong codes, with a wait long enough that guessing is pointless.
+
+**Decision:**
+
+- Requests grow a ladder keyed on codes **already sent in the last hour**: 60 s → 2 min → 5 min →
+  15 min → 1 hour. A sixth code in the hour is refused outright.
+- Ceilings: **5 codes per hour** and **10 per day** per address, plus 20 per hour per IP.
+- The fifth wrong code burns the code and writes a **two-hour lockout** for the lowercased address
+  in `auth_lockouts`. A live lockout refuses both `request` and `verify` with
+  `429 sign_in_locked` and `Retry-After`; the message names the wait.
+- The lockout is an absolute `locked_until` timestamp, not a counter: fixed windows cannot express
+  "two hours from the last failure". Expired rows are deleted when read.
+- Attempts stay capped at **5 per code**. There is no IP lockout, only the existing IP limits, so
+  one abusive client cannot lock out a shared NAT.
+- The email is sent **before** stored codes are invalidated, so a provider outage leaves the code
+  the user already holds valid.
+
+**Consequences:**
+
+- Guessing is bounded: five attempts per delivered code, at most five codes per hour.
+- Two hours is the ceiling. Longer lockouts are excluded on purpose; escalating beyond it needs a
+  new ADR.
+- Known trade-off: anyone who knows an address can lock it for two hours. Accepted for a small
+  user base; revisit if it becomes a support problem (shorter cap or a recovery path).
+- The lockout outranks the code, so a correct code during a lockout still returns `429`.
+
+---
+
+## ADR-036 · Sign-in codes are delivered by Resend
+
+**Status:** proposed · implements OD-1 (provider). Swapping providers touches one file.
+
+**Context:** public sign-in cannot depend on printing codes to a terminal, and the demo-inbox
+idea was rejected: it weakens the flow and would need production gating. A transactional provider
+with a free tier is enough for the user count expected at launch.
+
+**Decision:**
+
+- `EMAIL_PROVIDER` gains `resend`; `console` stays the default for local work and tests.
+- The transport is a plain `fetch` POST to `https://api.resend.com/emails` — no SDK, no new
+  dependency — with a 10-second timeout.
+- A rejected or unreachable provider returns `503 email_unavailable`. Because nothing is stored
+  before the send, a failure cannot leave the user with a code nobody received.
+- Boot fails if `EMAIL_PROVIDER=resend` without `RESEND_API_KEY` and `EMAIL_FROM`.
+- From address is a verified subdomain (`login@omnibus.app`), with SPF, DKIM and DMARC before
+  launch.
+
+**Consequences:**
+
+- Real accounts work as soon as the key and domain exist; nothing else changes.
+- Bounce and complaint webhooks, a suppression list and provider rotation are deferred.
+- The sending domain and DNS records are still a human task (`TODO.md`).
+
+---
+
 ## Accepted decisions
 
 | ID | Title | Status | Blocking? |
 |---|---|---|---|
-| OD-1 · Transactional email provider (Resend / Postmark / SES) · accepted · Context: Passwordless email auth requires a transactional email provider for public launch. The console transport is implemented via EmailService interface; local dev uses console; production provider choice (Resend/Postmark/SES) open until launch. · | Yes |
+| OD-1 · Transactional email provider · accepted: Resend (ADR-036) · Context: Passwordless email auth requires a transactional email provider for public launch. `EMAIL_PROVIDER=resend` posts to the Resend REST API behind the existing `EmailService` interface; `console` stays the default for local work. Remaining human tasks: API key and a verified sending subdomain. · | — |
 | OD-2 · Hosting provider and region | — | Public launch |
 | OD-3 · Public domain (name settled: Omnibus, ADR-026) · accepted · Context: Product name settled as "Omnibus" per ADR-026. Domain domain half (omnibus.app) is placeholder OD-3. · | Yes |
 | OD-4 · License for the new code | — | Public release |

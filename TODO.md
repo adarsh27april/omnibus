@@ -3,7 +3,9 @@
 Human action list. The agent cannot do these for you.
 
 # Email Providers for OTP:
-There should be some provision to include all three on rotation basis so that we do not exhaust the free limits. Some LLD patterns we must use to navigate this.
+Chosen: **Resend** (ADR-036, `EMAIL_PROVIDER=resend`). Remaining human steps: create the API key,
+verify a sending subdomain (e.g. `mail.omnibus.app`), and publish SPF, DKIM and DMARC.
+Rotation across providers is deferred until volume justifies it; the links below are the options.
 1. https://www.mailgun.com/pricing/
 2. https://elasticemail.com/email-api-pricing
 3. https://www.zoho.com/cpaas/pricing.html
@@ -12,8 +14,8 @@ There should be some provision to include all three on rotation basis so that we
 We need to have some way to migrate our database from one platform to another platform without any hassle. Or we will need to have some way to store user data into their own google drive.
 1. https://layerbase.com/pricing
 
-# GitHub CI is failing- check why and how to fix it.
-https://github.com/adarsh27april/omnibus/actions/runs/46828238750/job/143278567422
+# GitHub CI — fixed (pnpm was pinned twice: action `version: 10` vs `packageManager`).
+First green run: `659a6df`. History: https://github.com/adarsh27april/omnibus/actions
 
 # Before public launch
 

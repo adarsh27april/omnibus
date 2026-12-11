@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { User } from "../src/shared";
-import type { ActiveCode, AuthRepository, ResolvedSession } from "../src/modules/auth/auth.repository";
+import type { ActiveCode, AuthRepository, CodeActivity, ResolvedSession } from "../src/modules/auth/auth.repository";
 import type { RateLimitResult } from "../src/modules/auth/rate-limit.service";
 
 interface StoredCode extends ActiveCode {
@@ -22,8 +22,15 @@ interface StoredSession {
 
 export interface MemoryAuthRepository {
   expireCodes(email: string): void;
+  /** Moves every stored code for an address back in time, for the resend ladder. */
+  ageCodes(email: string, ms: number): void;
+  /** Ends any lockout immediately. */
+  expireLockout(email: string): void;
   countUsers(): number;
   countSessions(): number;
+  codeActivity(email: string): Promise<CodeActivity>;
+  lockoutUntil(email: string): Promise<Date | null>;
+  lockEmail(email: string, seconds: number): Promise<Date>;
   findActiveCode(email: string): Promise<ActiveCode | null>;
   invalidateActiveCodes(email: string): Promise<void>;
   insertCode(email: string, codeHash: string, expiresAt: Date): Promise<void>;
@@ -46,6 +53,12 @@ export function createMemoryAuthRepository(): MemoryAuthRepository {
   const codes = new Map<string, StoredCode>();
   const users = new Map<string, StoredUser>();
   const sessions = new Map<string, StoredSession>();
+  const lockouts = new Map<string, number>();
+
+  const HOUR_MS = 60 * 60 * 1_000;
+  const DAY_MS = 24 * HOUR_MS;
+  const oldest = (list: StoredCode[]): Date | null =>
+    list.length ? new Date(Math.min(...list.map((code) => code.createdAt))) : null;
 
   return {
     expireCodes(email) {
@@ -53,8 +66,56 @@ export function createMemoryAuthRepository(): MemoryAuthRepository {
         if (code.email === email && !code.consumed) code.expiresAt = new Date(Date.now() - 1_000);
       }
     },
+
+    ageCodes(email, ms) {
+      for (const code of codes.values()) {
+        if (code.email === email) code.createdAt -= ms;
+      }
+    },
+
+    expireLockout(email) {
+      lockouts.delete(email.toLowerCase());
+    },
+
     countUsers: () => users.size,
     countSessions: () => sessions.size,
+
+    async codeActivity(email) {
+      const key = email.toLowerCase();
+      const now = Date.now();
+      const recent = [...codes.values()].filter(
+        (code) => code.email.toLowerCase() === key && code.createdAt > now - DAY_MS,
+      );
+      const lastHour = recent.filter((code) => code.createdAt > now - HOUR_MS);
+
+      return {
+        lastSentAt: recent.length
+          ? new Date(Math.max(...recent.map((code) => code.createdAt)))
+          : null,
+        oldestInHour: oldest(lastHour),
+        oldestInDay: oldest(recent),
+        sentLastHour: lastHour.length,
+        sentLastDay: recent.length,
+      };
+    },
+
+    async lockoutUntil(email) {
+      const key = email.toLowerCase();
+      const until = lockouts.get(key);
+      if (!until) return null;
+      if (until <= Date.now()) {
+        lockouts.delete(key);
+        return null;
+      }
+      return new Date(until);
+    },
+
+    async lockEmail(email, seconds) {
+      const key = email.toLowerCase();
+      const until = Math.max(lockouts.get(key) ?? 0, Date.now() + seconds * 1_000);
+      lockouts.set(key, until);
+      return new Date(until);
+    },
 
     async findActiveCode(email) {
       const active = [...codes.values()]

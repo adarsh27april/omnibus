@@ -29,6 +29,15 @@ export interface ResolvedSession {
   user: User;
 }
 
+/** What the resend ladder needs: recent send timestamps, not counters. */
+export interface CodeActivity {
+  lastSentAt: Date | null;
+  oldestInHour: Date | null;
+  oldestInDay: Date | null;
+  sentLastHour: number;
+  sentLastDay: number;
+}
+
 export interface UpsertedUser {
   user: User;
   isNewUser: boolean;
@@ -105,6 +114,75 @@ export class AuthRepository {
       `UPDATE email_codes SET consumed_at = now() WHERE id = $1 AND consumed_at IS NULL`,
       [codeId],
     );
+  }
+
+  /**
+   * Codes sent to this address in the last hour and day. Consumed codes still count:
+   * the ladder exists to throttle delivery, not to track successful sign-ins.
+   */
+  async codeActivity(email: string): Promise<CodeActivity> {
+    const rows = await this.db.query<{
+      last_sent_at: Date | null;
+      oldest_in_hour: Date | null;
+      oldest_in_day: Date | null;
+      sent_last_hour: number;
+      sent_last_day: number;
+    }>(
+      `SELECT max(created_at) AS last_sent_at,
+              min(created_at) FILTER (WHERE created_at > now() - interval '1 hour') AS oldest_in_hour,
+              min(created_at) FILTER (WHERE created_at > now() - interval '1 day') AS oldest_in_day,
+              count(*) FILTER (WHERE created_at > now() - interval '1 hour')::int AS sent_last_hour,
+              count(*) FILTER (WHERE created_at > now() - interval '1 day')::int AS sent_last_day
+         FROM email_codes
+        WHERE lower(email) = lower($1)
+          AND created_at > now() - interval '1 day'`,
+      [email],
+    );
+
+    const row = rows[0];
+    return {
+      lastSentAt: row?.last_sent_at ?? null,
+      oldestInHour: row?.oldest_in_hour ?? null,
+      oldestInDay: row?.oldest_in_day ?? null,
+      sentLastHour: row?.sent_last_hour ?? 0,
+      sentLastDay: row?.sent_last_day ?? 0,
+    };
+  }
+
+  /** Returns the live lockout for an address, deleting it if it has already expired. */
+  async lockoutUntil(email: string): Promise<Date | null> {
+    const rows = await this.db.query<{ locked_until: Date }>(
+      `SELECT locked_until FROM auth_lockouts WHERE email = lower($1)`,
+      [email],
+    );
+
+    const row = rows[0];
+    if (!row) return null;
+
+    if (row.locked_until.getTime() <= Date.now()) {
+      await this.db.query(`DELETE FROM auth_lockouts WHERE email = lower($1)`, [email]);
+      return null;
+    }
+
+    return row.locked_until;
+  }
+
+  /** Extends a lockout; never shortens one that is already running. */
+  async lockEmail(email: string, seconds: number): Promise<Date> {
+    const rows = await this.db.query<{ locked_until: Date }>(
+      `INSERT INTO auth_lockouts (email, locked_until)
+       VALUES (lower($1), now() + make_interval(secs => $2::int))
+       ON CONFLICT (email) DO UPDATE
+         SET locked_until = greatest(auth_lockouts.locked_until, excluded.locked_until)
+       RETURNING locked_until`,
+      [email, seconds],
+    );
+
+    const row = rows[0];
+    if (!row) throw new Error("lockout upsert returned no row");
+
+    await this.db.query(`DELETE FROM auth_lockouts WHERE locked_until < now() - interval '1 day'`);
+    return row.locked_until;
   }
 
   async findOrCreateUser(email: string): Promise<UpsertedUser> {

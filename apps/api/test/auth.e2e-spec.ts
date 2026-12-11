@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { Test } from "@nestjs/testing";
 import { FastifyAdapter, type NestFastifyApplication } from "@nestjs/platform-fastify";
 import { ServiceUnavailableException } from "@nestjs/common";
@@ -66,6 +66,19 @@ async function requestCode(
   return { status: response.statusCode, body: response.json(), headers: response.headers };
 }
 
+async function verifyCode(
+  app: NestFastifyApplication,
+  email: string,
+  code: string,
+): Promise<{ status: number; body: Record<string, unknown>; headers: Record<string, unknown> }> {
+  const response = await app.inject({
+    method: "POST",
+    url: "/api/auth/email/verify",
+    payload: { email, code },
+  });
+  return { status: response.statusCode, body: response.json(), headers: response.headers };
+}
+
 describe("passwordless auth", () => {
   let app: NestFastifyApplication;
   let repository: MemoryAuthRepository;
@@ -74,6 +87,12 @@ describe("passwordless auth", () => {
 
   beforeAll(async () => {
     ({ app, repository, email, rateLimiter } = await createApp());
+  });
+
+  // The per-IP limiter is shared by every test in this file; reset it so one test's
+  // traffic never counts against the next.
+  beforeEach(() => {
+    rateLimiter.clear();
   });
 
   afterAll(async () => {
@@ -114,6 +133,38 @@ describe("passwordless auth", () => {
     expect(second.status).toBe(429);
     expect(second.body.code).toBe("rate_limited");
     expect(Number(second.headers["retry-after"])).toBeGreaterThan(0);
+  });
+
+  it("escalates the resend wait after every delivered code", async () => {
+    const address = "ladder@example.com";
+
+    expect((await requestCode(app, address)).status).toBe(202);
+
+    const blocked = await requestCode(app, address);
+    expect(blocked.status).toBe(429);
+    expect(Number(blocked.headers["retry-after"])).toBeGreaterThan(55);
+
+    repository.ageCodes(address, 61_000);
+    const second = await requestCode(app, address);
+    expect(second.status).toBe(202);
+    expect(second.body.retryAfterSeconds).toBe(120);
+
+    const blockedAgain = await requestCode(app, address);
+    expect(blockedAgain.status).toBe(429);
+    expect(Number(blockedAgain.headers["retry-after"])).toBeGreaterThan(115);
+  });
+
+  it("stops at ten codes per day and reports the wait", async () => {
+    const address = "daily@example.com";
+
+    for (let sent = 0; sent < 10; sent += 1) {
+      expect((await requestCode(app, address)).status).toBe(202);
+      repository.ageCodes(address, 61 * 60 * 1_000);
+    }
+
+    const eleventh = await requestCode(app, address);
+    expect(eleventh.status).toBe(429);
+    expect(Number(eleventh.headers["retry-after"])).toBeGreaterThan(12 * 60 * 60);
   });
 
   it("verifies a code, sets an HttpOnly cookie, resolves /me and logs out", async () => {
@@ -166,29 +217,34 @@ describe("passwordless auth", () => {
     expect(after.json().code).toBe("session_expired");
   });
 
-  it("rejects a wrong code and invalidates after five attempts", async () => {
-    const requested = await requestCode(app, "bruteforce@example.com");
-    expect(requested.status).toBe(202);
+  it("locks an address for two hours after five wrong codes", async () => {
+    const address = "bruteforce@example.com";
+    expect((await requestCode(app, address)).status).toBe(202);
     const code = email.sent.at(-1)?.code ?? "";
 
-    for (let attempt = 1; attempt <= 5; attempt += 1) {
-      const response = await app.inject({
-        method: "POST",
-        url: "/api/auth/email/verify",
-        payload: { email: "bruteforce@example.com", code: "000000" },
-      });
-      expect(response.statusCode).toBe(401);
-      expect(response.json().code).toBe("code_invalid");
+    for (let attempt = 1; attempt <= 4; attempt += 1) {
+      const response = await verifyCode(app, address, "000000");
+      expect(response.status).toBe(401);
+      expect(response.body.code).toBe("code_invalid");
     }
 
-    // The code was invalidated, even though this is the right value.
-    const sixth = await app.inject({
-      method: "POST",
-      url: "/api/auth/email/verify",
-      payload: { email: "bruteforce@example.com", code },
-    });
-    expect(sixth.statusCode).toBe(401);
-    expect(sixth.json().code).toBe("code_expired");
+    const fifth = await verifyCode(app, address, "000000");
+    expect(fifth.status).toBe(429);
+    expect(fifth.body.code).toBe("sign_in_locked");
+    expect(Number(fifth.headers["retry-after"])).toBeGreaterThan(7_000);
+
+    // The lockout outranks the code: the right value and a fresh request both fail.
+    const correct = await verifyCode(app, address, code);
+    expect(correct.status).toBe(429);
+    expect(correct.body.code).toBe("sign_in_locked");
+
+    const blockedRequest = await requestCode(app, address);
+    expect(blockedRequest.status).toBe(429);
+    expect(blockedRequest.body.code).toBe("sign_in_locked");
+
+    repository.expireLockout(address);
+    repository.ageCodes(address, 61_000);
+    expect((await requestCode(app, address)).status).toBe(202);
   });
 
   it("rejects an expired code", async () => {
@@ -238,7 +294,7 @@ describe("passwordless auth", () => {
     });
     const firstUser = firstVerify.json().user;
 
-    rateLimiter.clear();
+    repository.ageCodes("returning@example.com", 61_000);
     await requestCode(app, "returning@example.com");
     const secondCode = email.sent.at(-1)?.code ?? "";
     const secondVerify = await app.inject({

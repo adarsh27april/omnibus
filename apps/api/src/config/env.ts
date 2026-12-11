@@ -6,8 +6,9 @@ const envSchema = z.object({
   APP_ORIGIN: z.string().url().default("http://localhost:5173"),
   DATABASE_URL: z.string().url().optional(),
   TMDB_API_KEY: z.string().min(1).optional(),
-  EMAIL_PROVIDER: z.enum(["console"]).default("console"),
+  EMAIL_PROVIDER: z.enum(["console", "resend"]).default("console"),
   EMAIL_FROM: z.string().email().optional(),
+  RESEND_API_KEY: z.string().min(1).optional(),
   SESSION_SECRET: z.string().min(32).optional(),
   CODE_SECRET: z.string().min(32).optional(),
 });
@@ -34,6 +35,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     (!parsed.data.SESSION_SECRET || !parsed.data.CODE_SECRET)
   ) {
     throw new Error("SESSION_SECRET and CODE_SECRET are required in production");
+  }
+
+  if (parsed.data.EMAIL_PROVIDER === "resend") {
+    if (!parsed.data.RESEND_API_KEY) throw new Error("RESEND_API_KEY is required for resend");
+    if (!parsed.data.EMAIL_FROM) throw new Error("EMAIL_FROM is required for resend");
   }
 
   return parsed.data;

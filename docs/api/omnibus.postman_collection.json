@@ -11,7 +11,7 @@
               "request": {
                 "name": "Request a six-digit sign-in code",
                 "description": {
-                  "content": "Always returns 202 with a generic message, whether or not the email is registered.\nRequesting a new code invalidates any active code for that email.\n",
+                  "content": "Always returns 202 with a generic message, whether or not the email is registered.\nRequesting a new code invalidates any active code for that email, but only after the\nemail is accepted by the provider.\n\nResends back off: 60 s, 2 min, 5 min, 15 min, 1 hour, capped at 5 codes an hour and 10 a\nday per address. Five wrong codes lock the address for two hours; while locked, this\nendpoint returns 429 `sign_in_locked` with `Retry-After` and no code is sent.\n",
                   "type": "text/plain"
                 },
                 "url": {
@@ -200,6 +200,57 @@
                       "value": "<integer>",
                       "description": ""
                     },
+                    {
+                      "key": "Content-Type",
+                      "value": "application/problem+json"
+                    }
+                  ],
+                  "cookie": [],
+                  "_postman_previewlanguage": "json"
+                },
+                {
+                  "name": "A dependency (database or email provider) is unavailable; nothing was persisted",
+                  "originalRequest": {
+                    "url": {
+                      "path": [
+                        "auth",
+                        "email",
+                        "request"
+                      ],
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "query": [],
+                      "variable": []
+                    },
+                    "header": [
+                      {
+                        "description": {
+                          "content": "Added as a part of security scheme: apikey",
+                          "type": "text/plain"
+                        },
+                        "key": "sid",
+                        "value": "<API Key>"
+                      },
+                      {
+                        "key": "Accept",
+                        "value": "application/problem+json"
+                      }
+                    ],
+                    "method": "POST",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"email\": \"<email>\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Service Unavailable",
+                  "code": 503,
+                  "header": [
                     {
                       "key": "Content-Type",
                       "value": "application/problem+json"
@@ -414,7 +465,7 @@
                   "_postman_previewlanguage": "json"
                 },
                 {
-                  "name": "Too many requests",
+                  "name": "Too many attempts, or the address is locked for two hours",
                   "originalRequest": {
                     "url": {
                       "path": [
@@ -462,6 +513,57 @@
                       "value": "<integer>",
                       "description": ""
                     },
+                    {
+                      "key": "Content-Type",
+                      "value": "application/problem+json"
+                    }
+                  ],
+                  "cookie": [],
+                  "_postman_previewlanguage": "json"
+                },
+                {
+                  "name": "A dependency (database or email provider) is unavailable; nothing was persisted",
+                  "originalRequest": {
+                    "url": {
+                      "path": [
+                        "auth",
+                        "email",
+                        "verify"
+                      ],
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "query": [],
+                      "variable": []
+                    },
+                    "header": [
+                      {
+                        "description": {
+                          "content": "Added as a part of security scheme: apikey",
+                          "type": "text/plain"
+                        },
+                        "key": "sid",
+                        "value": "<API Key>"
+                      },
+                      {
+                        "key": "Accept",
+                        "value": "application/problem+json"
+                      }
+                    ],
+                    "method": "POST",
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"email\": \"<email>\",\n  \"code\": \"<string>\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Service Unavailable",
+                  "code": 503,
+                  "header": [
                     {
                       "key": "Content-Type",
                       "value": "application/problem+json"

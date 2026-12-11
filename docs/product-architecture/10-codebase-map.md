@@ -63,8 +63,9 @@ flowchart TB
 ## 3. Database
 
 Authoritative DDL: `docs/product-specs/db/schema.sql`, applied as
-`apps/api/db/migrations/0001_init.sql`, `0003_rate_limits.sql`, `0004_rename_works_to_titles.sql`
-and `0005_search_catalog.sql` (each in a transaction by `apps/api/scripts/migrate.ts`).
+`apps/api/db/migrations/0001_init.sql`, `0003_rate_limits.sql`, `0004_rename_works_to_titles.sql`,
+`0005_search_catalog.sql` and `0006_auth_lockouts.sql` (each in a transaction by
+`apps/api/scripts/migrate.ts`).
 All
 queries are parameterised (`$1, $2, …`) through `DbService`; repositories own SQL, services never
 do. `updated_at` is app-managed — no triggers (deliberate, for a future SQLite port).
@@ -238,7 +239,7 @@ Notes on the diagram:
 
 | Group | Tables | Role |
 |---|---|---|
-| Auth | `users`, `sessions`, `email_codes`, `rate_limits` | Users, cookie sessions (hashed token), one-time sign-in codes, fixed-window counters |
+| Auth | `users`, `sessions`, `email_codes`, `rate_limits`, `auth_lockouts` | Users, cookie sessions (hashed token), one-time sign-in codes, fixed-window counters, hard lockouts |
 | Catalog | `sources`, `source_kinds`, `titles`, `title_genres`, `title_countries`, `title_platforms` | Source registry + normalised titles and facets |
 | Search | `search_queries` | Ledger of live fetches (count, sources, timestamp) for audit/future prune; no longer gates a fetch (ADR-033) |
 | Personal | `user_entries` | A user's status/progress/rating per title |
@@ -257,6 +258,7 @@ googlebooks→book.
 | `sessions` | `user_id`; `expires_at` |
 | `email_codes` | `lower(email), created_at DESC`; `expires_at` |
 | `rate_limits` | primary key `(key, window_start)`; `window_start` for cleanup |
+| `auth_lockouts` | primary key `email`; `locked_until` for cleanup |
 | `titles` | `kind, year`; `popularity DESC`; GIN trigram on `title` and `original_title` (`pg_trgm`); `last_seen_at DESC` |
 | `search_queries` | unique `query_key`; `fetched_at` for audit/prune |
 | `title_genres` / `title_countries` / `title_platforms` | one on the facet column |
@@ -268,7 +270,7 @@ googlebooks→book.
 
 | Module | Tables read / written |
 |---|---|
-| auth | `email_codes`, `users` (upsert on `lower(email)`), `sessions` (30-day sliding expiry), `rate_limits` (fixed-window upsert + opportunistic cleanup) |
+| auth | `email_codes` (resend ladder derived from recent rows), `auth_lockouts` (2-hour lock after five wrong codes), `users` (upsert on `lower(email)`), `sessions` (30-day sliding expiry), `rate_limits` (per-IP fixed windows + opportunistic cleanup); sends through `EmailService` (console or Resend, ADR-035/036) |
 | titles | `titles` + facet subqueries; `findStoredIds` joins `sources`; `upsertMany` batch-writes titles and facets |
 | search | reads `titles` by default; `mode=live` writes `titles` + facets through `titles.upsertMany` (errors logged, never fatal), annotates stored IDs from the write result and records the `search_queries` ledger; also consumes a `search-live:<userId>` fixed window in `rate_limits` through `LiveSearchPolicy` (ADR-034). No response cache (ADR-029) |
 | entries | `user_entries`; reads `titles` + facets; writes `titles`/facets in a transaction (`upsertTitle`) |
@@ -542,13 +544,18 @@ sequenceDiagram
 
   Note over FE,MAIL: SignIn component — email step → code step
   FE->>API: POST /api/auth/email/request {email}
-  API->>PG: rate-limit upserts (cooldown 1/60s, email 5/h, ip 20/h)
-  API->>PG: invalidate old codes, insert HMAC(code) 10 min
-  API->>MAIL: log 6-digit code to stdout
-  API-->>FE: 202 {message, retryAfterSeconds:60}
+  API->>PG: read auth_lockouts + codes sent in the last hour/day
+  alt locked, or ladder/cap reached
+    API-->>FE: 429 rate_limited or sign_in_locked + Retry-After
+  else allowed
+    API->>MAIL: send 6-digit code (console log, or Resend in production)
+    API->>PG: invalidate old codes, insert HMAC(code) 10 min
+    API-->>FE: 202 {message, retryAfterSeconds: next ladder step}
+  end
   FE->>API: POST /api/auth/email/verify {email, code}
-  API->>PG: verify-limit upserts (email 10/10min, ip 30/10min)
+  API->>PG: lockout check, then per-IP verify window
   API->>PG: find active code → check attempts → constant-time hash compare
+  API->>PG: fifth wrong code → burn code + 2-hour auth_lockouts row
   API->>PG: findOrCreateUser, session limit 10/h, insert session (30d)
   API-->>FE: 200 {user, isNewUser} + Set-Cookie sid=… (HttpOnly, SameSite=Lax)
   FE->>FE: setUser(user)
@@ -655,8 +662,8 @@ System theme follows `prefers-color-scheme` live through a `matchMedia` listener
 | `GET /api/health` | none | — | 200 / 503 | `{status, version, checks:{database}}`; database down → 503, not configured → degraded |
 | `GET /api/search` | none (catalog) / `LiveSearchPolicy` (`mode=live`) | `SearchQueryDto` (Zod), optional `mode=live` | 200 / 400 / 401 / 429 / 503 | public catalog; live needs a session and 10/hour |
 | `GET /api/titles/{id}` | none | numeric id check | 200 / 404 | DB-only; no cache/adapter lookup |
-| `POST /api/auth/email/request` | OriginGuard | `EmailRequestDto` | 202 / 429 / 503 | console email |
-| `POST /api/auth/email/verify` | OriginGuard | `EmailVerifyDto` | 200 / 401 / 429 | sets `sid` cookie |
+| `POST /api/auth/email/request` | OriginGuard | `EmailRequestDto` | 202 / 429 / 503 | console or Resend transport; ladder + 10/day cap |
+| `POST /api/auth/email/verify` | OriginGuard | `EmailVerifyDto` | 200 / 401 / 429 / 503 | sets `sid` cookie; 2-hour lock after five wrong codes |
 | `GET /api/auth/me` | SessionGuard | — | 200 / 401 | returns bare `User` |
 | `POST /api/auth/logout` | SessionGuard | — | 204 | clears cookie + session |
 | `GET /api/entries` | SessionGuard | `EntryListQueryDto` (Zod) | 200 / 400 / 401 | query-string filters |
@@ -710,8 +717,9 @@ Injected globally as `ENV` from `apps/api/src/config/env.ts` (Zod-validated at b
 | `APP_ORIGIN` | `http://localhost:5173` | OriginGuard |
 | `DATABASE_URL` | — (required in production) | `pg.Pool` (max 10, connect 2 s); all storage, including `rate_limits` |
 | `TMDB_API_KEY` | — | TMDB adapter; absence → source `disabled` |
-| `EMAIL_PROVIDER` | `console` | auth email transport |
-| `EMAIL_FROM` | — | auth email |
+| `EMAIL_PROVIDER` | `console` | auth email transport (`console` logs the code; `resend` posts to the provider, ADR-036) |
+| `EMAIL_FROM` | — | auth email sender; required with `resend` |
+| `RESEND_API_KEY` | — | Resend API key; required with `resend` |
 | `SESSION_SECRET` | — (required in production) | session token HMAC |
 | `CODE_SECRET` | — (required in production) | sign-in code HMAC |
 
@@ -731,7 +739,7 @@ This section is part of the "mirror the code" promise: it records where the impl
 | 3 | Upstream 429 | Surfaced as `source.status="rate_limited"` but not retried; no HTTP `Retry-After` propagated |
 | 4 | AniList GraphQL errors | `AniListPage.errors` is declared but ignored → a 200-with-errors looks like `ok` with zero candidates |
 | 5 | TMDB platforms / backdrop | `platforms` is always `[]`; `backdrop_url` is never populated from adapters |
-| 6 | Rate limits | Auth limits (Postgres fixed-window) and fail-closed 503 exist; search/write/import limits and `X-RateLimit-*` headers are spec-only |
+| 6 | Rate limits | Auth has the resend ladder (60 s → 1 h), 5/h and 10/day per address, a 2-hour lockout after five wrong codes, and per-IP fixed windows (ADR-035). Missing: search/write/import limits and `X-RateLimit-*` headers |
 | 7 | Architecture doc `03` | Shows a Google Books adapter; the code has 3 adapters. Adapter-side/Redis caching is gone (ADR-029) |
 | 8 | Import processing | `POST /imports` only inserts a `pending` job. There is no worker to parse an export, write `import_rows`, or advance status; rows are always empty |
 | 9 | Multipart imports | OpenAPI documents `multipart/form-data`, but no multipart plugin is registered. Only the JSON body (`{source, username?}`) actually works; `file` uploads are not handled |

@@ -178,6 +178,20 @@ Primary key `(key, window_start)`. `RateLimitService` floors `now` to the window
 above the limit denies with `retryAfter` to the end of the window. Rows older than a day are deleted
 opportunistically by the service. Postgres is the only store (ADR-029).
 
+### `auth_lockouts`
+
+| Column | Type | Rules |
+|---|---|---|
+| `email` | text | PK, lowercased |
+| `reason` | text | `too_many_attempts` for v1 |
+| `locked_until` | timestamptz | Now + 2 hours on the fifth wrong code |
+| `created_at` | timestamptz | |
+
+A hard sign-in lockout (ADR-035). Fixed windows cannot express "two hours from the last failure",
+so this is an absolute timestamp rather than a counter. `AuthService` reads it before both
+`request` and `verify`; expired rows are deleted on read, and any row older than a day is cleared
+on the next lockout write.
+
 ### `sources` and `source_kinds`
 
 `sources` is the registry (`tmdb`, `anilist`, `openlibrary`, `googlebooks`). `source_kinds` records
