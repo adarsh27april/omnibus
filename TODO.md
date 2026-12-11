@@ -2,33 +2,24 @@
 
 Human action list. The agent cannot do these for you.
 
-## Unblock movie & web-series discovery
+# Email Providers for OTP:
+There should be some provision to include all three on rotation basis so that we do not exhaust the free limits. Some LLD patterns we must use to navigate this.
+1. https://www.mailgun.com/pricing/
+2. https://elasticemail.com/email-api-pricing
+3. https://www.zoho.com/cpaas/pricing.html
 
-- [ ] **TMDB API key** — without it the search source reports `tmdb: disabled`, so Discover only
-      returns anime, manga and books. This is the single blocker for adding movies and web series
-      through the UI.
+# DB hosting platforms (postgres):
+We need to have some way to migrate our database from one platform to another platform without any hassle. Or we will need to have some way to store user data into their own google drive.
+1. https://layerbase.com/pricing
 
-  How to get it:
+# GitHub CI is failing- check why and how to fix it.
+https://github.com/adarsh27april/omnibus/actions/runs/46828238750/job/143278567422
 
-  1. Create a free account at <https://www.themoviedb.org/signup>.
-  2. Open <https://www.themoviedb.org/settings/api> and request an API key (developer use).
-  3. Put it in `.env` (never commit `.env`):
-
-     ```bash
-     TMDB_API_KEY=your_key_here
-     ```
-
-  4. Restart the API (`pnpm dev`). `GET /api/health` stays the same; search's source report should
-     change from `tmdb: disabled` to `tmdb: ok`.
-
-  Until this is done, the manual workaround was intentionally skipped.
-
-## Before public launch
+# Before public launch
 
 Pulled from `AGENTS.md` §10 and `docs/product-specs/12-release-and-cutover.md`.
 
-- [ ] Choose the transactional email provider (Resend / Postmark / SES) and the sending domain.
-- [ ] Choose the hosting provider and region.
+-  [ ] Choose the hosting provider and region.
 - [ ] Choose the public domain (product name is settled: Omnibus).
 - [ ] Choose the license for the new code.
 - [ ] Keep the written fork permission; tag the original `v1-original`; credit the author.
